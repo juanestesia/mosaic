@@ -58,7 +58,8 @@ function createMosaicStore(opts) {
   }
 
   listen(function (m) {
-    if (!m || m.mosaic !== 'storage' || m.v !== 1) return;
+    // Las peticiones (llevan op) no son respuestas: si el widget se abre fuera de Mosaic, parent === window y recibiría las suyas.
+    if (!m || m.mosaic !== 'storage' || m.v !== 1 || m.op) return;
     if (m.event === 'changed') {
       // Cambios propios sin guardar ganan: se guardarán y reemplazarán a estos.
       if (!loaded || dirty || saving) return;

@@ -84,6 +84,18 @@ describe('load', () => {
     await vi.advanceTimersByTimeAsync(2000)
     expect(m.sets()).toHaveLength(0)
   })
+  it('fuera de Mosaic (parent === window) no toma sus propias peticiones como respuestas', async () => {
+    let listener: ((m: Msg) => void) | null = null
+    const { store, statuses } = make(fakeMosaic(), {
+      timeoutMs: 100, retries: 1,
+      post: (m: Msg) => queueMicrotask(() => listener?.(m)), // eco: el mensaje vuelve al propio widget
+      listen: (fn: (m: Msg) => void) => { listener = fn },
+    })
+    const p = store.load()
+    await vi.advanceTimersByTimeAsync(150)
+    expect(await p).toBeNull()
+    expect(statuses.at(-1)).toBe('sin-puente')
+  })
   it('widget no disponible: error y sin guardados', async () => {
     const m = fakeMosaic({ getError: 'unavailable' })
     const { store, statuses } = make(m)
