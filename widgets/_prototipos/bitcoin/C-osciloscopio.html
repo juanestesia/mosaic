@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C · Osciloscopio</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== C · Osciloscopio: líneas finas y limpias, lectura enmarcada, botones tipo canal (ref. "clean terminal") ===== */
+.wa {
+  --ph: #d4e6e2; --ph2: rgba(212,230,226,.55); --ph3: rgba(212,230,226,.2); --ph4: rgba(212,230,226,.06);
+  --glow: rgba(212,230,226,.35); --lime: #c6f25a; --org: #ff8a3a; --acc: #c6f25a; --white: #ffffff; --warn: #ffe45c;
+  --up: #c6f25a; --dn: #ff8a3a; --bg0: #0a0d0d;
+  width: 640px; padding: 26px 30px 16px; border: 1px solid var(--ph3); border-radius: 4px;
+  background: radial-gradient(130% 100% at 50% 40%, #151b1b 0%, #0d1111 65%, #060808 100%);
+}
+/* marcas laterales del bastidor */
+.ticks { position: absolute; top: 40px; bottom: 60px; width: 8px; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, var(--ph3) 0 1px, transparent 1px 14px); }
+.ticks.l { left: 10px; } .ticks.r { right: 10px; }
+.cap { font-size: 9px; letter-spacing: .2em; color: var(--ph2); margin-bottom: 6px; display: flex; justify-content: space-between; cursor: pointer; }
+.unit { border: 1px solid var(--ph2); margin-bottom: 14px; }
+.rd { display: grid; grid-template-columns: 110px 1fr 110px; border-bottom: 1px solid var(--ph2); }
+.rd > div { display: flex; align-items: center; justify-content: center; padding: 16px 6px; }
+.rd > div + div { border-left: 1px solid var(--ph2); }
+.chip { border: 1px solid var(--ph2); padding: 1px 6px; font-size: 8.5px; letter-spacing: .14em; text-align: center; line-height: 1.4; }
+.chip.live { color: var(--lime); border-color: var(--lime); box-shadow: 0 0 6px rgba(198,242,90,.4); }
+.chip b { display: block; font-size: 12px; font-weight: 500; letter-spacing: .04em; }
+.mid { gap: 18px; }
+.tri { color: var(--lime); font-size: 14px; text-shadow: 0 0 8px var(--lime); }
+.price { font-size: 52px; letter-spacing: .08em; color: var(--white); line-height: 1;
+  text-shadow: 0 0 14px rgba(255,255,255,.45), 1.2px 0 rgba(255,70,70,.3), -1.2px 0 rgba(70,140,255,.3); }
+.scope { position: relative; padding: 10px 16px 6px; }
+.scope::before, .scope::after { content: ''; position: absolute; top: 50%; width: 7px; height: 7px; border: 1px solid var(--ph2); background: var(--bg0); transform: translateY(-50%); }
+.scope::before { left: -4px; } .scope::after { right: -4px; }
+.scope header { display: flex; justify-content: space-between; font-size: 8.5px; letter-spacing: .18em; color: var(--ph2); margin-bottom: 2px; }
+.hint { font-size: 8.5px; color: var(--ph2); margin: 0 0 4px; line-height: 1.35; letter-spacing: .03em; }
+.scope .c-body { filter: drop-shadow(0 0 4px currentColor); }
+.scope .c-body.up { --upfill: rgba(198,242,90,.15); }
+.read { font-size: 9px; color: var(--ph2); padding: 0 16px 8px; min-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.read b { color: var(--white); font-weight: 500; }
+.under { height: 6px; border: 1px solid var(--ph2); border-top: 0; margin: -10px 0 18px; }
+/* segunda unidad: canal de datos */
+.unit2 .rd2 { display: grid; grid-template-columns: 110px 1fr 110px; border-bottom: 1px solid var(--ph2); min-height: 74px; }
+.unit2 .rd2 > div { display: flex; align-items: center; justify-content: center; padding: 10px 6px; }
+.unit2 .rd2 > div + div { border-left: 1px solid var(--ph2); }
+.big2 { font-size: 34px; letter-spacing: .08em; color: var(--white); line-height: 1; }
+.chval { text-align: center; }
+.chval small { display: block; font-size: 8.5px; letter-spacing: .14em; color: var(--ph2); margin-top: 6px; }
+.chbody { padding: 10px 16px 12px; min-height: 92px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.grid4 label { display: block; font-size: 8px; letter-spacing: .16em; color: var(--ph2); }
+.grid4 small { display: block; font-size: 8px; color: var(--ph2); opacity: .8; margin: 1px 0 3px; min-height: 20px; line-height: 1.3; }
+.grid4 b { font-weight: 500; color: var(--white); font-size: 12px; white-space: nowrap; }
+.trace { width: 100%; height: 70px; display: block; }
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 4px; }
+.grp > span { display: block; text-align: center; font-size: 8.5px; letter-spacing: .24em; color: var(--ph2); padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--ph3); position: relative; }
+.grp > span::before, .grp > span::after { content: ''; position: absolute; bottom: -1px; height: 6px; border-left: 1px solid var(--ph3); }
+.grp > span::before { left: 0; } .grp > span::after { right: 0; }
+.btns { display: grid; gap: 8px; }
+.btns button { background: transparent; color: var(--ph2); border: 1px solid var(--ph3); padding: 9px 0; cursor: pointer; letter-spacing: .14em; font-size: 10px; text-shadow: inherit; transition: transform 140ms var(--ease-out), border-color 140ms ease; }
+.btns button[aria-selected="true"] { color: var(--white); border-color: var(--white); box-shadow: 0 0 10px rgba(255,255,255,.25); }
+.nav { display: flex; justify-content: space-between; margin-top: 18px; font-size: 8.5px; letter-spacing: .2em; color: var(--ph3); }
+.nav span { flex: 1; text-align: center; border-bottom: 2px solid var(--ph4); padding-bottom: 3px; }
+.nav span.on { color: var(--ph2); border-bottom-color: var(--ph2); }
+</style></head>
+<body>
+<div class="stage">
+<div class="wa" id="w" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div><div class="ticks l"></div><div class="ticks r"></div>
+  <div class="boot"></div>
+  <div class="cap pre" id="tag" title="Clic: repetir arranque"><span>BTC-USD · COINBASE · ENLACE 01</span><span class="sync" id="sync" role="status"><i></i><span id="st">CONECTANDO</span></span></div>
+  <div class="unit pre">
+    <div class="rd">
+      <div><span class="chip live" id="cLive">EN VIVO<b id="ago">—</b></span></div>
+      <div class="mid"><span class="tri">▶</span><span class="num price" id="price">--.---,--</span><span class="tri">◀</span></div>
+      <div><span class="chip">24 H<b class="num" id="ch24">—</b></span></div>
+    </div>
+    <div class="scope">
+      <header><span id="cLbl">PRECIO EN US$ · 1 VELA = 1 HORA</span><span id="cSpan">ÚLTIMAS 24 HORAS · <span id="pch"></span></span></header>
+      <p class="hint">Cuerpo = precio al abrir y al cerrar; línea fina = máximo y mínimo. Verde lima = subió, naranja = bajó. Eje derecho: precio; eje inferior: hora o fecha.</p>
+      <svg class="candles" id="chart" role="img" aria-label="Gráfico de velas del precio de Bitcoin"></svg>
+    </div>
+    <div class="read" id="read">PASA EL CURSOR SOBRE UNA VELA PARA VER SU DETALLE</div>
+  </div>
+  <div class="under pre"></div>
+  <div class="cap pre"><span id="chCap">CANAL · PANORAMA</span><span id="chSrc">COINGECKO</span></div>
+  <div class="unit unit2 pre">
+    <div class="rd2">
+      <div><span class="chip" id="chA">—</span></div>
+      <div class="chval"><div><span class="num big2" id="chBig">—</span><small id="chBigL">—</small></div></div>
+      <div><span class="chip" id="chB">—</span></div>
+    </div>
+    <div class="chbody" id="chBody"></div>
+  </div>
+  <div class="groups pre">
+    <div class="grp"><span>PERÍODO</span><div class="btns" id="tabs" role="tablist" style="grid-template-columns:repeat(4,1fr)"></div></div>
+    <div class="grp"><span>CANAL DE DATOS</span><div class="btns" id="chans" role="tablist" style="grid-template-columns:repeat(3,1fr)"></div></div>
+  </div>
+  <div class="nav pre"><span class="on">OK</span><span>BTC</span><span>USD</span><span>CLP</span><span id="j1">NET</span></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), w = $('w');
+  BTC.previewBar('C-osciloscopio.html');
+  const moodColor = (v) => v < 25 ? 'var(--org)' : v < 45 ? '#ffc070' : v < 56 ? 'var(--ph)' : v < 75 ? '#ddf79a' : 'var(--lime)';
+  let chan = 'PANORAMA';
+  const data = {};
+  function mkTabs(box, names, sel, on) {
+    for (const n of names) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.role = 'tab'; b.textContent = n; b.setAttribute('aria-selected', n === sel);
+      b.addEventListener('click', () => { for (const x of box.children) x.setAttribute('aria-selected', x === b); on(n); });
+      box.appendChild(b);
+    }
+  }
+  mkTabs($('tabs'), Object.keys(BTC.PERIODS), '1D', (p) => app.setPeriod(p));
+  mkTabs($('chans'), ['PANORAMA', 'ÁNIMO', 'PESOS CLP'], chan, (c) => { chan = c; drawChan(); });
+
+  function drawChan() {
+    const d = data.pano, f = data.fng, body = $('chBody');
+    $('chCap').textContent = 'CANAL · ' + chan;
+    if (chan === 'PANORAMA') {
+      $('chSrc').textContent = 'COINGECKO · CADA 5 MIN';
+      if (!d) return;
+      $('chA').innerHTML = 'DOMIN.<b class="num">' + BTC.f1.format(d.dom) + ' %</b>';
+      $('chBig').textContent = BTC.big(d.cap).replace(' BILLONES', ' B');
+      $('chBigL').textContent = 'CAPITALIZACIÓN EN US$ · B = BILLONES (MILLONES DE MILLONES)';
+      $('chB').innerHTML = 'vs MÁX.<b class="num">' + BTC.pct(d.athPct, 1) + '</b>';
+      body.innerHTML = `<div class="grid4">
+        <div><label>MÁX. HISTÓRICO</label><small>Precio más alto alcanzado</small><b class="num">US$ ${BTC.int(d.ath)}</b></div>
+        <div><label>FECHA DEL MÁX.</label><small>Cuándo se alcanzó</small><b>${new Date(d.athDate).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}</b></div>
+        <div><label>EN CIRCULACIÓN</label><small>Bitcoins creados de 21 millones</small><b class="num">${BTC.f2.format(d.supply / 1e6)} M</b></div>
+        <div><label>FALTAN POR CREAR</label><small>Se crean de a poco hasta ~2140</small><b class="num">${BTC.f2.format((d.max - d.supply) / 1e6)} M</b></div></div>`;
+    } else if (chan === 'ÁNIMO') {
+      $('chSrc').textContent = 'ALTERNATIVE.ME · DIARIO';
+      if (!f) return;
+      const c = moodColor(f.now.v), pts = f.list.slice(-30), n = pts.length;
+      const prev = pts[n - 8] ? pts[n - 8].v : f.now.v;
+      $('chA').innerHTML = 'HACE 7 D<b class="num">' + prev + '</b>';
+      $('chBig').textContent = f.now.v; $('chBig').style.color = c;
+      $('chBigL').textContent = f.now.k + ' · 0 = MIEDO EXTREMO · 100 = CODICIA EXTREMA';
+      $('chB').innerHTML = 'PROM. 30 D<b class="num">' + Math.round(pts.reduce((s, x) => s + x.v, 0) / n) + '</b>';
+      const path = pts.map((p, k) => `${k ? 'L' : 'M'}${(k / (n - 1) * 560).toFixed(1)},${(66 - p.v / 100 * 62).toFixed(1)}`).join(' ');
+      body.innerHTML = `<svg class="trace" viewBox="0 0 560 70" preserveAspectRatio="none">
+        <line x1="0" x2="560" y1="35" y2="35" stroke="rgba(212,230,226,.2)" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>
+        <path d="${path}" fill="none" stroke="#ff8a3a" stroke-width="1.6" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 4px #ff8a3a)"/></svg>
+        <div style="display:flex;justify-content:space-between;font-size:8px;color:var(--ph2);letter-spacing:.14em"><span>HACE 30 DÍAS</span><span>LÍNEA PUNTEADA = 50 (NEUTRAL)</span><span>HOY</span></div>`;
+    } else {
+      $('chSrc').textContent = 'COINGECKO · CADA 5 MIN';
+      if (!d) return;
+      $('chA').innerHTML = 'MONEDA<b>CLP</b>';
+      $('chBig').textContent = '$' + BTC.int(d.clp); $('chBig').style.color = '';
+      $('chBigL').textContent = 'PRECIO DE 1 BITCOIN EN PESOS CHILENOS';
+      $('chB').innerHTML = '24 H<b class="num">' + (d.clpCh == null ? '—' : BTC.pct(d.clpCh)) + '</b>';
+      const s = data.stats;
+      const usdclp = s ? d.clp / s.last : null;
+      body.innerHTML = `<div class="grid4">
+        <div><label>DÓLAR IMPLÍCITO</label><small>CLP por US$ según ambos precios</small><b class="num">${usdclp ? BTC.f1.format(usdclp) : '—'}</b></div>
+        <div><label>$10.000 CLP</label><small>Cuánto BTC compran hoy</small><b class="num">${BTC.f2.format(10000 / d.clp * 1e8)} SAT</b></div>
+        <div><label>1 SATOSHI</label><small>La unidad mínima: 0,00000001 BTC</small><b class="num">$${BTC.f2.format(d.clp / 1e8)}</b></div>
+        <div><label>CAPITALIZ. CLP</label><small>Valor de todos los BTC en pesos</small><b class="num">${BTC.big(d.cap * (usdclp || 0))}</b></div></div>`;
+    }
+    if (chan !== 'ÁNIMO') $('chBig').style.color = '';
+  }
+  function setNum(e, txt) { if (e.textContent === txt) return; e.textContent = txt; e.classList.remove('flick'); void e.offsetWidth; e.classList.add('flick'); }
+  const fakes = {};
+  const status = (k, f) => { fakes[k] = f; $('sync').classList.toggle('fake', Object.values(fakes).some(Boolean)); };
+  const app = BTC.start({
+    onStats(s) {
+      status('stats', s.fake); data.stats = s;
+      setNum($('price'), BTC.usd(s.last));
+      $('ch24').className = 'num ' + (s.ch >= 0 ? 'up' : 'dn'); $('ch24').textContent = BTC.pct(s.ch);
+      if (chan === 'PESOS CLP') drawChan();
+    },
+    onCandles(r, p, reveal) {
+      status('candles', r.fake);
+      const P = BTC.PERIODS[p], l = r.list, ch = (l[l.length - 1].c - l[0].o) / l[0].o * 100;
+      $('cLbl').textContent = 'PRECIO EN US$ · ' + P.label;
+      $('cSpan').innerHTML = `${P.span} · <span class="${ch >= 0 ? 'up' : 'dn'}">${BTC.pct(ch)}</span>`;
+      BTC.chart($('chart'), l, p, { w: 560, h: 170, vol: false, body: 0.5, reveal,
+        onHover: (c) => { $('read').innerHTML = c ? '<b>' + BTC.ohlc(c, p) + '</b>' : 'PASA EL CURSOR SOBRE UNA VELA PARA VER SU DETALLE'; } });
+    },
+    onPano(d) { status('pano', d.fake); data.pano = d; if (chan !== 'ÁNIMO') drawChan(); },
+    onFng(f) { status('fng', f.fake); data.fng = f; if (chan === 'ÁNIMO') drawChan(); },
+    onTick(st) {
+      const fake = Object.values(fakes).some(Boolean);
+      $('st').textContent = fake ? 'DATOS DE PRUEBA · SIN RED' : 'SEÑAL OK';
+      $('cLive').classList.toggle('live', !fake);
+      $('ago').textContent = st.at ? BTC.ago(st.at).replace('HACE ', '') : '—';
+    },
+  });
+  const run = () => BTC.boot(w, ['RCV-218 · RECEPTOR BTC', '&gt; SINTONIZANDO 227.250 ... OK', '&gt; IFF · COINBASE · AMIGO', '&gt; CANALES: PANORAMA · ÁNIMO · CLP', '&gt; SEÑAL ESTABLE']);
+  run();
+  $('tag').addEventListener('click', run);
+  document.getElementById('pvBoot').addEventListener('click', run);
+})();
+</script>
+</body></html>

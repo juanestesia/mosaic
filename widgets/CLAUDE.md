@@ -51,7 +51,7 @@ Esta carpeta contiene widgets HTML autocontenidos que se pegan en el widget HTML
 - Deadline Radar: tarea, inicio, entrega, punto HEX, barra de tiempo restante, completadas plegables. JSON `deadline_radar_datos.json`, puerto 8769.
 - Pomodoro V4: tiempos configurables, MP3 hasta 12 MB con volumen y amplificación. `pomodoro_preferencias.json` y `pomodoro_alerta.mp3`. Sin feedback tras la última entrega.
 - Time Budget: barra por actividades y tiempo libre, reinicio diario. Feedback pendiente.
-- Bitcoin: precio BTC/USD y variación 24 h (Coinbase, cada 60 s). Sin persistencia.
+- Bitcoin V2 (`widgets/bitcoin/Bitcoin_Mosaic.html`, diseño B · consola dividida; prototipos A/B/C en `widgets/_prototipos/bitcoin/`): derecha fija con precio (contador mecánico, todos los dígitos giran cada 5 s; ancho de dígito fijo medido con la fuente) y velas 1D/1W/1M/1Y con volumen y vela viva; izquierda con botón MERCADO/NOTICIAS (carga "sintonizando canal" 1 s + barrido 1 s; un segundo clic la salta). Datos: Coinbase WebSocket `ticker_batch` (cada 5 s, ~8,5 MB/día; el canal `ticker` gastaba ~390 MB/día) con respaldo REST cada 30 s; CoinGecko (panorama + CLP, 5 min); alternative.me (miedo/codicia); Marketaux (noticias, clave gratuita del usuario guardada en `data.store`; consulta `search=bitcoin` últimas 48 h; su sentiment se muestra como "TONO", no predice el precio). Alertas máx/mín 24 h y ±1 % en 5 min con falla de señal; "transmisión entrante" con noticias nuevas; sonido opcional. Guarda `{ prefs, news: { key, last, items }, cache: { pano, fng } }`. Probado en Mosaic real (2026-11-27). El widget antiguo `Bitcoin_Mosaic_Transparente.html` sigue en la carpeta.
 - SUNIX: prototipo con puente MT5 de solo lectura; conexión no validada.
 
 ## Pendientes

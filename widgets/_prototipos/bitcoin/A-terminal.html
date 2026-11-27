@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo A · Terminal vertical</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== A · Terminal vertical: el sistema de Sleep Rhythm en fósforo ámbar ===== */
+.wa {
+  --ph: #ffbd5c; --ph2: rgba(255,189,92,.58); --ph3: rgba(255,189,92,.18); --ph4: rgba(255,189,92,.07);
+  --glow: rgba(255,189,92,.5); --acc: #ffd28a; --white: #fff4e0; --warn: #ffe45c;
+  --up: #9dffc4; --dn: #ff6a5a; --bg0: #080502;
+  width: 580px; padding: 18px 20px 14px; border: 1px solid var(--ph3); border-radius: 14px;
+  background: radial-gradient(130% 90% at 50% 40%, #22170a 0%, #0f0a04 70%, #050301 100%);
+}
+.top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tag { font-family: var(--num); font-size: 13px; letter-spacing: .18em; cursor: pointer; }
+.ruler { height: 8px; margin: 8px 0 14px; border-top: 1px solid var(--ph3);
+  background: repeating-linear-gradient(to right, var(--ph3) 0 1px, transparent 1px 10px) top/100% 4px no-repeat,
+              repeating-linear-gradient(to right, var(--ph2) 0 1px, transparent 1px 50px) top/100% 8px no-repeat; }
+.lbl { display: block; font-size: 9.5px; letter-spacing: .2em; color: var(--ph2); }
+.hero { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 16px; }
+.price { font-size: 66px; line-height: 1; color: var(--acc);
+  text-shadow: 0 0 18px rgba(255,189,92,.65), 1.4px 0 rgba(255,70,70,.35), -1.4px 0 rgba(70,140,255,.35); }
+.price small { font-size: 22px; margin-right: 6px; color: var(--ph2); vertical-align: 26px; }
+.chg { font-size: 15px; text-align: right; line-height: 1.3; }
+.chg small { display: block; font-size: 9px; letter-spacing: .18em; color: var(--ph2); }
+.clp { grid-column: 1 / -1; font-size: 11px; color: var(--ph2); }
+.clp b { color: var(--ph); font-weight: 600; }
+.tabs { display: flex; gap: 6px; align-items: center; margin: 16px 0 10px; }
+.tabs button { letter-spacing: .12em; color: var(--ph2); background: transparent; cursor: pointer;
+  border: 1px solid var(--ph3); padding: 3px 12px; text-shadow: inherit; transition: transform 140ms var(--ease-out); }
+.tabs button[aria-selected="true"] { color: var(--bg0); background: var(--ph); text-shadow: none; box-shadow: 0 0 12px var(--glow); }
+.tabs .meta { margin-left: auto; font-size: 10px; color: var(--ph2); }
+.panel { position: relative; border: 1px solid var(--ph3); padding: 8px 10px; margin-bottom: 10px; }
+.panel > header { display: flex; justify-content: space-between; gap: 8px; font-size: 9.5px; letter-spacing: .18em; color: var(--ph2); margin-bottom: 4px; }
+.panel::before, .panel::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid var(--ph2); }
+.panel::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
+.panel::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+.hint { font-size: 9px; line-height: 1.35; color: var(--ph2); opacity: .85; margin: 0 0 6px; letter-spacing: .03em; }
+.read { font-size: 9.5px; color: var(--ph2); margin-top: 6px; min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.read b { color: var(--white); font-weight: 500; }
+.minis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--ph3); margin: 0 0 10px; }
+.minis > div { padding: 6px 8px; border-right: 1px solid var(--ph3); min-width: 0; }
+.minis > div:last-child { border-right: 0; }
+.minis label { display: block; font-size: 8.5px; letter-spacing: .16em; color: var(--ph2); white-space: nowrap; }
+.minis small { display: block; font-size: 8.5px; line-height: 1.3; letter-spacing: .02em; color: var(--ph2); opacity: .75; margin: 1px 0 4px; min-height: 22px; }
+.minis b { font-weight: 600; font-size: 12.5px; white-space: nowrap; display: block; }
+.minis em { font-style: normal; font-size: 9px; color: var(--ph2); }
+.supply { height: 5px; border: 1px solid var(--ph3); margin-top: 4px; padding: 1px; }
+.supply i { display: block; height: 100%; background: var(--ph); box-shadow: 0 0 6px var(--ph); }
+.mood { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: start; }
+.moodv { font-size: 44px; line-height: 1; }
+.moodk { font-size: 11px; letter-spacing: .16em; margin-top: 2px; }
+.gauge { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; height: 9px; margin-top: 8px; }
+.gauge i { background: var(--ph4); }
+.gauge i.on { background: var(--c); box-shadow: 0 0 5px var(--c); }
+.gscale { display: flex; justify-content: space-between; font-size: 7.5px; color: var(--ph2); margin-top: 2px; }
+.eqwrap { display: grid; grid-template-columns: 22px 1fr; gap: 5px; }
+.yax { position: relative; height: 64px; font-size: 7.5px; color: var(--ph2); border-right: 1px solid var(--ph3); }
+.yax span { position: absolute; right: 3px; transform: translateY(-50%); }
+.eq { display: grid; grid-template-columns: repeat(30, 1fr); gap: 2px; height: 64px; }
+.eq .col { display: flex; flex-direction: column-reverse; gap: 1.5px; }
+.eq .seg { flex: 1; background: var(--ph4); }
+.eq .seg.on { background: var(--c); box-shadow: 0 0 4px var(--c); }
+.eq .col:last-child .seg.on { background: var(--white); box-shadow: 0 0 7px var(--white); }
+.axis { display: flex; justify-content: space-between; font-size: 7.5px; color: var(--ph2); margin: 3px 0 0 27px; }
+.junk { display: flex; justify-content: space-between; gap: 8px; font-size: 8.5px; color: var(--ph2); opacity: .7; margin-top: 6px; letter-spacing: .14em; white-space: nowrap; overflow: hidden; }
+</style></head>
+<body>
+<div class="stage">
+<div class="wa" id="w" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div>
+  <div class="boot"></div>
+  <div class="top">
+    <span class="tag pre" id="tag" title="Clic: repetir arranque">BTC // NODE-07</span>
+    <span class="sync pre" id="sync" role="status"><i></i><span id="st">CONECTANDO</span></span>
+  </div>
+  <div class="ruler pre"></div>
+  <div class="hero pre">
+    <div><span class="lbl">PRECIO DE 1 BITCOIN · DÓLARES · COINBASE</span><div class="num price" id="price"><small>US$</small>--.---,--</div></div>
+    <div class="chg"><small>ÚLTIMAS 24 H</small><span class="num" id="ch24">—</span></div>
+    <div class="clp">EN PESOS CHILENOS ≈ <b class="num" id="clp">—</b> <span id="clpCh"></span></div>
+  </div>
+  <div class="tabs pre" role="tablist" id="tabs"><span class="meta" id="pch"></span></div>
+  <section class="panel pre">
+    <header><span id="cLbl">VELAS · 1 VELA = 1 HORA</span><span id="cSpan">ÚLTIMAS 24 HORAS</span></header>
+    <p class="hint">Cada vela es un tramo de tiempo. El cuerpo va del precio al abrir al precio al cerrar; la línea fina marca el máximo y el mínimo. Verde = subió, rojo = bajó. Abajo, el volumen negociado. Derecha: precio en US$.</p>
+    <svg class="candles" id="chart" role="img" aria-label="Gráfico de velas del precio de Bitcoin"></svg>
+    <div class="read" id="read">PASA EL CURSOR SOBRE UNA VELA PARA VER SU DETALLE</div>
+  </section>
+  <div class="minis pre">
+    <div><label>CAPITALIZACIÓN</label><small>Valor de todos los bitcoins juntos, en US$</small><b class="num" id="mCap">—</b></div>
+    <div><label>MÁX. HISTÓRICO</label><small>Precio más alto alcanzado y cuánto falta</small><b class="num" id="mAth">—</b><em id="mAthD"></em></div>
+    <div><label>EN CIRCULACIÓN</label><small>Bitcoins ya creados, de 21 millones posibles</small><b class="num" id="mSup">—</b><div class="supply"><i id="mSupB" style="width:0"></i></div></div>
+    <div><label>DOMINANCIA</label><small>Parte del mercado cripto total que es BTC</small><b class="num" id="mDom">—</b></div>
+  </div>
+  <section class="panel pre">
+    <header><span>ÁNIMO DEL MERCADO · MIEDO / CODICIA</span><span>FUENTE: ALTERNATIVE.ME</span></header>
+    <p class="hint">Índice de 0 a 100. Cerca de 0: miedo extremo, la gente vende con pánico. Cerca de 100: euforia. Las columnas muestran los últimos 30 días (la blanca es hoy).</p>
+    <div class="mood">
+      <div><div class="num moodv" id="fv">--</div><div class="moodk" id="fk">—</div>
+        <div class="gauge" id="gauge"></div><div class="gscale"><span>0 MIEDO</span><span>50</span><span>CODICIA 100</span></div></div>
+      <div><div class="eqwrap"><div class="yax"><span style="top:0">100</span><span style="top:50%">50</span><span style="top:100%">0</span></div><div class="eq" id="eq"></div></div>
+        <div class="axis"><span>HACE 30 DÍAS</span><span>HOY</span></div></div>
+    </div>
+  </section>
+  <div class="junk pre"><span id="j1"></span><span id="j2"></span><span id="j3"></span></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), w = $('w');
+  BTC.previewBar('A-terminal.html');
+  const moodColor = (v) => v < 25 ? 'var(--dn)' : v < 45 ? '#ff9a5a' : v < 56 ? 'var(--ph)' : v < 75 ? '#d9ff8a' : 'var(--up)';
+  for (let i = 0; i < 20; i++) $('gauge').appendChild(document.createElement('i'));
+
+  const tabs = $('tabs');
+  for (const p of Object.keys(BTC.PERIODS)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.role = 'tab'; b.textContent = p; b.dataset.p = p; b.setAttribute('aria-selected', p === '1D');
+    b.addEventListener('click', () => { for (const x of tabs.querySelectorAll('button')) x.setAttribute('aria-selected', x === b); app.setPeriod(p); });
+    tabs.insertBefore(b, $('pch'));
+  }
+  function setNum(e, html) { if (e.innerHTML === html) return; e.innerHTML = html; e.classList.remove('flick'); void e.offsetWidth; e.classList.add('flick'); }
+  const fakes = {};
+  function status(key, fake) {
+    fakes[key] = fake;
+    const any = Object.values(fakes).some(Boolean);
+    $('sync').classList.toggle('fake', any);
+  }
+
+  const app = BTC.start({
+    onStats(s) {
+      status('stats', s.fake);
+      setNum($('price'), '<small>US$</small>' + BTC.usd(s.last));
+      $('ch24').className = 'num ' + (s.ch >= 0 ? 'up' : 'dn');
+      $('ch24').textContent = (s.ch >= 0 ? '▲ ' : '▼ ') + BTC.pct(s.ch);
+    },
+    onCandles(r, p, reveal) {
+      status('candles', r.fake);
+      const P = BTC.PERIODS[p], l = r.list;
+      $('cLbl').textContent = 'VELAS · ' + P.label; $('cSpan').textContent = P.span;
+      const ch = (l[l.length - 1].c - l[0].o) / l[0].o * 100;
+      $('pch').innerHTML = `VARIACIÓN ${p}: <span class="${ch >= 0 ? 'up' : 'dn'}">${BTC.pct(ch)}</span>`;
+      BTC.chart($('chart'), l, p, { w: 540, h: 196, vol: true, reveal,
+        onHover: (c) => { $('read').innerHTML = c ? '<b>' + BTC.ohlc(c, p) + '</b>' : 'PASA EL CURSOR SOBRE UNA VELA PARA VER SU DETALLE'; } });
+    },
+    onPano(d) {
+      status('pano', d.fake);
+      $('clp').textContent = BTC.int(d.clp);
+      $('clpCh').innerHTML = d.clpCh == null ? '' : `· <span class="${d.clpCh >= 0 ? 'up' : 'dn'}">${BTC.pct(d.clpCh)}</span> EN 24 H`;
+      $('mCap').textContent = BTC.big(d.cap);
+      $('mAth').textContent = BTC.int(d.ath);
+      const dt = new Date(d.athDate);
+      $('mAthD').textContent = `${BTC.pct(d.athPct, 1)} · ${dt.toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}`;
+      $('mSup').textContent = BTC.f2.format(d.supply / 1e6) + ' M';
+      $('mSupB').style.width = (d.supply / d.max * 100).toFixed(2) + '%';
+      $('mDom').textContent = BTC.f1.format(d.dom) + ' %';
+    },
+    onFng(f) {
+      status('fng', f.fake);
+      const v = f.now.v, c = moodColor(v);
+      $('fv').textContent = v; $('fv').style.color = c; $('fk').textContent = f.now.k; $('fk').style.color = c;
+      [...$('gauge').children].forEach((g, i) => { g.classList.toggle('on', i < Math.round(v / 5)); g.style.setProperty('--c', c); });
+      const eq = $('eq'); eq.textContent = '';
+      for (const d of f.list.slice(-30)) {
+        const col = document.createElement('div'); col.className = 'col';
+        col.title = `${new Date(d.t).toLocaleDateString('es-CL')}: ${d.v} · ${d.k}`;
+        const on = Math.round(d.v / 10);
+        for (let s = 0; s < 10; s++) { const g = document.createElement('i'); g.className = 'seg' + (s < on ? ' on' : ''); g.style.setProperty('--c', moodColor(d.v)); col.appendChild(g); }
+        eq.appendChild(col);
+      }
+    },
+    onTick(st) {
+      $('st').textContent = Object.values(fakes).some(Boolean) ? 'DATOS DE PRUEBA · SIN RED' : st.at ? 'EN VIVO · ' + BTC.ago(st.at) : 'CONECTANDO';
+      const t = new Date();
+      $('j1').textContent = 'SECTOR 7G · BLK ' + (977800 + Math.floor(t / 6e5) % 99);
+      $('j2').textContent = 'HASH ' + (t.getTime() >>> 4).toString(16).toUpperCase().slice(-8);
+      $('j3').textContent = 'T+' + t.toTimeString().slice(0, 8);
+    },
+  });
+  const run = () => BTC.boot(w, ['MU/TH/UR 6000 · ENLACE DE MERCADO', '&gt; SINCRONIZANDO COINBASE ... OK', '&gt; COINGECKO · ALTERNATIVE.ME ... OK', '&gt; CALIBRANDO VELAS ... OK', '&gt; PRECIO BTC/USD EN PANTALLA']);
+  run();
+  $('tag').addEventListener('click', run);
+  document.getElementById('pvBoot').addEventListener('click', run);
+})();
+</script>
+</body></html>

@@ -1,0 +1,87 @@
+/* Prototipos Bitcoin. Marco de previsualización + capas comunes (tubo, arranque, gráfico).
+   En el widget final todo esto irá dentro de un solo archivo. La fuente Aeruno se toma de la
+   carpeta de prototipos de Sleep Rhythm (licencia personal: no se versiona). */
+@font-face { font-family: 'Aeruno'; src: url('../sleep-rhythm/AERUNO-Trial.otf') format('opentype'); font-display: block; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(1200px 700px at 20% 10%, #2a3346 0%, transparent 60%),
+              radial-gradient(900px 600px at 90% 90%, #3a2a3a 0%, transparent 55%), #11141b;
+  font: 13px system-ui, 'Segoe UI', sans-serif; color: #cfd6e4;
+}
+.pv { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 16px;
+  background: rgba(0,0,0,.35); border-bottom: 1px solid rgba(255,255,255,.08); }
+.pv b { font-weight: 600; margin-right: 6px; }
+.pv a, .pv button { color: #cfd6e4; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+  border-radius: 6px; padding: 4px 9px; font: inherit; text-decoration: none; cursor: pointer; }
+.pv a[aria-current] { background: rgba(255,255,255,.18); }
+.pv .sp { flex: 1; } .pv small { opacity: .6; }
+.stage { display: flex; justify-content: center; padding: 28px 16px 60px; }
+
+/* ===== capas comunes del widget ===== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.wa {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --num: 'Aeruno', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  position: relative; overflow: hidden; isolation: isolate; max-width: 100%;
+  font: 11.5px/1.45 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .06em;
+  color: var(--ph); filter: saturate(.85) contrast(1.06) brightness(1.02);
+  text-shadow: 0 0 6px var(--glow), .7px 0 rgba(255,70,70,.22), -.7px 0 rgba(70,140,255,.22);
+}
+.wa::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.26) 0 1px, transparent 1px 3px); }
+.wa::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.grain { position: absolute; inset: -50%; z-index: 4; pointer-events: none; opacity: .07; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite; }
+@keyframes grain { 0% { transform: translate(0,0); } 33% { transform: translate(-4%,3%); } 66% { transform: translate(3%,-5%); } 100% { transform: translate(0,0); } }
+.sweep { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--ph4), transparent) no-repeat;
+  background-size: 100% 90px; animation: sweep 7s linear infinite; }
+@keyframes sweep { from { background-position: 0 -90px; } to { background-position: 0 calc(100% + 90px); } }
+.wa[data-crt="off"]::before, .wa[data-crt="off"]::after, .wa[data-crt="off"] .grain, .wa[data-crt="off"] .sweep { display: none; }
+.wa[data-crt="off"] { filter: none; text-shadow: 0 0 4px var(--glow); }
+
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: .03em; }
+.up { color: var(--up); } .dn { color: var(--dn); }
+.sync { display: inline-flex; gap: 7px; align-items: center; font-size: 10px; color: var(--ph2); white-space: nowrap; }
+.sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 8px var(--ph); flex: none; }
+.sync.fake { color: var(--warn); } .sync.fake i { background: var(--warn); box-shadow: 0 0 8px var(--warn); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.flick { animation: flick 160ms steps(3); }
+@keyframes flick { 0% { opacity: .25; } 50% { opacity: .8; } 100% { opacity: 1; } }
+:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+button { font: inherit; letter-spacing: inherit; }
+button:active { transform: scale(.96); }
+
+/* gráfico de velas */
+svg.candles { display: block; width: 100%; overflow: visible; touch-action: none; }
+.c-grid line { stroke: var(--ph3); stroke-width: 1; stroke-dasharray: 2 4; }
+.c-frame { stroke: var(--ph2); stroke-width: 1; }
+.c-ax { fill: var(--ph2); font-size: 8.5px; letter-spacing: .04em; }
+.c-wick { stroke-width: 1; }
+.c-wick.up { stroke: var(--up); } .c-wick.dn { stroke: var(--dn); }
+.c-body.up { fill: var(--upfill, transparent); stroke: var(--up); stroke-width: 1; filter: drop-shadow(0 0 3px var(--up)); }
+.c-body.dn { fill: var(--dn); stroke: var(--dn); stroke-width: 1; filter: drop-shadow(0 0 3px var(--dn)); }
+.c-last { stroke: var(--acc); stroke-dasharray: 3 3; opacity: .8; }
+.c-lastlb rect { fill: var(--acc); } .c-lastlb text { fill: var(--bg0); font-size: 9px; font-weight: 700; text-shadow: none; }
+.c-mark { fill: var(--ph); font-size: 8px; opacity: .85; }
+.c-cross line { stroke: var(--white, #fff); stroke-dasharray: 2 2; opacity: .7; }
+.c-vol .off { fill: var(--ph4); } .c-vol .on.up { fill: var(--up); opacity: .7; } .c-vol .on.dn { fill: var(--dn); opacity: .7; }
+.c-reveal .c-candles, .c-reveal .c-vol { animation: c-reveal 380ms var(--ease-out) both; }
+@keyframes c-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* arranque */
+.boot { position: absolute; inset: 0; z-index: 3; background: var(--bg0); padding: 22px; font-size: 11.5px; transition: opacity 420ms var(--ease-out); }
+.boot.gone { opacity: 0; pointer-events: none; }
+.boot p { margin: 0 0 4px; opacity: 0; } .boot p.in { opacity: 1; }
+.boot .bar { width: 180px; height: 8px; border: 1px solid var(--ph2); margin-top: 10px; padding: 1px; }
+.boot .bar i { display: block; height: 100%; background: var(--ph); box-shadow: 0 0 8px var(--ph); transform-origin: left; transform: scaleX(0); }
+.boot.run .bar i { transform: scaleX(1); transition: transform 1350ms cubic-bezier(.6,.05,.4,1); }
+.pre { opacity: 0; }
+.pre.b-in { opacity: 1; animation: b-flick 460ms linear both; }
+@keyframes b-flick { 0% { opacity: 0; } 20% { opacity: .9; } 32% { opacity: .1; } 55% { opacity: 1; } 70% { opacity: .35; } 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .sweep, .flick, .sync.fake i, .pre.b-in, .c-reveal .c-candles, .c-reveal .c-vol { animation: none; }
+}

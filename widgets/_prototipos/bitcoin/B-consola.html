@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo B · Consola dividida</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== B · Consola dividida: columna de datos ámbar + pantalla cian (ref. "global sat positions") ===== */
+.wa {
+  --ph: #f2a54a; --ph2: rgba(242,165,74,.62); --ph3: rgba(242,165,74,.22); --ph4: rgba(242,165,74,.07);
+  --glow: rgba(242,165,74,.45); --cy: #86e0d6; --cy2: rgba(134,224,214,.55); --cy3: rgba(134,224,214,.18);
+  --acc: #f2a54a; --white: #f4efe6; --warn: #ffe45c; --hot: #ff5a48;
+  --up: #86e0d6; --dn: #ff6a4a; --bg0: #07090a;
+  width: 900px; padding: 18px 22px 14px; border-radius: 6px;
+  background: radial-gradient(140% 100% at 50% 40%, #101a1c 0%, #0a1012 65%, #040607 100%);
+}
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.title { font-family: var(--num); font-size: 20px; letter-spacing: .16em; cursor: pointer; }
+.uline { height: 9px; border-top: 2px solid var(--ph); border-left: 2px solid var(--ph); width: 58%; margin: 6px 0 14px; }
+.cols { display: grid; grid-template-columns: 300px 1fr; gap: 26px; }
+.kv { margin: 0 0 12px; }
+.kv div { display: flex; justify-content: space-between; gap: 8px; line-height: 1.6; }
+.kv dt { color: var(--ph); } .kv dd { margin: 0; color: var(--white); }
+.box { outline: 1px solid var(--ph); outline-offset: 1px; padding: 0 3px; }
+.box.hot { outline-color: var(--hot); color: var(--hot) !important; }
+.sec { color: var(--cy); text-shadow: 0 0 6px rgba(134,224,214,.5); letter-spacing: .14em; margin: 14px 0 6px; font-size: 11px; display: flex; justify-content: space-between; }
+.sec small { color: var(--cy2); font-size: 8.5px; letter-spacing: .1em; }
+.rows .r { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 3px 0; border-bottom: 1px dashed var(--ph3); }
+.rows .r span { color: var(--ph); } .rows .r b { color: var(--white); font-weight: 500; text-align: right; }
+.rows .r small { grid-column: 1 / -1; font-size: 8.5px; color: var(--ph2); opacity: .85; letter-spacing: .03em; }
+.moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 4px; }
+.moods span { border: 1px solid var(--ph3); color: var(--ph3); text-align: center; font-size: 8px; padding: 3px 0; letter-spacing: .06em; text-shadow: none; }
+.moods span.on { border-color: currentColor; color: var(--c); box-shadow: 0 0 8px var(--c), inset 0 0 6px var(--c); text-shadow: 0 0 6px var(--c); }
+.spark { border: 1px solid var(--ph2); margin-top: 8px; position: relative; height: 70px;
+  background: repeating-linear-gradient(to right, var(--ph3) 0 1px, transparent 1px 20px), repeating-linear-gradient(to bottom, var(--ph3) 0 1px, transparent 1px 14px); }
+.spark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spark .lbl { position: absolute; right: 4px; bottom: -14px; font-size: 8px; color: var(--ph2); }
+.spark .y { position: absolute; left: 3px; font-size: 7.5px; color: var(--ph2); }
+.right { position: relative; }
+.right::before, .right::after { content: ''; position: absolute; top: 0; bottom: 0; width: 10px; border: 1px solid var(--cy2); }
+.right::before { left: -12px; border-right: 0; } .right::after { right: -12px; border-left: 0; }
+.pl { font-size: 9.5px; letter-spacing: .2em; color: var(--cy2); text-align: center; }
+.price { text-align: center; font-size: 70px; line-height: 1.02; color: var(--ph);
+  text-shadow: 0 0 18px rgba(242,165,74,.6), 1.4px 0 rgba(255,70,70,.35), -1.4px 0 rgba(70,140,255,.35); }
+.price small { font-size: 22px; color: var(--ph2); margin-right: 8px; vertical-align: 28px; }
+.sub { display: flex; justify-content: center; gap: 18px; font-size: 12px; margin: 2px 0 12px; }
+.sub small { color: var(--cy2); font-size: 9px; letter-spacing: .14em; margin-right: 6px; }
+.ptabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; }
+.ptabs button { background: transparent; color: var(--ph2); border: 1px solid var(--ph3); padding: 3px 14px; cursor: pointer; letter-spacing: .12em; text-shadow: inherit; transition: transform 140ms var(--ease-out); }
+.ptabs button[aria-selected="true"] { color: var(--ph); border-color: var(--ph); box-shadow: 0 0 8px var(--glow); }
+.scr { border: 1px solid var(--cy3); padding: 8px 10px 6px; }
+.scr header { display: flex; justify-content: space-between; font-size: 9.5px; letter-spacing: .16em; color: var(--cy); margin-bottom: 3px; }
+.hint { font-size: 9px; color: var(--cy2); margin: 0 0 6px; line-height: 1.35; letter-spacing: .03em; }
+.scr .c-grid line { stroke: var(--cy3); } .scr .c-frame { stroke: var(--cy2); } .scr .c-ax { fill: var(--cy2); } .scr .c-mark { fill: var(--cy); }
+.scr .c-vol .off { fill: rgba(134,224,214,.06); }
+.read { font-size: 9.5px; color: var(--cy2); margin-top: 6px; min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.read b { color: var(--white); font-weight: 500; }
+/* ventana izquierda: selector MERCADO / NOTICIAS */
+.left { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.lsw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.lsw button { background: transparent; color: var(--ph2); border: 1px solid var(--ph3); padding: 4px 0; cursor: pointer; letter-spacing: .14em; text-shadow: inherit; transition: transform 140ms var(--ease-out); }
+.lsw button[aria-selected="true"] { color: var(--bg0); background: var(--ph); border-color: var(--ph); text-shadow: none; box-shadow: 0 0 10px var(--glow); }
+.lsw button i { font-style: normal; color: var(--hot); margin-left: 4px; }
+.lsw button[aria-selected="true"] i { color: var(--bg0); }
+#paneNews { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; display: flex; flex-direction: column; min-height: 0; }
+.nlist { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; margin: 0; list-style: none; }
+.nlist::-webkit-scrollbar { width: 5px; } .nlist::-webkit-scrollbar-thumb { background: var(--ph3); }
+.nlist li { border-bottom: 1px dashed var(--ph3); padding: 7px 0; }
+.nlist li.new .nt::before { content: '● '; color: var(--hot); }
+.nmeta { display: flex; gap: 8px; align-items: center; font-size: 8.5px; color: var(--ph2); letter-spacing: .08em; }
+.nmeta .sent { margin-left: auto; padding: 0 4px; outline: 1px solid currentColor; outline-offset: 0; }
+.sent.up { color: var(--up); } .sent.dn { color: var(--hot); } .sent.nu { color: var(--ph2); }
+.nt { display: block; color: var(--white); text-decoration: none; font-size: 10.5px; line-height: 1.35; margin-top: 2px; letter-spacing: .02em; }
+.nt:hover { color: var(--ph); text-decoration: underline; }
+.nbar { display: flex; justify-content: space-between; gap: 8px; font-size: 8.5px; color: var(--ph2); letter-spacing: .1em; padding-top: 6px; border-top: 1px solid var(--ph3); }
+.nbar button, .keyf button { background: transparent; border: 1px solid var(--ph3); color: var(--ph); cursor: pointer; font-size: 8.5px; letter-spacing: .12em; padding: 1px 6px; text-shadow: inherit; }
+.nmsg { font-size: 9.5px; color: var(--ph2); line-height: 1.45; }
+.nmsg.err { color: var(--hot); }
+.nmsg ol { padding-left: 16px; margin: 6px 0; } .nmsg li { margin-bottom: 3px; }
+.nmsg b { color: var(--white); font-weight: 500; }
+.keyf { display: flex; gap: 6px; margin-top: 8px; }
+.keyf input { flex: 1; min-width: 0; background: transparent; border: 0; border-bottom: 1px solid var(--ph2); color: var(--ph); font: inherit; font-size: 10px; padding: 2px 0; text-shadow: inherit; }
+.keyf input:focus-visible { outline: none; border-bottom-color: var(--ph); }
+.nlang { display: flex; gap: 6px; align-items: center; font-size: 8.5px; color: var(--ph2); letter-spacing: .12em; margin-bottom: 6px; }
+.nlang button { background: transparent; border: 1px solid var(--ph3); color: var(--ph2); cursor: pointer; font-size: 8.5px; padding: 0 6px; letter-spacing: .12em; text-shadow: inherit; }
+.nlang button[aria-pressed="true"] { color: var(--ph); border-color: var(--ph); }
+/* cambio de ventana: barrido corto de arriba abajo, igual en ambos sentidos (acción frecuente: < 0,5 s) */
+.booted .pre.b-in { animation: none; }
+.swap { animation: swap 280ms var(--ease-out) both; }
+@keyframes swap { 0% { opacity: 0; clip-path: inset(0 0 100% 0); filter: brightness(1.8); } 40% { opacity: 1; } 100% { opacity: 1; clip-path: inset(0 0 0 0); filter: none; } }
+.swap .nlist li { animation: line-in 220ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 35ms + 100ms); }
+@keyframes line-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .swap, .swap .nlist li { animation: none; } }
+.foot { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--ph2); margin-top: 14px; letter-spacing: .16em; }
+</style></head>
+<body>
+<div class="stage">
+<div class="wa" id="w" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div>
+  <div class="boot"></div>
+  <div class="head pre"><span class="title" id="tag" title="Clic: repetir arranque">BITCOIN // ENLACE DE MERCADO</span><span class="sync" id="sync" role="status"><i></i><span id="st">CONECTANDO</span></span></div>
+  <div class="uline pre"></div>
+  <div class="cols">
+    <div class="left">
+      <div class="lsw pre" role="tablist" id="lsw"><button type="button" role="tab" aria-selected="true" data-pane="paneData">MERCADO</button><button type="button" role="tab" aria-selected="false" data-pane="paneNews">NOTICIAS<i id="nNew"></i></button></div>
+      <div id="paneData">
+      <dl class="kv pre">
+        <div><dt>FUENTE:</dt><dd>COINBASE EXCHANGE</dd></div>
+        <div><dt>PAR:</dt><dd>BTC / USD</dd></div>
+        <div><dt>ENLACE:</dt><dd><span class="box" id="kvLink">ACTIVO</span></dd></div>
+        <div><dt>ACTUALIZADO:</dt><dd id="kvAgo">—</dd></div>
+        <div><dt>ÁNIMO:</dt><dd id="kvMood">—</dd></div>
+      </dl>
+      <div class="pre">
+        <div class="sec">PANORAMA <small>COINGECKO · CADA 5 MIN</small></div>
+        <div class="rows">
+          <div class="r"><span>CAPITALIZACIÓN</span><b class="num" id="mCap">—</b><small>Valor de todos los bitcoins juntos, en US$</small></div>
+          <div class="r"><span>MÁX. HISTÓRICO</span><b class="num" id="mAth">—</b><small id="mAthD">Precio más alto alcanzado</small></div>
+          <div class="r"><span>DISTANCIA AL MÁX.</span><b class="num" id="mAthP">—</b><small>Cuánto está el precio bajo su récord</small></div>
+          <div class="r"><span>EN CIRCULACIÓN</span><b class="num" id="mSup">—</b><small>Bitcoins creados, de 21 millones posibles</small></div>
+          <div class="r"><span>DOMINANCIA</span><b class="num" id="mDom">—</b><small>Parte del mercado cripto total que es BTC</small></div>
+          <div class="r"><span>EN PESOS CHILENOS</span><b class="num" id="mClp">—</b><small id="mClpD">Precio de 1 BTC en CLP</small></div>
+        </div>
+      </div>
+      <div class="pre">
+        <div class="sec">MIEDO / CODICIA <small>0–100 · ALTERNATIVE.ME</small></div>
+        <div class="moods" id="moods"><span>MIEDO EXTR.</span><span>MIEDO</span><span>NEUTRAL</span><span>CODICIA</span><span>COD. EXTR.</span></div>
+        <div class="spark"><span class="y" style="top:1px">100</span><span class="y" style="bottom:1px">0</span><svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg><span class="lbl">ÚLTIMOS 30 DÍAS · HOY A LA DERECHA</span></div>
+      </div>
+      </div>
+      <div id="paneNews" hidden>
+        <div class="sec" style="margin-top:0">TRANSMISIONES ENTRANTES <small>MARKETAUX · CADA 30 MIN</small></div>
+        <div id="nSetup" class="nmsg" hidden>
+          <p style="margin:0">Para ver noticias hace falta una clave gratuita de Marketaux:</p>
+          <ol><li>Entra a <b>marketaux.com</b> y crea una cuenta (sin tarjeta).</li><li>Confirma el correo.</li><li>En tu <b>Dashboard</b> copia el <b>API token</b>.</li><li>Pégalo aquí abajo y pulsa GUARDAR.</li></ol>
+          <p style="margin:0">La clave queda guardada solo en este widget.</p>
+          <form class="keyf" id="keyForm" autocomplete="off"><input type="password" id="keyIn" placeholder="API TOKEN" aria-label="API token de Marketaux" spellcheck="false"><button type="submit">[ GUARDAR ]</button></form>
+          <div id="keyMsg" class="nmsg err"></div>
+        </div>
+        <div id="nMain" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+          <div class="nlang" id="nLang">IDIOMA <button type="button" data-l="es,en">ES + EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button></div>
+          <ul class="nlist" id="nList"></ul>
+          <div class="nbar"><span id="nStat">—</span><span><button type="button" id="nRefresh">[ ACTUALIZAR ]</button> <button type="button" id="nKeyDel">[ CAMBIAR CLAVE ]</button></span></div>
+          <div class="nmsg" style="margin-top:4px;font-size:8.5px">TONO = cómo habla la noticia de Bitcoin, según Marketaux (−1 negativo, +1 positivo). Es orientativo: no indica si el precio subirá. Clic en el titular: abre la noticia.</div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="pre"><div class="pl">PRECIO DE 1 BITCOIN · DÓLARES</div>
+        <div class="num price" id="price"><small>US$</small>--.---,--</div>
+        <div class="sub"><span><small>24 H</small><span class="num" id="ch24">—</span></span><span><small>PERÍODO</small><span class="num" id="pch">—</span></span></div>
+        <div class="ptabs" role="tablist" id="tabs"></div></div>
+      <section class="scr pre">
+        <header><span id="cLbl">VELAS · 1 VELA = 1 HORA</span><span id="cSpan">ÚLTIMAS 24 HORAS</span></header>
+        <p class="hint">Cuerpo = precio al abrir y al cerrar el tramo; línea fina = máximo y mínimo. Cian = subió, rojo = bajó. Abajo: volumen negociado. Derecha: precio en US$.</p>
+        <svg class="candles" id="chart" role="img" aria-label="Gráfico de velas del precio de Bitcoin"></svg>
+        <div class="read" id="read">PASA EL CURSOR SOBRE UNA VELA PARA VER SU DETALLE</div>
+      </section>
+    </div>
+  </div>
+  <div class="foot pre"><span id="j1"></span><span>ARR-07 · NODO SANTIAGO</span><span id="j2"></span><span>30–120 HZ</span></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id), w = $('w');
+  BTC.previewBar('B-consola.html');
+  const MOODC = ['var(--hot)', '#ff9a5a', 'var(--ph)', '#c9f07a', 'var(--up)'];
+  const moodIdx = (v) => v < 25 ? 0 : v < 45 ? 1 : v < 56 ? 2 : v < 75 ? 3 : 4;
+  const tabs = $('tabs');
+  for (const p of Object.keys(BTC.PERIODS)) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.role = 'tab'; b.textContent = p; b.setAttribute('aria-selected', p === '1D');
+    b.addEventListener('click', () => { for (const x of tabs.querySelectorAll('button')) x.setAttribute('aria-selected', x === b); app.setPeriod(p); });
+    tabs.appendChild(b);
+  }
+  function setNum(e, html) { if (e.innerHTML === html) return; e.innerHTML = html; e.classList.remove('flick'); void e.offsetWidth; e.classList.add('flick'); }
+  const fakes = {};
+  const status = (k, f) => { fakes[k] = f; $('sync').classList.toggle('fake', Object.values(fakes).some(Boolean)); };
+  const app = BTC.start({
+    onStats(s) {
+      status('stats', s.fake);
+      setNum($('price'), '<small>US$</small>' + BTC.usd(s.last));
+      $('ch24').className = 'num ' + (s.ch >= 0 ? 'up' : 'dn');
+      $('ch24').textContent = (s.ch >= 0 ? '▲ ' : '▼ ') + BTC.pct(s.ch);
+    },
+    onCandles(r, p, reveal) {
+      status('candles', r.fake);
+      const P = BTC.PERIODS[p], l = r.list, ch = (l[l.length - 1].c - l[0].o) / l[0].o * 100;
+      $('cLbl').textContent = 'VELAS · ' + P.label; $('cSpan').textContent = P.span;
+      $('pch').className = 'num ' + (ch >= 0 ? 'up' : 'dn'); $('pch').textContent = p + ' ' + BTC.pct(ch);
+      BTC.chart($('chart'), l, p, { w: 540, h: 230, vol: true, reveal,
+        onHover: (c) => { $('read').innerHTML = c ? '<b>' + BTC.ohlc(c, p) + '</b>' : 'PASA EL CURSOR SOBRE UNA VELA PARA VER SU DETALLE'; } });
+    },
+    onPano(d) {
+      status('pano', d.fake);
+      $('mCap').textContent = BTC.big(d.cap);
+      $('mAth').textContent = 'US$ ' + BTC.int(d.ath);
+      $('mAthD').textContent = 'Precio más alto alcanzado · ' + new Date(d.athDate).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
+      $('mAthP').textContent = BTC.pct(d.athPct, 1);
+      $('mAthP').classList.toggle('box', d.athPct < -30); $('mAthP').classList.toggle('hot', d.athPct < -30);
+      $('mSup').textContent = BTC.f2.format(d.supply / 1e6) + ' M · ' + BTC.f1.format(d.supply / d.max * 100) + ' %';
+      $('mDom').textContent = BTC.f1.format(d.dom) + ' %';
+      $('mClp').textContent = '$ ' + BTC.int(d.clp);
+      $('mClpD').textContent = 'Precio de 1 BTC en CLP' + (d.clpCh == null ? '' : ' · ' + BTC.pct(d.clpCh) + ' en 24 h');
+    },
+    onFng(f) {
+      status('fng', f.fake);
+      const i = moodIdx(f.now.v), c = MOODC[i];
+      $('kvMood').innerHTML = `<span class="box${i === 0 ? ' hot' : ''}" style="color:${c};outline-color:${c}">${f.now.v} · ${f.now.k}</span>`;
+      [...$('moods').children].forEach((s, k) => { s.classList.toggle('on', k === i); s.style.setProperty('--c', MOODC[k]); });
+      const pts = f.list.slice(-30), n = pts.length;
+      const path = pts.map((d, k) => `${k ? 'L' : 'M'}${(k / (n - 1) * 300).toFixed(1)},${(70 - d.v / 100 * 70).toFixed(1)}`).join(' ');
+      $('spark').innerHTML = `<line x1="0" x2="300" y1="35" y2="35" stroke="rgba(134,224,214,.35)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+        <path d="${path}" fill="none" stroke="#86e0d6" stroke-width="1.4" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 3px #86e0d6)"/>`;
+    },
+    onTick(st) {
+      const fake = Object.values(fakes).some(Boolean);
+      $('st').textContent = fake ? 'DATOS DE PRUEBA · SIN RED' : 'EN VIVO';
+      $('kvLink').textContent = fake ? 'SIN RED' : 'ACTIVO'; $('kvLink').classList.toggle('hot', fake);
+      $('kvAgo').textContent = st.at ? BTC.ago(st.at) : '—';
+      const t = new Date();
+      $('j1').textContent = 'ACCESO ID: ' + (1000 + t.getMinutes() * 7);
+      $('j2').textContent = 'PUERTO ' + (203 + t.getSeconds() % 9) + '.667.21';
+    },
+  });
+  // ---- ventana izquierda: MERCADO / NOTICIAS ----
+  const lsw = $('lsw');
+  for (const b of lsw.children) b.addEventListener('click', () => {
+    if (b.getAttribute('aria-selected') === 'true') return;
+    for (const x of lsw.children) { x.setAttribute('aria-selected', x === b); $(x.dataset.pane).hidden = x !== b; }
+    const pane = $(b.dataset.pane); pane.classList.remove('swap'); void pane.offsetWidth; pane.classList.add('swap');
+    if (b.dataset.pane === 'paneNews') { news.seen(); news.ensure(); }
+  });
+
+  // ---- noticias (Marketaux). Prototipo: la clave se guarda en localStorage de esta página de prueba;
+  // en el widget final irá en mosaic-store (dentro de Mosaic). Textos externos siempre con textContent.
+  const news = (() => {
+    const MX = 'https://api.marketaux.com/v1/news/all';
+    const KEEP = 12, EVERY = 30 * 60e3;
+    const ls = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+                 set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } } };
+    let key = ls.get('btcProtoKey') || '', lang = ls.get('btcProtoLang') || 'es,en';
+    let items = [], last = 0, busy = false, timer = null, unread = 0;
+    const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+    function sentOf(a) {
+      const ents = (a.entities || []).filter((e) => /BTC|BITCOIN/i.test(e.symbol || '') || /bitcoin/i.test(e.name || ''));
+      const sc = ents.map((e) => e.sentiment_score).filter((x) => typeof x === 'number');
+      if (!sc.length) return null;
+      return sc.reduce((s, x) => s + x, 0) / sc.length;
+    }
+    function render() {
+      $('nSetup').hidden = !!key; $('nMain').hidden = !key;
+      for (const b of $('nLang').children) b.setAttribute('aria-pressed', b.dataset.l === lang);
+      const ul = $('nList'); ul.textContent = '';
+      if (!items.length) { const li = document.createElement('li'); li.className = 'nmsg'; li.textContent = busy ? 'RECIBIENDO TRANSMISIONES…' : 'SIN NOTICIAS TODAVÍA.'; ul.appendChild(li); }
+      for (const [i, a] of items.entries()) {
+        const li = document.createElement('li'); if (a.n) li.className = 'new'; li.style.setProperty('--i', i);
+        const meta = document.createElement('div'); meta.className = 'nmeta';
+        const src = document.createElement('span'); src.textContent = (a.src || 'FUENTE').toUpperCase();
+        const when = document.createElement('span'); when.textContent = BTC.ago(a.t);
+        meta.append(src, when);
+        if (a.s != null) {
+          const s = document.createElement('span'), k = a.s > 0.15 ? 'up' : a.s < -0.15 ? 'dn' : 'nu';
+          s.className = 'sent ' + k; s.textContent = 'TONO ' + (k === 'up' ? '+' : k === 'dn' ? '−' : '=') + ' ' + (a.s >= 0 ? '+' : '') + a.s.toFixed(2);
+          s.title = 'Tono de las frases que mencionan Bitcoin, según Marketaux (−1 negativo, +1 positivo). No predice el precio.';
+          meta.appendChild(s);
+        }
+        const t = document.createElement('a'); t.className = 'nt'; t.textContent = a.title; t.title = a.desc || '';
+        if (/^https?:\/\//i.test(a.url)) { t.href = a.url; t.target = '_blank'; t.rel = 'noopener noreferrer'; }
+        li.append(meta, t); ul.appendChild(li);
+      }
+      $('nNew').textContent = unread ? '· ' + unread : '';
+    }
+    function setStat(txt, err) { $('nStat').textContent = txt; $('nStat').style.color = err ? 'var(--hot)' : ''; }
+    async function call(params) {
+      const q = new URLSearchParams({ ...params, language: lang, limit: '3', api_token: key });
+      const r = await fetch(MX + '?' + q, { cache: 'no-store' });
+      let body = null; try { body = await r.json(); } catch { /* sin cuerpo */ }
+      if (!r.ok) { const e = new Error((body && body.error && body.error.code) || 'HTTP ' + r.status); e.status = r.status; throw e; }
+      return (body && body.data) || [];
+    }
+    async function load(pages = 1) {
+      if (!key || busy) return; busy = true; render(); setStat('CONSULTANDO…');
+      try {
+        let got = [];
+        // Búsqueda "bitcoin" de las últimas 48 h (comprobado 2026-11-27: noticias de hace horas).
+        // El filtro symbols=BTCUSD devolvía noticias de hace días y temas ajenos; queda solo de respaldo.
+        const since = new Date(Date.now() - 48 * 3600e3).toISOString().slice(0, 19);
+        for (let p = 1; p <= pages; p++) got = got.concat(await call({ search: 'bitcoin', published_after: since, page: String(p) }));
+        if (!got.length) got = await call({ symbols: 'BTCUSD', filter_entities: 'true' });
+        const known = new Set(items.map((a) => a.id)); let fresh = 0;
+        for (const a of got) {
+          if (!a || !a.uuid || known.has(a.uuid) || !a.title) continue;
+          known.add(a.uuid); fresh++;
+          items.push({ id: a.uuid, title: a.title, desc: a.description || '', url: a.url || '', src: a.source || host(a.url), t: Date.parse(a.published_at) || Date.now(), s: sentOf(a), n: items.length > 0 });
+        }
+        items.sort((x, y) => y.t - x.t); items = items.slice(0, KEEP);
+        if ($('paneNews').hidden) unread += fresh;
+        last = Date.now(); setStat('ACTUALIZADO ' + BTC.ago(last) + ' · ' + fresh + ' NUEVAS');
+      } catch (e) {
+        const s = e.status;
+        if (s === 401 || /invalid_api_token/.test(e.message)) { setStat('CLAVE NO VÁLIDA', true); $('keyMsg').textContent = 'MARKETAUX RECHAZÓ LA CLAVE. REVÍSALA Y PÉGALA DE NUEVO.'; key = ''; ls.set('btcProtoKey', null); }
+        else if (s === 402 || s === 429 || /limit/.test(e.message)) setStat('LÍMITE DIARIO ALCANZADO · SE REANUDA MAÑANA', true);
+        else setStat('SIN CONEXIÓN CON MARKETAUX (' + e.message + ')', true);
+      } finally { busy = false; render(); }
+    }
+    function schedule() { clearInterval(timer); if (key) timer = setInterval(() => load(1), EVERY); }
+    $('keyForm').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const v = $('keyIn').value.trim();
+      if (!/^[A-Za-z0-9]{20,64}$/.test(v)) { $('keyMsg').textContent = 'ESO NO PARECE UNA CLAVE (SOLO LETRAS Y NÚMEROS).'; return; }
+      key = v; $('keyIn').value = ''; $('keyMsg').textContent = ''; ls.set('btcProtoKey', key);
+      items = []; schedule(); load(2);
+    });
+    $('nKeyDel').addEventListener('click', () => { key = ''; ls.set('btcProtoKey', null); items = []; clearInterval(timer); render(); });
+    $('nRefresh').addEventListener('click', () => load(1));
+    for (const b of $('nLang').children) b.addEventListener('click', () => { if (lang === b.dataset.l) return; lang = b.dataset.l; ls.set('btcProtoLang', lang); items = []; load(2); });
+    render();
+    if (key) { schedule(); load(2); }
+    return {
+      seen() { unread = 0; render(); setTimeout(() => { for (const a of items) a.n = false; }, 0); },
+      ensure() { if (key && !items.length && !busy) load(2); },
+      tick() { if (last && !busy && $('nStat').style.color === '') setStat('ACTUALIZADO ' + BTC.ago(last)); },
+    };
+  })();
+  setInterval(() => news.tick(), 15e3);
+
+  const run = () => (w.classList.remove('booted'), BTC.boot(w, ['GEO SYNC · RED A03', '&gt; ENLACE COINBASE ...... OK', '&gt; PANORAMA COINGECKO ... OK', '&gt; ÍNDICE DE ÁNIMO ...... OK', '&gt; ÓRBITA: <span style="color:var(--hot)">BLOQUEADA</span>'], () => w.classList.add('booted')));
+  run();
+  $('tag').addEventListener('click', run);
+  document.getElementById('pvBoot').addEventListener('click', run);
+})();
+</script>
+</body></html>
