@@ -65,3 +65,13 @@ next-env.d.ts
 /dist/
 /dist-electron/
 /release/
+
+# fork: datos personales y conectores antiguos
+widgets/**/*.json
+widgets/**/*_Conectado.html
+widgets/**/*.mp3
+widgets/**/*.bat
+widgets/**/*.vbs
+widgets/**/*.py
+widgets/**/*.csv
+widgets/**/*.zip

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Budget · Mosaic</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1423;--panel:#162236;--border:#2c3c54;--muted:#9caec6;--text:#f4f7fb;--orange:#ffb76a;--mint:#5bd6a5;--red:#ff8791;--seg0:#ffb76a;--seg1:#7b9bfb;--seg2:#cf9afd;--seg3:#f37e9b;--seg4:#7dc7ed;--seg5:#e4b873}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--text);background:transparent;font-size:14px}
+button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh;padding:19px;background:linear-gradient(145deg,#122036 0%,#0c1627 70%,#101a29 100%);border-radius:15px;}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:18px}.eyebrow{color:#8da2be;font-size:10px;font-weight:800;letter-spacing:1.55px;text-transform:uppercase}.title{font-size:21px;font-weight:780;letter-spacing:-.45px;margin:3px 0}.date{font-size:11px;color:var(--muted);background:#1d2c43;padding:8px 10px;border:1px solid #30425b;border-radius:12px;white-space:nowrap}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:15px}.stat{background:#17273d;border:1px solid #29405c;padding:14px 11px;border-radius:12px;min-width:0}.stat .k{font-size:10px;color:#91a7c3;margin-bottom:7px;white-space:nowrap}.stat .v{font-size:clamp(16px,3.2vw,24px);font-weight:780;letter-spacing:-.65px;white-space:nowrap}.stat .v.free{color:var(--mint)}.stat .small{font-size:10px;color:var(--muted);margin-top:4px}
+.heading{color:#b2c1d5;font-size:11px;letter-spacing:1.1px;font-weight:800;text-transform:uppercase;margin:0 0 10px}.schedule{background:#111f32;border:1px solid var(--border);padding:13px;border-radius:12px;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:7px}.field input[type=time]{width:100%;min-width:0;min-height:39px;background:#1c2c44;border:1px solid #354861;border-radius:9px;color:var(--text);padding:7px 9px;outline:none}.field input:focus,.form-input:focus{border-color:var(--orange);box-shadow:0 0 0 2px #ffb76a20}.arrow{font-size:18px;color:#7187a5}.schedule-note{min-height:14px;font-size:10px;color:var(--muted);margin:7px 2px 15px}
+.bar-card{background:#111f32;border:1px solid var(--border);padding:14px;border-radius:12px}.topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}.topline .heading{margin:0}.topline small{color:var(--muted)}.progress{display:flex;height:29px;overflow:hidden;border:1px solid #344661;border-radius:9px;background:#263448;position:relative}.piece{height:100%;min-width:0;transition:width .2s ease;position:relative;flex:none}.piece+.piece{border-left:2px solid #101b2c}.free-piece{background:repeating-linear-gradient(135deg,#2a4454,#2a4454 9px,#304d5b 9px,#304d5b 18px)}.ticks{display:flex;justify-content:space-between;color:#778da8;font-size:10px;margin-top:8px}.legend{display:flex;flex-wrap:wrap;gap:7px 15px;margin-top:14px}.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:#ccd7e5;max-width:100%}.dot{height:9px;width:9px;flex:none;border-radius:3px}.leg .name{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.leg strong{font-weight:700;color:#f5f7fa}.alert{padding:10px 12px;margin-top:12px;background:#41252b;border:1px solid #7d3b44;border-radius:9px;color:#ffd8d9;font-size:12px;display:none}.alert.show{display:block}
+.section-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:18px 0 10px}.section-top .heading{margin:0}.count{background:#22334a;color:#c5d3e5;border-radius:20px;padding:5px 9px;font-size:10px}.activities{display:flex;flex-direction:column;gap:8px}.activity{display:grid;grid-template-columns:7px minmax(0,1fr) auto auto;gap:9px;align-items:center;border:1px solid #293a51;background:#15243a;border-radius:10px;padding:8px 9px;min-width:0}.swatch{width:7px;min-height:39px;border-radius:5px}.activity-name{background:transparent;color:var(--text);border:1px solid transparent;outline:0;min-width:0;width:100%;padding:8px 6px;border-radius:6px}.activity-name:focus{border-color:#46617f;background:#192b44}.duration{display:flex;gap:4px;align-items:center}.duration input{width:43px;text-align:center;padding:8px 2px;border-radius:7px;border:1px solid #344860;background:#1c2c43;color:white}.duration .unit{font-size:10px;color:var(--muted)}.del{border:1px solid #3e4d62;background:#23344a;color:#bfcbdc;width:29px;height:31px;border-radius:8px;font-size:19px;line-height:1}.del:hover{background:#502c34;color:white}.empty{padding:22px 10px;text-align:center;color:#99acc4;font-size:12px;border:1px dashed #334761;border-radius:10px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 53px 53px auto;gap:8px;align-items:end;padding:12px;background:#152236;border:1px solid #2c405a;border-radius:12px;margin-top:11px}.add .field{min-width:0}.add label{font-size:10px}.form-input{width:100%;min-width:0;color:var(--text);background:#1b2b41;border:1px solid #344963;border-radius:8px;height:38px;outline:none;padding:0 9px}.form-input[type=number]{text-align:center;padding:0 3px}.add-btn{height:38px;border:0;border-radius:8px;color:#1d1d20;background:var(--orange);font-weight:800;padding:0 13px}.add-btn:hover{background:#ffd1a0}.error{font-size:11px;color:var(--red);margin:7px 2px;min-height:0}
+.bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}.persistence{font-size:11px;color:#91a4bc;display:flex;align-items:center;gap:7px}.statusdot{height:7px;width:7px;border-radius:50%;background:#f0ba65}.statusdot.ok{background:#5bd6a5}.statusdot.err{background:#ff8791}.reset{font-size:12px;color:#ffb4b6;background:#4c2b37;border:1px solid #704453;border-radius:8px;padding:9px 12px}.reset:hover{background:#673440}.reset-confirm{margin-top:12px;padding:12px;background:#302333;border:1px solid #664454;border-radius:10px;display:none}.reset-confirm.show{display:block}.reset-confirm p{font-size:12px;color:#efcdd1;margin:0 0 9px}.confirm-actions{display:flex;gap:8px}.confirm-actions button{padding:8px 11px;border-radius:7px;border:1px solid #69485a;color:white;background:#462b3b}.confirm-actions button.danger{background:#bd4f60;border:0}.footnote{color:#71869f;margin-top:13px;font-size:10px;line-height:1.5}
+@media(max-width:490px){.app{padding:13px}.stat{padding:10px 8px}.stat .k{font-size:9px}.stat .v{font-size:17px}.date{font-size:9px;padding:7px}.add{grid-template-columns:minmax(0,1fr) 43px 43px auto;gap:5px;padding:9px}.add-btn{padding:0 8px}.duration input{width:34px}.activity{gap:5px;padding:7px}.summary{gap:6px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><div class="eyebrow">Organización diaria</div><div class="title">Time Budget</div><div class="eyebrow" style="font-size:9px;letter-spacing:.4px">Cada minuto tiene su lugar</div></div>
+    <div class="date" id="todayLabel">Hoy</div>
+  </header>
+  <div class="summary">
+    <div class="stat"><div class="k">Tiempo disponible</div><div class="v" id="total">4 h</div><div class="small">Ventana del día</div></div>
+    <div class="stat"><div class="k">Planificado</div><div class="v" id="used">0 min</div><div class="small" id="usedPct">0 % ocupado</div></div>
+    <div class="stat"><div class="k">Tiempo libre</div><div class="v free" id="free">4 h</div><div class="small" id="freePct">100 % libre</div></div>
+  </div>
+  <div class="heading">Tu ventana horaria</div>
+  <div class="schedule">
+    <div class="field"><label for="start">Inicio del día</label><input id="start" type="time" value="08:00" aria-label="Inicio del día"></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="field"><label for="end">Fin del día</label><input id="end" type="time" value="12:00" aria-label="Fin del día"></div>
+  </div>
+  <div class="schedule-note" id="windowHint">12:00 corresponde al mediodía. 00:00 corresponde a medianoche.</div>
+  <div class="bar-card">
+    <div class="topline"><div class="heading">Distribución del tiempo</div><small id="barCaption">100 % disponible</small></div>
+    <div class="progress" id="progress" role="img" aria-label="Distribución de tiempo"></div>
+    <div class="ticks"><span>0 %</span><span>25 %</span><span>50 %</span><span>75 %</span><span>100 %</span></div>
+    <div class="legend" id="legend"></div>
+    <div class="alert" id="overbooked"></div>
+  </div>
+  <div class="section-top"><div class="heading">Actividades de hoy</div><span class="count" id="taskCount">0 actividades</span></div>
+  <div id="activities" class="activities"><div class="empty">Aún no has planificado actividades.</div></div>
+  <div class="add">
+    <div class="field"><label for="newName">Actividad</label><input class="form-input" id="newName" maxlength="100" placeholder="Ej.: Estudiar, reunión..."></div>
+    <div class="field"><label for="newHours">Horas</label><input class="form-input" id="newHours" type="number" min="0" max="48" step="1" value="1"></div>
+    <div class="field"><label for="newMinutes">Min.</label><input class="form-input" id="newMinutes" type="number" min="0" max="59" step="1" value="0"></div>
+    <button type="button" class="add-btn" id="addBtn">+ Añadir</button>
+  </div>
+  <div id="formError" class="error" aria-live="polite"></div>
+  <div class="bottom"><div class="persistence"><span id="statusDot" class="statusdot"></span><span id="saveStatus">Comprobando guardado...</span></div><button type="button" class="reset" id="resetBtn">Reiniciar día</button></div>
+  <div class="reset-confirm" id="resetConfirm"><p>¿Eliminar todas las actividades de hoy? La hora de inicio y término se conservarán.</p><div class="confirm-actions"><button id="cancelReset" type="button">Cancelar</button><button id="confirmReset" type="button" class="danger">Sí, borrar actividades</button></div></div>
+  <div class="footnote" id="note">El tiempo no asignado se contabiliza como libre.</div>
+</div>
+<script>
+(()=>{'use strict';
+const api='http://127.0.0.1:8765';
+const palette=['#ffb76a','#7b9bfb','#cf9afd','#f37e9b','#7dc7ed','#e4b873','#78c5aa'];
+const el=id=>document.getElementById(id);
+const fresh=()=>({start:'08:00',end:'12:00',tasks:[]});
+let dateKey=localDate(),state=fresh(),bridge=false,dirty=false,saveTimer=null,loading=true,volatileSinceBoot=false;
+function localDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function niceDate(iso){const d=new Date(iso+'T12:00:00');return new Intl.DateTimeFormat('es-CL',{weekday:'short',day:'numeric',month:'short'}).format(d)}
+function minutes(time){const [h,m]=time.split(':').map(Number);return h*60+m}
+// La igualdad de horas se interpreta como un día completo; de otro modo fin<=inicio significa día siguiente.
+function duration(){let d=minutes(state.end)-minutes(state.start);if(d<=0)d+=1440;return d}
+function minsToText(n){n=Math.round(Math.max(0,n));let h=Math.floor(n/60),m=n%60;return h&&m?`${h} h ${m} min`:h?`${h} h`:`${m} min`}
+function pct(a,b){return b?Math.round(a/b*1000)/10:0}
+function text(node,s){node.textContent=s}
+function setStatus(msg,kind='loading'){text(el('saveStatus'),msg);el('statusDot').className='statusdot'+(kind==='ok'?' ok':kind==='error'?' err':'')}
+function taskMins(t){return t.hours*60+t.minutes}
+function normalizeTask(raw){if(!raw||typeof raw!=='object')return null;const hours=Number(raw.hours),minutes=Number(raw.minutes);if(!Number.isInteger(hours)||!Number.isInteger(minutes)||hours<0||hours>48||minutes<0||minutes>59||hours*60+minutes<1)return null;return{id:String(raw.id||Math.random().toString(36).slice(2)),name:String(raw.name||'Actividad').slice(0,100),hours,minutes}}
+function normalized(raw){if(!raw||typeof raw!=='object')return fresh();const validTime=x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x);return{start:validTime(raw.start)?raw.start:'08:00',end:validTime(raw.end)?raw.end:'12:00',tasks:Array.isArray(raw.tasks)?raw.tasks.slice(0,100).map(normalizeTask).filter(Boolean):[]}}
+function make(tag,cls,content){const n=document.createElement(tag);if(cls)n.className=cls;if(content!==undefined)n.textContent=content;return n}
+function render(rebuildList=true){
+  const limit=duration(),sum=state.tasks.reduce((a,t)=>a+taskMins(t),0),remaining=Math.max(0,limit-sum),occupied=Math.min(100,pct(sum,limit));
+  text(el('todayLabel'),niceDate(dateKey));el('start').value=state.start;el('end').value=state.end;
+  text(el('total'),minsToText(limit));text(el('used'),minsToText(sum));text(el('free'),minsToText(remaining));
+  text(el('usedPct'),pct(sum,limit)+' % ocupado');text(el('freePct'),pct(remaining,limit)+' % libre');
+  text(el('barCaption'),pct(remaining,limit)+' % libre');
+  text(el('windowHint'),minutes(state.end)<=minutes(state.start)?'El término es al día siguiente · 00:00 = medianoche.':'12:00 = mediodía · 00:00 = medianoche.');
+  const progress=el('progress'),legend=el('legend');progress.replaceChildren();legend.replaceChildren();
+  let shown=0;
+  state.tasks.forEach((t,i)=>{
+    const size=Math.max(0,Math.min(100-shown,pct(taskMins(t),limit)));
+    if(size>0){const block=make('div','piece');block.style.width=size+'%';block.style.background=palette[i%palette.length];block.title=t.name+' · '+minsToText(taskMins(t));progress.append(block);shown+=size;}
+    const leg=make('div','leg');const dot=make('div','dot');dot.style.background=palette[i%palette.length];
+    leg.append(dot,make('span','name',t.name),make('strong','',pct(taskMins(t),limit)+' %'));legend.append(leg);
+  });
+  if(shown<100){const block=make('div','piece free-piece');block.style.width=(100-shown)+'%';progress.append(block)}
+  const freeLeg=make('div','leg');const freeDot=make('div','dot');freeDot.style.background='#4b7888';freeLeg.append(freeDot,make('span','name','Tiempo libre'),make('strong','',pct(remaining,limit)+' %'));legend.append(freeLeg);
+  progress.setAttribute('aria-label',`${pct(Math.min(sum,limit),limit)} % planificado, ${pct(remaining,limit)} % libre`);
+  const warning=el('overbooked');warning.classList.toggle('show',sum>limit);text(warning,sum>limit?'Sobreplanificación: tus actividades superan el tiempo disponible por '+minsToText(sum-limit)+'. La barra se limita al 100 %.':'');
+  text(el('taskCount'),state.tasks.length+' '+(state.tasks.length===1?'actividad':'actividades'));
+  if(!rebuildList)return;
+  const list=el('activities');list.replaceChildren();
+  if(!state.tasks.length){list.append(make('div','empty','Aún no has planificado actividades.'))}
+  state.tasks.forEach((t,i)=>{
+    const item=make('div','activity');const color=make('div','swatch');color.style.background=palette[i%palette.length];
+    const name=make('input','activity-name');name.type='text';name.maxLength=100;name.value=t.name;name.title='Editar actividad';name.setAttribute('aria-label','Actividad '+(i+1));
+    name.addEventListener('input',()=>{t.name=name.value;render(false);queueSave()});
+    const dur=make('div','duration');const h=make('input');h.type='number';h.min=0;h.max=48;h.step=1;h.value=t.hours;h.title='Horas';h.setAttribute('aria-label','Horas de '+t.name);
+    const m=make('input');m.type='number';m.min=0;m.max=59;m.step=1;m.value=t.minutes;m.title='Minutos';m.setAttribute('aria-label','Minutos de '+t.name);
+    function adjust(){const a=Number(h.value),b=Number(m.value);if(Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&a<=48&&b>=0&&b<60&&a*60+b>0){t.hours=a;t.minutes=b;render(false);queueSave()}else{text(el('formError'),'Cada actividad debe durar al menos un minuto.');h.value=t.hours;m.value=t.minutes}}
+    h.addEventListener('change',adjust);m.addEventListener('change',adjust);
+    dur.append(h,make('span','unit','h'),m,make('span','unit','m'));
+    const remove=make('button','del','×');remove.type='button';remove.title='Eliminar actividad';remove.setAttribute('aria-label','Eliminar '+t.name);remove.addEventListener('click',()=>{state.tasks.splice(i,1);render();queueSave()});
+    item.append(color,name,dur,remove);list.append(item)
+  });
+}
+function validateNew(){const name=el('newName').value.trim(),h=Number(el('newHours').value),m=Number(el('newMinutes').value);if(!name)return{error:'Escribe un nombre para la actividad.'};if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||h>48||m<0||m>59||h*60+m===0)return{error:'Introduce un tiempo válido (mínimo 1 minuto).'};if(state.tasks.length>=100)return{error:'Máximo de 100 actividades por día.'};return{task:{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name,hours:h,minutes:m}}}
+function add(){text(el('formError'),'');const v=validateNew();if(v.error){text(el('formError'),v.error);return}state.tasks.push(v.task);el('newName').value='';el('newHours').value='1';el('newMinutes').value='0';render();queueSave();el('newName').focus()}
+async function apiCall(path,method,body,timeoutMs=2200){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{const r=await fetch(api+path,{method,headers:method==='PUT'?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:controller.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timer)}}
+function localKey(){return 'time-budget-mosaic-v1-'+dateKey}
+function readFallback(){try{const saved=localStorage.getItem(localKey());return saved?JSON.parse(saved):null}catch(e){return null}}
+function writeFallback(){try{localStorage.setItem(localKey(),JSON.stringify(state));return true}catch(e){return false}}
+async function loadDay(){loading=true;dirty=false;setStatus('Conectando...');const requested=dateKey;
+  try{const result=await apiCall('/day?date='+encodeURIComponent(dateKey),'GET');if(dateKey!==requested)return;bridge=true;state=normalized(result.data);setStatus('Guardado automático activo','ok')}
+  catch(e){bridge=false;const old=readFallback();if(old){state=normalized(old);setStatus('Guardado del navegador','ok')}else{state=fresh();setStatus('Sesión temporal: sin guardado','error')} }
+  loading=false;render();
+}
+let saving=false;async function saveNow(){if(loading)return;clearTimeout(saveTimer);saveTimer=null;if(saving){dirty=true;return}saving=true;const snapshot=JSON.parse(JSON.stringify(state)),currentDay=dateKey;let saved=false;
+  if(bridge){try{await apiCall('/day?date='+encodeURIComponent(currentDay),'PUT',snapshot);saved=true;setStatus('Guardado automático activo','ok')}catch(e){bridge=false}}
+  if(!saved){saved=writeFallback();setStatus(saved?'Guardado del navegador':'Sesión temporal: sin guardado',saved?'ok':'error')}
+  saving=false;if(dirty){dirty=false;queueSave()}
+}
+function queueSave(){if(loading)return;dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{dirty=false;saveNow()},350)}
+function updateTime(){state.start=el('start').value||'08:00';state.end=el('end').value||'12:00';render();queueSave()}
+function checkDay(){const d=localDate();if(d!==dateKey){clearTimeout(saveTimer);dateKey=d;state=fresh();loadDay();el('resetConfirm').classList.remove('show')}}
+el('start').addEventListener('change',updateTime);el('end').addEventListener('change',updateTime);
+el('addBtn').addEventListener('click',add);['newName','newHours','newMinutes'].forEach(id=>el(id).addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();add()}}));
+el('resetBtn').addEventListener('click',()=>el('resetConfirm').classList.add('show'));
+el('cancelReset').addEventListener('click',()=>el('resetConfirm').classList.remove('show'));
+el('confirmReset').addEventListener('click',()=>{state.tasks=[];text(el('formError'),'');el('resetConfirm').classList.remove('show');render();queueSave()});
+render();loadDay();setInterval(checkDay,15000);
+})();
+</script>
+</body>
+</html>

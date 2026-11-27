@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit Calendar · compacto transparente con guardado</title>
+<style>
+:root {
+  /* Evita el fondo opaco que algunos navegadores aplican a iframes con dark color-scheme. */
+  color-scheme: only light;
+  --bg: transparent;
+  --grid: rgba(226, 239, 255, 0.36);
+  --cell: rgba(8, 19, 32, 0.27);
+  --cell-hover: rgba(23, 57, 87, 0.53);
+  --text: #edf3fb;
+  --muted: #98abc4;
+  --red: #ff6f7b;
+  --green: #64dca2;
+  --orange: #eeb77b;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  min-width: 224px;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: var(--text);
+  font: 12px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+/* No se pinta ningún fondo sólido en el documento ni su contenedor. */
+html { background: transparent !important; }
+body { background: transparent !important; }
+.app { background: transparent !important; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+.app { padding: 36px 12px 12px; max-width: 390px; margin: auto; }
+/* Cabecera: únicamente el mes y las flechas */
+.month-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 252px; margin: 0 auto 7px; gap: 8px;
+}
+.month-nav button {
+  display: grid; place-items: center; height: 25px; width: 26px;
+  background: rgba(10, 24, 40, 0.28); border: 1px solid rgba(219, 237, 255, 0.34);
+  border-radius: 7px; color: #cbd8ec; font-size: 19px; line-height: 1;
+}
+.month-nav button:hover { background: var(--cell-hover); }
+#month { font-size: 13px; font-weight: 750; white-space: nowrap;
+  color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 1px 12px #000; }
+#today-link {
+  display: none; margin: -2px auto 6px; padding: 0;
+  background: transparent; border: 0; color: #f3f7ff; text-shadow: 0 1px 4px #000;
+  font-size: 10px; text-decoration: underline;
+}
+#today-link.visible { display: block; }
+/* Cuadrícula continua: 1 px de separación, sin tarjetas ni márgenes entre casillas */
+.calendar { max-width: 252px; margin: auto; }
+.weekdays {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 4px;
+}
+.weekdays span { text-align: center; color: #f0f4ff; font-size: 9px; font-weight: 700; padding: 2px 0; text-shadow: 0 1px 4px #000; }
+.days {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px; padding: 1px; background: var(--grid);
+  border-radius: 6px; overflow: hidden;
+}
+.day, .empty {
+  display: block; width: 100%; min-width: 0; aspect-ratio: 1;
+  border: 0; border-radius: 0; padding: 0; background: var(--cell);
+  position: relative;
+}
+.empty { background: rgba(10, 20, 30, 0.08); }
+.day:hover { background: var(--cell-hover); }
+.day.today { box-shadow: inset 0 0 0 1.5px var(--orange); z-index: 1; }
+.number {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  color: #f8fbff; text-shadow: 0 1px 4px rgba(0, 0, 0, .95); font-size: 11px; font-weight: 550; font-variant-numeric: tabular-nums;
+}
+.day.today .number { color: #ffd09a; }
+/* Cruz y ticket se superponen al número; no se crea una segunda línea. */
+.mark {
+  position: absolute; z-index: 2; inset: 0;
+  display: grid; place-items: center;
+  font-size: 24px; line-height: 1; font-weight: 850;
+  pointer-events: none; text-shadow: 0 1px 3px #090e14, 0 1px 8px #090e14;
+}
+.day.fail .mark { color: var(--red); }
+.day.done .mark { color: var(--green); }
+.day.fail .number, .day.done .number { opacity: .23; }
+.day.fail { background: rgba(98, 15, 36, 0.37); }
+.day.done { background: rgba(9, 75, 56, 0.37); }
+/* Estadísticas compactas, una sola línea por tarjeta */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 11px; }
+.stat {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px;
+  background: rgba(8, 25, 44, 0.36); border: 1px solid rgba(202, 226, 250, 0.32);
+  border-radius: 7px; padding: 7px 8px; min-height: 38px;
+}
+.stat-label { font-size: 9px; color: #f2f6fe; text-shadow: 0 1px 4px #000; font-weight: 650; line-height: 1.15; }
+.stat-value { font-size: 20px; text-shadow: 0 1px 3px #000; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.green { color: var(--green); } .red { color: var(--red); }
+.meter { width: 100%; height: 6px; display: flex; overflow: hidden; background: rgba(5, 19, 35, 0.36); margin-top: 10px; border-radius: 99px; }
+.meter > div { height: 100%; transition: width 120ms ease; }
+#yes { background: var(--green); } #no { background: var(--red); }
+.subline { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #f5f8ff; text-shadow: 0 1px 4px #000; margin-top: 6px; }
+.subline span:last-child { text-align: right; }
+.legend { text-align: center; margin-top: 9px; font-size: 9px; color: #f0f4fb; text-shadow: 0 1px 4px #000; }
+.legend b { font-size: 12px; vertical-align: -1px; } .legend .separator { padding: 0 5px; color: #c2d1e6; }
+.actions { text-align: center; margin-top: 6px; }
+.text-action { background: transparent; border: 0; font-size: 10px; color: #f2f7fe; text-shadow: 0 1px 4px #000; padding: 3px 7px; text-decoration: underline; text-underline-offset: 2px; }
+.text-action:hover { color: var(--text); }
+.confirm { display: none; margin-top: 5px; padding: 7px; border: 1px solid rgba(237, 119, 144, .65); background: rgba(37, 13, 29, .65); border-radius: 6px; text-align: center; color: #ffd4d8; font-size: 10px; }
+.confirm.visible { display: block; }
+.confirm button { background: rgba(21, 39, 59, .7); border: 1px solid rgba(160, 196, 235, .5); border-radius: 5px; color: var(--text); font-size: 10px; padding: 4px 9px; margin: 6px 3px 0; }
+.confirm button.danger { background: rgba(88, 33, 53, .8); border-color: rgba(225, 104, 125, .7); }
+#storage-status { display: block; min-height: 12px; text-align: center; margin-top: 6px; color: #ffd9a3; text-shadow: 0 1px 4px #000; font-size: 9px; }
+#storage-status.ok { color: #82e7bb; }
+#storage-status.wait { color: #eec58a; }
+#storage-status.error { color: #ff8d98; }
+@media(max-width:260px) {
+  .app { padding: 9px 8px; }
+  .stat { padding: 6px; }
+  .stat-label { font-size: 8px; }
+  .stat-value { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="month-nav">
+    <button id="previous" type="button" aria-label="Mes anterior">‹</button>
+    <span id="month"></span>
+    <button id="next" type="button" aria-label="Mes siguiente">›</button>
+  </div>
+  <button id="today-link" type="button">Volver al mes actual</button>
+  <div class="calendar">
+    <div class="weekdays" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+    <div class="days" id="days" role="group" aria-label="Calendario mensual de hábitos"></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="stat-label">DÍAS CUMPLIDOS</span><strong class="stat-value green" id="done-count">0</strong></div>
+    <div class="stat"><span class="stat-label">DÍAS NO CUMPLIDOS</span><strong class="stat-value red" id="fail-count">0</strong></div>
+  </div>
+  <div class="meter" aria-label="Distribución mensual"><div id="yes"></div><div id="no"></div></div>
+  <div class="subline"><span id="recorded"></span><span id="rate"></span></div>
+  <div class="legend"><b class="red">✕</b> No cumplí <span class="separator">·</span><b class="green">✓</b> Cumplí <span class="separator">·</span>Sin marca</div>
+  <div class="actions"><button type="button" class="text-action" id="clear">Reiniciar mes</button></div>
+  <div class="confirm" id="confirm" role="group" aria-label="Confirmar reinicio del mes">
+    ¿Borrar todas las marcas de este mes?
+    <div><button type="button" id="cancel">Cancelar</button><button type="button" id="accept" class="danger">Borrar marcas</button></div>
+  </div>
+  <div id="storage-status" role="status" aria-live="polite">Conectando…</div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const TOKEN = '__HABIT_CAL_TOKEN__';
+  const CONNECTED = TOKEN !== '__HABIT_CAL_TOKEN__';
+  const API = 'http://127.0.0.1:8767/api/state';
+  const STORE_KEY = 'mosaic-habit-calendar-v1'; // conserva compatibilidad con la versión anterior
+  const $ = id => document.getElementById(id);
+  const today = new Date();
+  let year = today.getFullYear(), month = today.getMonth();
+  let state = {version:1,title:'Mi hábito diario',marks:{}};
+  let serverState = {version:1,title:'Mi hábito diario',marks:{}};
+  let revision = 0;
+  let initialized = false, syncing = false, serverLoaded = false, reconnecting = false;
+  let localOk = false, lastLocal = null;
+  let queued = []; // operaciones por día; conservan la secuencia de clics y borrados
+
+  function status(text, style='wait') {
+    const el = $('storage-status');
+    el.className = style;
+    el.textContent = text;
+  }
+  function validDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [y,m,d] = value.split('-').map(Number);
+    const tmp = new Date(y,m-1,d,12);
+    return y>=1 && tmp.getFullYear()===y && tmp.getMonth()===m-1 && tmp.getDate()===d;
+  }
+  function sanitize(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input) || !input.marks || typeof input.marks !== 'object' || Array.isArray(input.marks)) throw Error('Estado incorrecto');
+    const clean={};
+    const entries=Object.entries(input.marks);
+    if(entries.length>20000) throw Error('Demasiados registros');
+    for(const [k,v] of entries) {
+      if(!validDate(k) || !['done','fail'].includes(v)) throw Error('Marca inválida');
+      clean[k]=v;
+    }
+    return {version:1,title:'Mi hábito diario',marks:clean};
+  }
+  function saveLocal() {
+    if (!localOk) return;
+    try {localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+    catch (_) {localOk=false;}
+  }
+  function keyFor(day) {return `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;}
+  function monthName() {return new Intl.DateTimeFormat('es-CL',{month:'long',year:'numeric'}).format(new Date(year,month,1));}
+  function currentMonth() {const d=new Date();return year===d.getFullYear()&&month===d.getMonth();}
+  function render() {
+    const name=monthName();
+    $('month').textContent=name[0].toUpperCase()+name.slice(1);
+    $('today-link').classList.toggle('visible',!currentMonth());
+    const grid=$('days');grid.replaceChildren();
+    const firstWeekday=(new Date(year,month,1).getDay()+6)%7;
+    const count=new Date(year,month+1,0).getDate();
+    const cellCount=Math.ceil((firstWeekday+count)/7)*7;
+    let done=0,fail=0;
+    for(let index=0;index<cellCount;index++) {
+      const day=index-firstWeekday+1;
+      if(day<1||day>count) {
+        const blank=document.createElement('span');blank.className='empty';blank.setAttribute('aria-hidden','true');grid.append(blank);continue;
+      }
+      const key=keyFor(day),mark=state.marks[key]||'';
+      if(mark==='done')done++;
+      else if(mark==='fail')fail++;
+      const button=document.createElement('button');
+      button.type='button';button.className='day'+(mark?' '+mark:'');
+      const actual=new Date();
+      if(year===actual.getFullYear()&&month===actual.getMonth()&&day===actual.getDate())button.classList.add('today');
+      const number=document.createElement('span');number.className='number';number.textContent=String(day);button.append(number);
+      if(mark){const icon=document.createElement('span');icon.className='mark';icon.setAttribute('aria-hidden','true');icon.textContent=mark==='fail'?'✕':'✓';button.append(icon);}
+      const label=mark==='fail'?'no cumplido':mark==='done'?'cumplido':'sin marcar';
+      button.setAttribute('aria-label',`${day} de ${monthName()}: ${label}. Pulsa para cambiar el estado.`);
+      button.disabled=CONNECTED && !initialized;
+      button.addEventListener('click',()=>{
+        if(CONNECTED && !initialized)return;
+        const next=!state.marks[key]?'fail':state.marks[key]==='fail'?'done':null;
+        applyChange(key,next);render();
+      });
+      grid.append(button);
+    }
+    const registered=done+fail;
+    $('done-count').textContent=String(done);
+    $('fail-count').textContent=String(fail);
+    $('recorded').textContent=`${registered} de ${count} días registrados`;
+    $('rate').textContent=`${registered?Math.round(done/registered*100):0} % de cumplimiento`;
+    $('yes').style.width=(done/count*100)+'%';
+    $('no').style.width=(fail/count*100)+'%';
+  }
+  function applyTo(marks,ops) {
+    for(const [key,value] of ops) {
+      if(value===null)delete marks[key];
+      else marks[key]=value;
+    }
+  }
+  function applyChange(key,value) {
+    applyTo(state.marks,[[key,value]]);
+    saveLocal();
+    if(!CONNECTED){status(localOk?'Guardado del navegador (sin servidor)':'Solo sesión actual · no se guardará al recargar','error');return;}
+    queued.push([key,value]);
+    status('Guardando cambios en este equipo…','wait');
+    flush();
+  }
+  function clearMonth() {
+    if(CONNECTED && !initialized)return;
+    const prefix=`${year}-${String(month+1).padStart(2,'0')}-`;
+    const ops=Object.keys(state.marks).filter(k=>k.startsWith(prefix)).map(k=>[k,null]);
+    if(ops.length) {
+      applyTo(state.marks,ops);saveLocal();
+      if(CONNECTED){queued.push(...ops);status('Guardando cambios en este equipo…','wait');flush();}
+    }
+    $('confirm').classList.remove('visible');render();
+  }
+  async function request(method,payload=null) {
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),4000);
+    try {
+      const response=await fetch(API,{
+        method,
+        headers:{'Content-Type':'application/json','X-Habit-Token':TOKEN},
+        body:payload===null?undefined:JSON.stringify(payload),
+        signal:controller.signal,cache:'no-store',keepalive:method==='POST'
+      });
+      if(!response.ok) {
+        const err=new Error('HTTP '+response.status);err.code=response.status;throw err;
+      }
+      return await response.json();
+    } finally {clearTimeout(timer);}
+  }
+  async function connect() {
+    if(!CONNECTED || reconnecting || (serverLoaded && !queued.length))return;
+    reconnecting=true;
+    try {
+      const answer=await request('GET');
+      serverState=sanitize(answer.state);
+      revision=answer.revision;
+      serverLoaded=true;
+      if(!initialized) {
+        initialized=true;
+        // Importar un guardado del HTML antiguo SOLO si es un servidor recién creado.
+        if(revision===0 && !Object.keys(serverState.marks).length && lastLocal && Object.keys(lastLocal.marks).length) {
+          queued=Object.entries(lastLocal.marks).map(([k,v])=>[k,v]).concat(queued);
+        }
+      }
+      state=sanitize(serverState);
+      applyTo(state.marks,queued);
+      saveLocal();render();
+      if(queued.length) {status('Sincronizando marcas pendientes…','wait');}
+      else status('Guardado automático activo · PC','ok');
+    } catch (err) {
+      serverLoaded=false;
+      if(!initialized)status('Conector desconectado · ejecuta Iniciar_Habit_Calendar.bat','error');
+      else status('SIN GUARDAR · no muevas ni recargues el widget','error');
+    } finally {reconnecting=false;}
+    if(serverLoaded && queued.length)flush();
+  }
+  async function flush() {
+    if(!CONNECTED || syncing || !queued.length) return;
+    if(!serverLoaded) {connect();return;}
+    syncing=true;
+    while(queued.length && serverLoaded) {
+      const batch=queued.splice(0,queued.length);
+      const next=sanitize(serverState);
+      applyTo(next.marks,batch);
+      try {
+        const result=await request('POST',{revision,state:next});
+        revision=result.revision;
+        serverState=next;
+      } catch(err) {
+        queued=batch.concat(queued);
+        serverLoaded=false;
+        if(err.code===409){status('Actualizando cambios de otra ventana…','wait');}
+        else status('SIN GUARDAR · esperando reconexión','error');
+        break;
+      }
+    }
+    syncing=false;
+    if(!queued.length&&serverLoaded){saveLocal();status('Guardado automático activo · PC','ok');}
+    else if(!serverLoaded)connect();
+  }
+  function switchMonth(delta) {
+    const next=new Date(year,month+delta,1);year=next.getFullYear();month=next.getMonth();
+    $('confirm').classList.remove('visible');render();
+  }
+  $('previous').addEventListener('click',()=>switchMonth(-1));
+  $('next').addEventListener('click',()=>switchMonth(1));
+  $('today-link').addEventListener('click',()=>{const n=new Date();year=n.getFullYear();month=n.getMonth();$('confirm').classList.remove('visible');render();});
+  $('clear').addEventListener('click',()=>{$('confirm').classList.toggle('visible');});
+  $('cancel').addEventListener('click',()=>{$('confirm').classList.remove('visible');});
+  $('accept').addEventListener('click',clearMonth);
+  try {
+    localStorage.setItem(STORE_KEY+'-probe','1');localStorage.removeItem(STORE_KEY+'-probe');localOk=true;
+    const saved=localStorage.getItem(STORE_KEY);
+    if(saved){lastLocal=sanitize(JSON.parse(saved));state=sanitize(lastLocal);}
+  } catch(_){localOk=false;lastLocal=null;}
+  if(CONNECTED){status('Conectando con el guardado local…','wait');connect();}
+  else {initialized=true;status(localOk?'Guardado del navegador · sin conexión a Python':'Solo sesión actual · sin guardado permanente','error');}
+  render();
+  setInterval(()=>{
+    if(CONNECTED && !serverLoaded)connect();
+    else if(CONNECTED && queued.length)flush();
+  },3000);
+})();
+</script>
+</body>
+</html>

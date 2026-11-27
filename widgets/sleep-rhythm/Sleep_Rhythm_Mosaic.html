@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleep Rhythm compacto · Mosaic</title>
+<style>
+:root {
+  color-scheme: only light;
+  --text: #f4f8ff;
+  --muted: #c2d1e4;
+  --border: rgba(216,235,255,.29);
+  --surface: rgba(12,31,54,.28);
+  --surface-strong: rgba(10,24,43,.46);
+  --blue: #94bbff;
+  --amber: #ffd094;
+  --mint: #75e2bb;
+  --danger: #ff9ea7;
+}
+* { box-sizing: border-box; }
+html,body {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  margin: 0; padding: 0;
+  color: var(--text);
+  font: 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+body { min-width: 215px; }
+.app {
+  background: transparent !important;
+  border: 0; box-shadow: none;
+  padding: 8px 9px 10px;
+  max-width: 480px; margin: 0 auto;
+}
+button,input,textarea { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--amber);outline-offset: 2px;
+}
+.navigator { display:grid; grid-template-columns: 25px minmax(0,1fr) 25px auto;
+  gap:5px; align-items:center; margin-bottom:9px; }
+.navBtn,.todayBtn {
+  border:1px solid var(--border); color:var(--text);
+  background:rgba(13,33,57,.29); border-radius:7px;
+  height:27px;padding:0 6px; text-shadow: 0 1px 4px #0008;
+}
+.navBtn {font-size:18px;line-height:1}
+.todayBtn {font-size:10px;white-space:nowrap}
+.weekLabel {font-size:11px;font-weight:740;text-align:center;white-space:nowrap;
+  text-shadow:0 1px 4px #000c;}
+.navBtn:hover,.todayBtn:hover {background:rgba(41,79,117,.57)}
+.stats{display:grid;grid-template-columns: repeat(3,minmax(0,1fr));gap:5px;}
+.stat {min-width:0;padding:8px 5px 7px;background:var(--surface);border:1px solid var(--border);border-radius:9px;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);}
+.statLabel {font-size:9px;color:var(--muted);letter-spacing:.05px;font-weight:700;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #0007}
+.statVal {margin-top:3px;font-size:clamp(16px,4.7vw,22px);font-weight:800;line-height:1.3;
+  letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 6px #0008;}
+.statVal.blue {color:var(--blue)}.statVal.amber {color:var(--amber)}
+.rhythmInfo {font-size:10px;color:var(--muted);text-shadow:0 1px 3px #000;
+  margin:5px 1px 0;min-height:0;}
+.rhythmInfo:empty {display:none}
+.toggleRow {display:grid;grid-template-columns: minmax(0,1.65fr) minmax(91px,1fr);gap:6px;margin-top:9px;}
+.sectionToggle {display:flex;justify-content:space-between;align-items:center;gap:4px;
+  border:1px solid var(--border);border-radius:8px;background:rgba(19,47,76,.35);
+  color:#f7faff;min-height:31px;padding:5px 9px;text-align:left;font-weight:700;font-size:10.5px;
+  white-space:nowrap;}
+.sectionToggle:hover {background:rgba(40,72,102,.52)}
+.sectionToggle .arrow {color:#e4eefa;font-size:14px;margin-left:3px}
+#chartsPanel[hidden],#advancedPanel[hidden] {display:none !important}
+.chartsPanel {margin-top:9px}
+.plot {background:rgba(9,28,47,.26);border:1px solid var(--border);border-radius:8px;
+  padding:9px 7px 6px;margin-top:7px;backdrop-filter:blur(2px)}
+.plotHead {display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:2px}
+.plotName {font-size:11px;font-weight:760;text-shadow:0 1px 4px #0009}
+.plotMeta {font-size:9px;color:var(--muted)}
+.plot svg {width:100%;height:125px;display:block;overflow:visible}
+.editor {display:none;margin-top:9px;}
+.editor.open {display:block}
+.regHead{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:8px 1px 6px}
+.label{font-size:9px;color:var(--muted);letter-spacing:.45px;text-transform:uppercase;font-weight:800}
+.hint{color:var(--muted);font-size:9px;text-align:right}
+.form {background:rgba(9,28,47,.3);border:1px solid var(--border);border-radius:9px;padding:9px}
+.fields {display:grid;grid-template-columns: 1.4fr 1fr 1fr;gap:6px}
+.field{min-width:0}
+.field label{display:block;font-size:9px;color:var(--muted);margin-bottom:4px;white-space:nowrap}
+.field input{width:100%;min-width:0;height:31px;border-radius:6px;background:rgba(8,27,49,.63);
+  border:1px solid rgba(207,227,250,.38);color:#fff;color-scheme:dark;padding:4px 5px;font-size:11px;}
+.formActions {margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.saveBtn{border:0;background:var(--blue);color:#0c2137;border-radius:7px;padding:7px 11px;font-weight:800;font-size:11px}
+.formMsg{font-size:10px;color:var(--muted);flex:1;min-width:110px}
+.formMsg.error {color:var(--danger)}
+.entries{display:flex;flex-direction:column;gap:4px}
+.entry {display:grid;grid-template-columns:43px minmax(0,1fr) 24px;gap:5px;align-items:center;
+  padding:5px 6px;border:1px solid rgba(202,227,252,.23);border-radius:6px;
+  background:rgba(12,30,52,.26)}
+.entry.emptyDay{opacity:.67}
+.day{font-size:10px;font-weight:800}
+.dateSm{font-size:9px;display:block;color:var(--muted);font-weight:400}
+.entryTimes{display:flex;gap:8px;flex-wrap:wrap;font-size:10px}
+.entryTimes .bed{color:var(--blue)}.entryTimes .wake{color:var(--amber)}
+.entryTimes span {white-space:nowrap}
+.xBtn{background:rgba(55,69,94,.42);border:1px solid var(--border);border-radius:5px;
+  width:23px;height:23px;color:var(--danger)}
+.footer {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px}
+.status{display:flex;gap:5px;align-items:center;font-size:9px;color:var(--muted)}
+.statusDot{width:6px;height:6px;flex:none;border-radius:50%;background:#e5b86f}
+.statusDot.good{background:var(--mint)}.statusDot.bad{background:var(--danger)}
+.moreBtn {border:0;background:transparent;color:var(--muted);font-size:10px;padding:2px 0 2px 6px;text-decoration:underline}
+#advancedPanel {margin-top:6px;border-top:1px solid var(--border);padding-top:6px}
+.buttons {display:flex;gap:5px;flex-wrap:wrap}
+.utilBtn{font-size:10px;background:rgba(29,57,85,.44);border:1px solid var(--border);
+  border-radius:7px;color:var(--text);padding:6px 8px}
+.utilBtn.danger{color:#ffc0c6;background:rgba(94,41,63,.35)}
+.backupPanel,.confirm {display:none;margin-top:8px;border:1px solid var(--border);border-radius:7px;
+  background:var(--surface-strong);padding:9px}
+.backupPanel.show,.confirm.show {display:block}
+.backupPanel textarea {background:rgba(9,23,43,.75);color:#fff;border:1px solid var(--border);
+  border-radius:6px;padding:7px;font:10px/1.5 monospace;resize:vertical;display:block;
+  width:100%;height:80px;margin:6px 0}
+.confirm p{color:#ffd6da;font-size:10px;margin:0 0 7px}
+.dangerStrong{background:#b74b5c;color:#fff;font-size:10px;padding:7px 8px;border:0;border-radius:7px}
+.fineprint{font-size:9px;color:var(--muted);margin-top:8px}
+@media(max-width:315px){
+ .app{padding:6px 6px 8px}
+ .weekLabel{font-size:10px}
+ .statLabel{font-size:8.5px}
+ .statVal{font-size:17px}
+ .toggleRow{grid-template-columns:minmax(0,1.7fr) minmax(77px,1fr);gap:4px}
+ .sectionToggle{font-size:9.5px;padding:5px 7px}
+ .plotMeta{font-size:8px}
+ .fields{grid-template-columns:1fr 1fr}
+ .fields .field:first-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="navigator" aria-label="Navegación semanal">
+    <button class="navBtn" id="prev" type="button" aria-label="Semana anterior">‹</button>
+    <div class="weekLabel" id="weekTitle">Semana actual</div>
+    <button class="navBtn" id="next" type="button" aria-label="Semana siguiente">›</button>
+    <button class="todayBtn" id="goToday" type="button">Esta semana</button>
+  </nav>
+  <div class="stats" aria-label="Resumen semanal">
+    <div class="stat"><div class="statLabel">Noches registradas</div><div class="statVal" id="count">0/7</div></div>
+    <div class="stat"><div class="statLabel">Prom. dormir</div><div class="statVal blue" id="avgBed">—</div></div>
+    <div class="stat"><div class="statLabel">Prom. despertar</div><div class="statVal amber" id="avgWake">—</div></div>
+  </div>
+  <div class="rhythmInfo" id="rhythmNote"></div>
+  <div class="toggleRow">
+    <button class="sectionToggle" id="editToggle" type="button" aria-expanded="false" aria-controls="editor"><span>＋ Registrar / historial</span><span class="arrow" id="toggleArrow">⌄</span></button>
+    <button class="sectionToggle" id="chartsToggle" type="button" aria-expanded="false" aria-controls="chartsPanel"><span>Gráficos</span><span class="arrow" id="chartArrow">⌄</span></button>
+  </div>
+  <section id="chartsPanel" class="chartsPanel" hidden>
+    <div class="plot"><div class="plotHead"><div class="plotName" style="color:var(--blue)">Hora de dormir</div><div class="plotMeta">Punteado = promedio</div></div><svg id="bedChart" viewBox="0 0 600 150" role="img" aria-label="Gráfico semanal de la hora de dormir"></svg></div>
+    <div class="plot"><div class="plotHead"><div class="plotName" style="color:var(--amber)">Hora de despertar</div><div class="plotMeta">Punteado = promedio</div></div><svg id="wakeChart" viewBox="0 0 600 150" role="img" aria-label="Gráfico semanal de la hora de despertar"></svg></div>
+  </section>
+  <section class="editor" id="editor">
+    <div class="regHead"><div class="label">Registrar una noche</div><span class="hint">Fecha en que te acostaste</span></div>
+    <div class="form"><div class="fields">
+      <div class="field"><label for="nightDate">Fecha</label><input id="nightDate" type="date"></div>
+      <div class="field"><label for="bedTime">Me dormí</label><input id="bedTime" type="time" value="23:30"></div>
+      <div class="field"><label for="wakeTime">Desperté</label><input id="wakeTime" type="time" value="07:30"></div>
+    </div><div class="formActions"><button id="save" type="button" class="saveBtn">Guardar noche</button><span id="formMsg" class="formMsg">Ingresa ambas horas.</span></div></div>
+    <div class="regHead"><span class="label">Esta semana</span><span class="hint" id="registered">0 de 7 días</span></div>
+    <div class="entries" id="entries"></div>
+  </section>
+  <div class="footer"><div class="status"><span id="statusDot" class="statusDot"></span><span id="statusText">Comprobando guardado...</span></div><button id="advancedToggle" class="moreBtn" type="button" aria-expanded="false" aria-controls="advancedPanel">Opciones ▾</button></div>
+  <div id="advancedPanel" hidden>
+    <div class="buttons"><button id="backupToggle" class="utilBtn" type="button">Copia de seguridad</button><button id="clearWeek" class="utilBtn danger" type="button">Borrar semana</button></div>
+    <div class="backupPanel" id="backupPanel"><div class="label">Exportar / importar registros</div><div class="fineprint">Copia el JSON o pega un respaldo anterior.</div><textarea id="backupText" spellcheck="false" aria-label="Datos de respaldo"></textarea><div class="buttons"><button id="export" type="button" class="utilBtn">Mostrar datos</button><button id="copy" type="button" class="utilBtn">Seleccionar para copiar</button><button id="import" type="button" class="utilBtn">Importar JSON</button></div><div class="fineprint" id="backupMsg"></div></div>
+    <div class="confirm" id="confirm"><p>¿Eliminar los siete registros de esta semana? No se borrarán las semanas anteriores.</p><div class="buttons"><button id="cancelClear" type="button" class="utilBtn">Cancelar</button><button id="confirmClear" type="button" class="dangerStrong">Eliminar semana</button></div></div>
+    <div class="fineprint">Promedios calculados sobre las noches registradas. Los horarios cercanos a medianoche se promedian correctamente.</div>
+  </div>
+</div>
+<script>
+(()=>{'use strict';
+// Se reemplaza automáticamente al ejecutar Iniciar_Sleep_Tracker.bat.
+const API_TOKEN = '__SLEEP_API_TOKEN__';
+const API = 'http://127.0.0.1:8766';
+const STORE_KEY = 'mosaic.sleep-rhythm.v1';
+const DAY_MS = 86400000;
+const $ = id => document.getElementById(id);
+const pad = n=>String(n).padStart(2,'0');
+const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(s+'T12:00:00').getTime()) && dateToIso(new Date(s+'T12:00:00'))===s;
+const validTime = t => typeof t==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+function dateToIso(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function parseDate(iso){const d=new Date(iso+'T12:00:00');return Number.isNaN(d.getTime())?new Date():d}
+function moveDay(iso,delta){const d=parseDate(iso);d.setDate(d.getDate()+delta);return dateToIso(d)}
+function monday(iso){const d=parseDate(iso);const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return dateToIso(d)}
+function hm(t){const [h,m]=t.split(':').map(Number);return h*60+m}
+function clock(n){n=((Math.round(n)%1440)+1440)%1440;return `${pad(Math.floor(n/60))}:${pad(n%60)}`}
+function asReadable(iso){return new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'short'}).format(parseDate(iso))}
+function dayName(iso){return new Intl.DateTimeFormat('es-CL',{weekday:'short'}).format(parseDate(iso)).replace('.','')}
+function distance(a,b){return ((a-b+2160)%1440)-720}
+function circularMean(values){if(!values.length)return null;const theta=2*Math.PI/1440;let x=0,y=0;for(const v of values){x+=Math.cos(v*theta);y+=Math.sin(v*theta)}if(Math.hypot(x,y)<1e-7)return null;return (Math.atan2(y,x)/theta+1440)%1440}
+function variation(values,average){return average===null?null:Math.round(values.reduce((s,v)=>s+Math.abs(distance(v,average)),0)/values.length)}
+function safeRecords(raw){const out={};if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;for(const [day,val] of Object.entries(raw).slice(0,2500)){if(isDay(day)&&val&&validTime(val.bed)&&validTime(val.wake))out[day]={bed:val.bed,wake:val.wake}}return out}
+let records={}, saved={}, pending={}, week=monday(dateToIso(new Date()));
+let bridge=false,ready=false,sending=false,reconnecting=false,retryTimer=null;
+const tokenReady = API_TOKEN !== '__SLEEP_API_TOKEN__';
+const PENDING_KEY=STORE_KEY+'.pending';
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+const copy=v=>JSON.parse(JSON.stringify(v));
+function status(msg,kind){$('statusText').textContent=msg;$('statusDot').className='statusDot'+(kind==='good'?' good':kind==='bad'?' bad':'')}
+function localRead(){try{return safeRecords(JSON.parse(localStorage.getItem(STORE_KEY)||'{}'))}catch(e){return {}}}
+function localPending(){try{const raw=JSON.parse(localStorage.getItem(PENDING_KEY)||'{}');if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};const out={};for(const [day,val] of Object.entries(raw)){if(!isDay(day))continue;if(val===null){out[day]=null;continue}const good=safeRecords({[day]:val});if(good[day])out[day]=good[day]}return out}catch(e){return {}}}
+function localWrite(){try{localStorage.setItem(STORE_KEY,JSON.stringify(records));localStorage.setItem(PENDING_KEY,JSON.stringify(pending));return true}catch(e){return false}}
+async function remote(method,path,body){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),2500);try{const result=await fetch(API+path,{method,headers:{'X-Sleep-Token':API_TOKEN,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:controller.signal});if(!result.ok)throw new Error('HTTP '+result.status);return await result.json()}finally{clearTimeout(timeout)}}
+function countPending(){return Object.keys(pending).length}
+function derivePending(){const days=new Set([...Object.keys(saved),...Object.keys(records),...Object.keys(pending)]);for(const day of days){const latest=records[day]||null, previous=saved[day]||null;if(same(latest,previous))delete pending[day];else pending[day]=latest}return countPending()}
+function queuePersist(){if(!ready)return;derivePending();const local=localWrite();if(!countPending()){status(bridge?'Guardado permanente activo':local?'Solo copia del navegador':'Sin guardado permanente',bridge?'good':'bad');return}status(bridge?'Guardando cambios...':local?'Sin conexión · cambios locales':'Sin conexión · cambios en memoria','bad');if(bridge){clearTimeout(retryTimer);retryTimer=setTimeout(flush,70)}}
+async function flush(){if(!bridge||sending||!countPending())return;sending=true;const batch=copy(pending);try{await remote('PATCH','/records',{changes:batch});for(const [day,val] of Object.entries(batch)){if(val===null)delete saved[day];else saved[day]=val;if(same(pending[day],val))delete pending[day]}localWrite();status(countPending()?'Guardando cambios...':'Guardado permanente activo',countPending()?'bad':'good')}catch(e){bridge=false;localWrite();status('Sin conexión · cambios pendientes','bad')}finally{sending=false;if(bridge&&countPending())setTimeout(flush,80)}}
+async function connect(refresh){if(!tokenReady||reconnecting)return;reconnecting=true;try{const response=await remote('GET','/records');const fromServer=safeRecords(response.records);saved=copy(fromServer);records=copy(fromServer);for(const [day,value] of Object.entries(pending)){if(value===null)delete records[day];else records[day]=value}bridge=true;ready=true;localWrite();render();status(countPending()?'Guardando cambios...':'Guardado permanente activo','good');if(countPending())flush()}catch(e){if(!ready){records=localRead();saved=copy(records);pending=localPending();for(const [day,v] of Object.entries(pending)){if(v===null)delete records[day];else records[day]=v}ready=true;render()}bridge=false;status(countPending()?'Sin conexión · cambios pendientes':'Sin conexión · respaldo disponible','bad')}finally{reconnecting=false}}
+async function load(){records=localRead();saved=copy(records);pending=localPending();if(tokenReady)await connect();else{ready=true;status('Sin conector · exporta una copia','bad');render()}}
+function vals(field){return Object.entries(records).filter(([d,v])=>d>=week&&d<=moveDay(week,6)).map(([d,v])=>hm(v[field]))}
+function safeSvgText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderChart(element,field,color){const days=Array.from({length:7},(_,i)=>moveDay(week,i));const measurements=days.map(d=>records[d]?hm(records[d][field]):null);const present=measurements.filter(v=>v!==null);const avg=circularMean(present);const baseline=avg===null?(field==='bed'?23*60:8*60):avg;const projected=measurements.map(v=>v===null?null:baseline+distance(v,baseline));const all=projected.filter(v=>v!==null);let lo=all.length?Math.min(...all,baseline)-50:baseline-120;let hi=all.length?Math.max(...all,baseline)+50:baseline+120;
+const extent=Math.max(120,hi-lo);const midpoint=(hi+lo)/2;lo=midpoint-extent/2;hi=midpoint+extent/2;const W=600,H=150,left=46,right=18,top=13,bottom=29,innerW=W-left-right,innerH=H-top-bottom;const x=i=>left+i*innerW/6;const y=value=>top+(hi-value)/(hi-lo)*innerH;const grid=[];const tickCount=4;for(let t=0;t<=tickCount;t++){const v=lo+(hi-lo)*t/tickCount;const yy=y(v);grid.push(`<line x1="${left}" x2="${W-right}" y1="${yy.toFixed(2)}" y2="${yy.toFixed(2)}" stroke="#2f415a" stroke-dasharray="3 5"/><text x="${left-8}" y="${(yy+4).toFixed(2)}" fill="#859bb7" text-anchor="end" font-size="10">${clock(v)}</text>`)}
+let path='',segments=[];projected.forEach((v,i)=>{if(v===null){if(path){segments.push(path);path=''}return}path+=(path?' L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)});if(path)segments.push(path);const labels=days.map((d,i)=>`<text x="${x(i).toFixed(2)}" y="143" fill="#8ba5c4" text-anchor="middle" font-size="10">${['L','M','X','J','V','S','D'][i]}</text>`).join('');
+const lines=segments.map(d=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`).join('');const dots=projected.map((v,i)=>v===null?'':`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="${color}" stroke="#101d30" stroke-width="2"><title>${safeSvgText(days[i]+' · '+measurements[i]+' minutos')}</title></circle>`).join('');const avgLine=avg===null?'':`<line x1="${left}" x2="${W-right}" y1="${y(baseline)}" y2="${y(baseline)}" stroke="${color}" stroke-width="1.5" stroke-dasharray="7 6" opacity=".8"/>`;
+const empty=present.length?'':`<text x="300" y="80" text-anchor="middle" fill="#819ab9" font-size="13">Aún no hay registros esta semana</text>`;
+element.innerHTML=grid.join('')+avgLine+lines+dots+labels+empty;}
+function render(){const end=moveDay(week,6);$('weekTitle').textContent=`${asReadable(week)} – ${asReadable(end)}`;const beds=vals('bed'),wakes=vals('wake'),avgBed=circularMean(beds),avgWake=circularMean(wakes);$('avgBed').textContent=avgBed===null?'—':clock(avgBed);$('avgWake').textContent=avgWake===null?'—':clock(avgWake);$('count').textContent=`${beds.length}/7`;$('registered').textContent=`${beds.length} de 7 días`;const spread=variation(beds,avgBed);$('rhythmNote').textContent=spread===null?'Sin datos todavía':`Desviación al dormir: ±${spread} min`;renderChart($('bedChart'),'bed','#7ca8ff');renderChart($('wakeChart'),'wake','#ffc27a');renderEntries()}
+function renderEntries(){const node=$('entries');node.replaceChildren();for(let i=0;i<7;i++){const date=moveDay(week,i),r=records[date],line=document.createElement('div');line.className='entry'+(r?'':' emptyDay');const day=document.createElement('div');day.className='day';day.textContent=dayName(date).toUpperCase();const small=document.createElement('span');small.className='dateSm';small.textContent=asReadable(date);day.append(small);const middle=document.createElement('div');middle.className='entryTimes';if(r){const bed=document.createElement('span');bed.className='bed';bed.textContent='Dormir '+r.bed;const wake=document.createElement('span');wake.className='wake';wake.textContent='Despertar '+r.wake;middle.append(bed,wake)}else{middle.textContent='Sin registrar'}const action=document.createElement('button');action.type='button';action.className='xBtn';action.textContent=r?'×':'+';action.title=r?'Eliminar registro':'Registrar este día';if(r){action.addEventListener('click',()=>{delete records[date];queuePersist();render()})}else{action.style.color='#b9d0ef';action.addEventListener('click',()=>{populate(date);$('bedTime').focus()})}
+line.append(day,middle,action);if(r){middle.style.cursor='pointer';middle.title='Editar este registro';middle.addEventListener('click',()=>populate(date))}node.append(line)}}
+function populate(day){$('nightDate').value=day;const r=records[day];if(r){$('bedTime').value=r.bed;$('wakeTime').value=r.wake;$('formMsg').textContent='Editando el registro seleccionado.'}else{$('formMsg').textContent='Lista para registrar esta noche.'}}
+function save(){const day=$('nightDate').value,b=$('bedTime').value,w=$('wakeTime').value;const msg=$('formMsg');msg.classList.remove('error');if(!isDay(day)||!validTime(b)||!validTime(w)){msg.textContent='Introduce una fecha y dos horas válidas.';msg.classList.add('error');return}records[day]={bed:b,wake:w};week=monday(day);queuePersist();render();msg.textContent='Registro guardado para '+asReadable(day)+'.'}
+function clearWeek(){for(let i=0;i<7;i++)delete records[moveDay(week,i)];$('confirm').classList.remove('show');queuePersist();render()}
+$('editToggle').addEventListener('click',()=>{const open=$('editor').classList.toggle('open');$('toggleArrow').textContent=open?'⌃':'⌄'});$('save').addEventListener('click',save);$('prev').addEventListener('click',()=>{week=moveDay(week,-7);$('confirm').classList.remove('show');render()});$('next').addEventListener('click',()=>{week=moveDay(week,7);$('confirm').classList.remove('show');render()});$('goToday').addEventListener('click',()=>{week=monday(dateToIso(new Date()));$('nightDate').value=dateToIso(new Date());render()});$('clearWeek').addEventListener('click',()=>$('confirm').classList.add('show'));$('cancelClear').addEventListener('click',()=>$('confirm').classList.remove('show'));$('confirmClear').addEventListener('click',clearWeek);
+$('backupToggle').addEventListener('click',()=>$('backupPanel').classList.toggle('show'));$('export').addEventListener('click',()=>{$('backupText').value=JSON.stringify({version:1,records},null,2);$('backupMsg').textContent='Respaldo generado. Copia el texto.'});$('copy').addEventListener('click',()=>{$('backupText').focus();$('backupText').select();$('backupMsg').textContent='Texto seleccionado: presiona Ctrl+C.'});$('import').addEventListener('click',()=>{try{const data=JSON.parse($('backupText').value);if(!data||data.version!==1||!data.records||typeof data.records!=='object'||Array.isArray(data.records))throw new Error('Formato de respaldo no reconocido');records=safeRecords(data.records);queuePersist();render();$('backupMsg').textContent='Registros importados correctamente.'}catch(e){$('backupMsg').textContent='No se pudo importar: '+e.message}});
+$('nightDate').value=dateToIso(new Date());load();
+// Reintento discreto si el puente local arranca después del widget.
+setInterval(()=>{if(ready&&!bridge&&tokenReady)connect(true)},5000);
+})();
+</script>
+<script>
+// Controles puramente visuales; no alteran los registros ni el sistema de guardado.
+(() => {
+  const toggle = (buttonId, panelId, arrowId) => {
+    const button = document.getElementById(buttonId);
+    const panel = document.getElementById(panelId);
+    button.addEventListener('click', () => {
+      const show = panel.hidden;
+      panel.hidden = !show;
+      button.setAttribute('aria-expanded', String(show));
+      if (arrowId) document.getElementById(arrowId).textContent = show ? '⌃' : '⌄';
+      else button.textContent = show ? 'Opciones ▴' : 'Opciones ▾';
+    });
+  };
+  toggle('chartsToggle', 'chartsPanel', 'chartArrow');
+  toggle('advancedToggle', 'advancedPanel');
+  // Conserva en la interfaz el estado del panel de registro existente.
+  document.getElementById('editToggle').addEventListener('click', function () {
+    this.setAttribute('aria-expanded', String(document.getElementById('editor').classList.contains('open')));
+  });
+})();
+</script>
+</body>
+</html>

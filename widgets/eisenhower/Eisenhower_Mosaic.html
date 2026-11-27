@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matriz Eisenhower · Mosaic · guardado automático</title>
+<style>
+:root{color-scheme:only light;--white:#f1f6ff;--line:rgba(237,245,255,.32);--muted:rgba(241,246,255,.67);--blue:#89c3ff}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-width:260px;background:transparent!important;background-color:transparent!important;background-image:none!important;font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--white)}
+body{overflow-x:hidden}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #a9d9ff;outline-offset:2px}
+.app{padding:37px 12px 14px;max-width:680px;margin:0 auto;background:transparent}
+.toolbar{display:flex;gap:7px;align-items:center;justify-content:space-between;margin-bottom:9px;min-height:30px}
+.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 9px;border:1px solid rgba(235,245,255,.34);background:rgba(16,27,43,.28);color:#fff;border-radius:8px;font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.btn:hover{background:rgba(35,62,84,.47)}
+.btn.primary{background:rgba(91,152,207,.32);border-color:rgba(149,198,246,.56)}
+.btn.danger{background:rgba(135,40,65,.26);border-color:rgba(240,121,150,.45);color:#ffd7db}
+.badge{color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap;text-shadow:0 1px 4px #000}
+.cols{margin-left:23px;display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:6px;color:rgba(247,250,255,.75);text-transform:uppercase;letter-spacing:1.4px;font-weight:750;font-size:10px;text-align:center;text-shadow:0 1px 4px #000}
+.matrix-wrap{display:flex;gap:6px;align-items:stretch;}
+.rows{display:grid;grid-template-rows:1fr 1fr;width:17px;gap:0}
+.rows span{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-size:9px;font-weight:750;letter-spacing:1px;text-transform:uppercase;color:rgba(241,246,255,.7);text-shadow:0 1px 4px #000}
+.board{position:relative;flex:1;aspect-ratio:1.27/1;min-height:260px;max-height:470px;border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none;background:transparent}
+.grid{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;pointer-events:none}
+.q{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;min-width:0;border-color:var(--line);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.q:nth-child(1){background:rgba(54,166,125,.085);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.q:nth-child(2){background:rgba(236,149,107,.09);border-bottom:1px solid var(--line)}
+.q:nth-child(3){background:rgba(81,141,230,.085);border-right:1px solid var(--line)}
+.q:nth-child(4){background:rgba(93,192,154,.085)}
+.q strong{color:rgba(255,255,255,.43);font-size:clamp(14px,3.3vw,24px);font-weight:800;letter-spacing:1.35px;text-transform:uppercase}
+.q small{color:rgba(255,255,255,.4);font-size:clamp(9px,1.5vw,11px);font-weight:550}
+.dot{position:absolute;z-index:2;left:var(--x);top:var(--y);width:24px;height:24px;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.88);border-radius:50%;background:var(--dot-color);box-shadow:0 2px 9px rgba(0,0,0,.55),0 0 14px color-mix(in srgb,var(--dot-color) 48%,transparent);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;transition:box-shadow .12s,scale .12s}
+.dot:hover{scale:1.12;z-index:10}.dot.active{outline:2px solid rgba(255,255,255,.73);outline-offset:3px;z-index:10}
+.dot.dragging{cursor:grabbing;z-index:20;scale:1.12;box-shadow:0 5px 14px rgba(0,0,0,.75),0 0 22px var(--dot-color);transition:none}
+.dot .dotnum{position:absolute;inset:0;display:grid;place-items:center;color:rgba(0,0,0,.72);font-size:10px;font-weight:900;pointer-events:none}
+.legend{min-height:24px;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;text-align:center;color:rgba(251,252,255,.75);font-size:10px;text-shadow:0 1px 3px #000}
+.legend b{color:#fff}.legend .tiny-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--dot-color);border:1px solid #fff;flex-shrink:0}
+.legend .select-details{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.legend .txtbtn{background:none;border:0;padding:3px 4px;color:#d6e9ff;text-decoration:underline;font-size:10px}
+.hint{color:rgba(255,255,255,.53);text-align:center;font-size:10px;margin-top:3px;text-shadow:0 1px 3px #000}
+.panel{margin:10px 0 0 23px;padding:11px 12px;border:1px solid rgba(229,240,255,.34);background:rgba(10,23,39,.64);border-radius:10px}
+.panel[hidden]{display:none}
+.panel-title{font-size:12px;font-weight:750;margin:0 0 9px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#cbd9e9;font-weight:700;min-width:0}
+.field input,.field select{height:32px;width:100%;border:1px solid rgba(220,236,255,.38);border-radius:7px;color:#fff;background:rgba(12,27,45,.85);padding:5px 8px;outline-offset:1px}
+.field option{color:#0c2036;background:#fff}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.custom-colors{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.custom-colors .field{max-width:132px}
+.custom-colors .field.hex-field{max-width:124px}
+.custom-colors input[type="color"]{width:47px;height:35px;border-radius:8px;cursor:pointer;background:rgba(12,27,45,.55);padding:3px;border:1px solid rgba(220,236,255,.4)}
+.custom-colors input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+.custom-colors input[type="color"]::-webkit-color-swatch{border:none;border-radius:5px}
+.custom-colors .hex-field input{height:35px;min-width:120px;text-transform:uppercase;letter-spacing:.25px}
+.color-hint{margin:0 0 11px;color:rgba(255,255,255,.62);font-size:10px;line-height:1.35}
+.color-message{font-size:10px;color:#ffd59c;min-height:0;margin:0}
+#eyedropper[hidden]{display:none}
+.panel-buttons{display:flex;gap:7px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.task-list{display:grid;gap:4px;max-height:210px;overflow:auto}
+.task-row{display:flex;align-items:center;gap:7px;min-width:0;background:rgba(255,255,255,.05);padding:6px 7px;border:1px solid rgba(255,255,255,.08);border-radius:7px;font-size:11px}
+.task-row .name{flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.task-row .quadrant{font-size:9px;color:#b9cadd}.task-row .edit{background:none;color:#fff;border:none;text-decoration:underline;font-size:10px}
+.backup textarea{display:block;width:100%;height:74px;margin:8px 0 6px;border:1px solid rgba(229,240,255,.36);background:rgba(7,19,35,.76);color:#e1efff;border-radius:7px;font-size:10px;resize:vertical;padding:7px}
+.backup .helper{font-size:10px;color:#c4d1df;line-height:1.4;margin-top:5px}
+.storage{font-size:10px;text-align:center;color:#ffe1a0;margin-top:6px;text-shadow:0 1px 3px #000;min-height:12px}
+@media(max-width:390px){.app{padding:37px 7px 9px}.board{min-height:245px;aspect-ratio:1.05 / 1}.rows{width:13px}.matrix-wrap{gap:4px}.cols{margin-left:17px}.q strong{font-size:14px}.q small{font-size:8px}.dot{width:21px;height:21px}.panel{margin-left:17px}.inputs{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
+#reconnect[hidden]{display:none}#reconnect{font-size:10px;display:block;margin:7px auto 0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="toolbar">
+    <div class="actions">
+      <button class="btn primary" id="add">+ Punto</button>
+      <button class="btn" id="tasks">Lista</button>
+      <button class="btn" id="backups">Respaldo</button>
+    </div>
+    <span class="badge" id="counter">0 puntos</span>
+  </div>
+  <div class="cols"><span>Urgente</span><span>No urgente</span></div>
+  <div class="matrix-wrap">
+    <div class="rows"><span>Importante</span><span>No importante</span></div>
+    <div class="board" id="board" role="group" aria-label="Matriz de Eisenhower: arrastra los puntos para cambiar su prioridad">
+      <div class="grid">
+        <div class="q"><strong>Hacer</strong><small>Ahora</small></div>
+        <div class="q"><strong>Programar</strong><small>Planificar</small></div>
+        <div class="q"><strong>Delegar</strong><small>Asignar</small></div>
+        <div class="q"><strong>Terminada</strong><small>Completada</small></div>
+      </div>
+      <div id="dots"></div>
+    </div>
+  </div>
+  <div class="legend" id="details" aria-live="polite">Pulsa «+ Punto» para crear tu primera tarea</div>
+  <div class="hint">Arrastra las tareas para priorizarlas o marcarlas como terminadas</div>
+
+  <div class="panel" id="editor" hidden>
+    <h3 class="panel-title" id="edit-title">Nuevo punto</h3>
+    <div class="inputs">
+      <label class="field">Actividad<input id="name" maxlength="80" placeholder="Ej.: Terminar presentación" autocomplete="off"></label>
+      <label class="field">Cuadrante
+        <select id="quadrant">
+          <option value="0">Hacer · Urgente e importante</option>
+          <option value="1">Programar · Importante</option>
+          <option value="2">Delegar · Urgente</option>
+          <option value="3">Terminada · Actividad completada</option>
+        </select>
+      </label>
+    </div>
+    <div class="custom-colors">
+      <label class="field">Elegir cualquier color<input id="custom-color" type="color" value="#63d6a2" aria-label="Selector de color personalizado"></label>
+      <label class="field hex-field">Código HEX<input id="hex-color" maxlength="7" value="#63D6A2" placeholder="#63D6A2" spellcheck="false" autocomplete="off" aria-label="Código hexadecimal del color"></label>
+      <button class="btn" id="eyedropper" type="button" hidden title="Muestrear un color de la pantalla">Tomar de pantalla</button>
+    </div>
+    <p class="color-hint">Elige un color o introduce su HEX. Puedes igualar el tono de tus tareas de Mosaic.</p>
+    <div class="color-message" id="color-message" role="status" aria-live="polite"></div>
+    <div class="panel-buttons">
+      <div class="actions"><button class="btn primary" id="save">Guardar punto</button><button class="btn" id="cancel">Cancelar</button></div>
+      <button class="btn danger" id="remove" hidden>Eliminar</button>
+    </div>
+  </div>
+
+  <div class="panel" id="list-panel" hidden>
+    <div class="panel-title">Actividades registradas</div>
+    <div class="task-list" id="task-list"></div>
+  </div>
+
+  <div class="panel backup" id="backup-panel" hidden>
+    <div class="panel-title">Respaldo de la matriz</div>
+    <div class="actions"><button class="btn" id="export">Generar respaldo</button><button class="btn" id="import">Importar texto</button><button class="btn" id="clear-all">Vaciar matriz</button></div>
+    <textarea id="json" spellcheck="false" placeholder="Aquí aparecerá el respaldo JSON, o pega uno para restaurar"></textarea>
+    <div class="helper">Respaldo manual adicional: «Generar respaldo» permite copiar los puntos a un JSON. El guardado automático utiliza Python en este mismo equipo.</div>
+    <div class="helper" id="backup-status" role="status" aria-live="polite"></div>
+  </div>
+  <div class="storage" id="storage" role="status">Conectando con el guardado local…</div>
+  <button class="btn" id="reconnect" type="button" hidden>Reconectar guardado</button>
+</div>
+<script>
+(()=>{'use strict';
+const KEY='eisenhower-mosaic-v1';
+const DEFAULT_COLOR='#63d6a2';
+const names=['Hacer','Programar','Delegar','Terminada'];
+const $=id=>document.getElementById(id);
+let items=[], selectedId=null, editId=null, chosenColor=DEFAULT_COLOR, dragging=null, storageOK=false, lastId=0, lastTap=null;
+const API='http://127.0.0.1:8768/api/state';
+const TOKEN='__EISEN_API_TOKEN__';
+let revision=0, saveBusy=false, dirty=false, pendingFailure=false, saveConflict=false, firstLoadDone=false;
+
+const randId=()=>String(Date.now())+'-'+(++lastId);
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function normalizeHex(value){
+ const raw=String(value||'').trim();
+ if(/^#[\da-fA-F]{6}$/.test(raw))return raw.toLowerCase();
+ if(/^#[\da-fA-F]{3}$/.test(raw))return ('#'+[...raw.slice(1)].map(v=>v+v).join('')).toLowerCase();
+ return null;
+}
+const quadrantOf=item=>(item.y>=50?2:0)+(item.x>=50?1:0);
+const center=(q)=>({x:q%2?75:25,y:q>=2?75:25});
+const show=(id)=>{['editor','list-panel','backup-panel'].forEach(p=>$(p).hidden=p!==id);};
+function setStorage(message){
+ const s=$('storage');
+ if(message){s.textContent=message}
+ else if(saveConflict){s.textContent='CONFLICTO: otro widget modificó la matriz. Exporta respaldo antes de recargar.'}
+ else if(pendingFailure){s.textContent='CAMBIOS SIN GUARDAR. Mantén Mosaic abierto y pulsa «Reconectar guardado».'}
+ else if(!storageOK){s.textContent='SIN CONEXIÓN. Ejecuta Iniciar_Eisenhower.bat y pulsa «Reconectar guardado».'}
+ else if(saveBusy||dirty){s.textContent='Guardando cambios en el equipo…'}
+ else{s.textContent='✓ Guardado automático en este equipo activo'}
+ s.style.color=(pendingFailure||saveConflict||!storageOK)?'#ffb7ad':'#a5e7c7';
+ $('reconnect').hidden=storageOK&&!pendingFailure&&!saveConflict;
+ $('add').disabled=!storageOK||saveConflict;
+ $('import').disabled=!storageOK||saveConflict;
+ $('clear-all').disabled=!storageOK||saveConflict;
+}
+async function requestState(method, data){
+ const init={method,cache:'no-store',mode:'cors',credentials:'omit',keepalive:method==='POST',
+   headers:{'X-Eisen-Token':TOKEN}};
+ if(method==='POST'){
+  init.headers['Content-Type']='application/json';
+  init.body=JSON.stringify(data);
+ }
+ const response=await fetch(API,init);
+ if(!response.ok){
+  if(response.status===409)throw new Error('Conflicto de edición (409)');
+  throw new Error('Servidor: '+response.status);
+ }
+ return response.json();
+}
+function localSave(){
+ if(!storageOK||saveConflict){pendingFailure=true;setStorage();return}
+ dirty=true;
+ saveLoop();
+}
+async function saveLoop(){
+ if(saveBusy||!storageOK||saveConflict)return;
+ saveBusy=true;setStorage();
+ try{
+  while(dirty){
+   dirty=false;
+   const snapshot=JSON.stringify(items);
+   const result=await requestState('POST',{revision,points:JSON.parse(snapshot)});
+   revision=result.revision;
+  }
+  pendingFailure=false;
+ }catch(error){
+  dirty=true;pendingFailure=true;
+  if(String(error.message).includes('409'))saveConflict=true;
+  storageOK=false;
+  console.error('Eisenhower: no se pudo guardar',error);
+ }finally{saveBusy=false;setStorage()}
+}
+async function initStorage(){
+ setStorage('Conectando con el archivo de tareas…');
+ try{
+  const result=await requestState('GET');
+  if(dirty){
+    if(result.revision!==revision){saveConflict=true;pendingFailure=true;storageOK=false;setStorage();return}
+    storageOK=true;saveConflict=false;pendingFailure=false;
+    saveLoop();
+  }else{
+    items=validate(result.points||[]);
+    selectedId=null;
+    revision=result.revision;
+    storageOK=true;saveConflict=false;pendingFailure=false;
+    render();setStorage();
+  }
+ }catch(error){storageOK=false;console.warn('Eisenhower: servidor no disponible',error);setStorage()}
+ finally{firstLoadDone=true}
+}
+function validate(arr){return arr.slice(0,160).filter(it=>it&&typeof it.name==='string'&&Number.isFinite(Number(it.x))&&Number.isFinite(Number(it.y))).map((it,i)=>({id:String(it.id||randId()),name:it.name.slice(0,80),color:normalizeHex(it.color)||DEFAULT_COLOR,x:clamp(Number(it.x),4,96),y:clamp(Number(it.y),5,95)}))}
+function render(){
+ const layer=$('dots');layer.replaceChildren();
+ items.forEach((it,index)=>{
+  const dot=document.createElement('button');dot.type='button';dot.className='dot'+(selectedId===it.id?' active':'');dot.style.setProperty('--x',it.x+'%');dot.style.setProperty('--y',it.y+'%');dot.style.setProperty('--dot-color',it.color);
+  dot.title=it.name+' · '+names[quadrantOf(it)]+' (doble clic: editar)';dot.setAttribute('aria-label',it.name+', '+names[quadrantOf(it)]+'; flechas para mover, Intro para editar');dot.dataset.id=it.id;
+  const num=document.createElement('span');num.className='dotnum';num.textContent=String(index+1);dot.appendChild(num);
+  dot.addEventListener('pointerdown',startDrag);dot.addEventListener('dblclick',(event)=>{event.preventDefault();openEditor(it.id)});
+  dot.addEventListener('keydown',event=>{
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();openEditor(it.id);return}
+   const dx=event.key==='ArrowRight'?2:event.key==='ArrowLeft'?-2:0;
+   const dy=event.key==='ArrowDown'?2:event.key==='ArrowUp'?-2:0;
+   if(dx||dy){event.preventDefault();it.x=clamp(it.x+dx,4,96);it.y=clamp(it.y+dy,5,95);selectedId=it.id;localSave();render();const newDot=Array.from($('dots').children).find(x=>x.dataset.id===it.id);if(newDot)newDot.focus()}
+  });
+  layer.appendChild(dot);
+ });
+ $('counter').textContent=items.length+' punto'+(items.length===1?'':'s');renderDetails();renderList();
+}
+function renderDetails(){const el=$('details');el.replaceChildren();const it=items.find(it=>it.id===selectedId);
+ if(!it){el.textContent=items.length?'Selecciona un punto para ver su actividad':'Pulsa «+ Punto» para crear tu primera tarea';return}
+ const d=document.createElement('span');d.className='tiny-dot';d.style.setProperty('--dot-color',it.color);
+ const t=document.createElement('span');t.className='select-details';t.title=it.name;t.innerHTML='';
+ const b=document.createElement('b');b.textContent=it.name;t.append(b,document.createTextNode(' · '+names[quadrantOf(it)]));
+ const btn=document.createElement('button');btn.className='txtbtn';btn.textContent='Editar';btn.onclick=()=>openEditor(it.id);el.append(d,t,btn);
+}
+function renderList(){const el=$('task-list');el.replaceChildren();
+ if(!items.length){el.textContent='Todavía no hay puntos.';return}
+ items.forEach(it=>{
+  const row=document.createElement('div');row.className='task-row';const c=document.createElement('span');c.className='tiny-dot';c.style.cssText='display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #fff;flex-shrink:0;background:'+it.color;
+  const n=document.createElement('span');n.className='name';n.textContent=it.name;const q=document.createElement('span');q.className='quadrant';q.textContent=names[quadrantOf(it)];
+  const e=document.createElement('button');e.className='edit';e.textContent='Editar';e.onclick=()=>openEditor(it.id);row.append(c,n,q,e);el.appendChild(row)
+ });
+}
+function startDrag(event){if(event.button!==0)return;event.preventDefault();const id=event.currentTarget.dataset.id;const it=items.find(it=>it.id===id);if(!it)return;
+ selectedId=id;const el=event.currentTarget;dragging={id,pointer:event.pointerId,el,startX:event.clientX,startY:event.clientY,moved:false};el.classList.add('dragging');try{el.setPointerCapture(event.pointerId)}catch{}
+ renderDetails();
+ el.addEventListener('pointermove',moveDrag);el.addEventListener('pointerup',endDrag);el.addEventListener('pointercancel',endDrag);
+}
+function moveDrag(event){if(!dragging||event.pointerId!==dragging.pointer)return;const rect=$('board').getBoundingClientRect();const it=items.find(it=>it.id===dragging.id);if(!it)return;
+ if(Math.abs(event.clientX-dragging.startX)>3||Math.abs(event.clientY-dragging.startY)>3)dragging.moved=true;
+ if(!dragging.moved)return;
+ it.x=clamp((event.clientX-rect.left)/rect.width*100,4,96);it.y=clamp((event.clientY-rect.top)/rect.height*100,5,95);
+ dragging.el.style.setProperty('--x',it.x+'%');dragging.el.style.setProperty('--y',it.y+'%');renderDetails();
+}
+function endDrag(event){if(!dragging||event.pointerId!==dragging.pointer)return;const d=dragging;dragging=null;
+ d.el.classList.remove('dragging');try{d.el.releasePointerCapture(event.pointerId)}catch{}d.el.removeEventListener('pointermove',moveDrag);d.el.removeEventListener('pointerup',endDrag);d.el.removeEventListener('pointercancel',endDrag);
+ if(d.moved){lastTap=null;localSave();render()}else{const now=Date.now();if(lastTap&&lastTap.id===d.id&&now-lastTap.at<460){lastTap=null;openEditor(d.id)}else{lastTap={id:d.id,at:now};document.querySelectorAll('.dot').forEach(node=>node.classList.toggle('active',node.dataset.id===d.id));renderDetails()}} }
+function setChosenColor(hex){
+ const value=normalizeHex(hex);
+ if(!value)return false;
+ chosenColor=value;
+ $('custom-color').value=value;
+ $('hex-color').value=value.toUpperCase();
+ $('hex-color').setAttribute('aria-invalid','false');
+ $('color-message').textContent='';
+ return true;
+}
+$('custom-color').addEventListener('input',e=>setChosenColor(e.target.value));
+$('custom-color').addEventListener('change',e=>setChosenColor(e.target.value));
+$('hex-color').addEventListener('input',e=>{
+ const value=normalizeHex(e.target.value);
+ if(value){setChosenColor(value)}
+ else{$('hex-color').setAttribute('aria-invalid','true');$('color-message').textContent='Introduce un HEX como #62CBEA';}
+});
+$('hex-color').addEventListener('blur',()=>{
+ const value=normalizeHex($('hex-color').value);
+ if(value)setChosenColor(value);
+ else $('color-message').textContent='Introduce un HEX válido antes de guardar.';
+});
+if(typeof window.EyeDropper==='function'){
+ $('eyedropper').hidden=false;
+ $('eyedropper').addEventListener('click',async()=>{
+  try{const result=await new EyeDropper().open();setChosenColor(result.sRGBHex)}
+  catch(e){if(e&&e.name!=='AbortError')$('color-message').textContent='Mosaic podría bloquear el cuentagotas. Usa el selector o el código HEX.'}
+ });
+}
+function openEditor(id=null){editId=id;const it=items.find(x=>x.id===id);$('edit-title').textContent=it?'Editar punto':'Añadir punto';$('name').value=it?it.name:'';$('quadrant').value=String(it?quadrantOf(it):0);chosenColor=it?it.color:chosenColor;$('remove').hidden=!it;setChosenColor(chosenColor);show('editor');$('name').focus()}
+function saveEditor(){
+ const inputColor=normalizeHex($('hex-color').value);
+ if(!inputColor){$('color-message').textContent='Corrige el color HEX antes de guardar.';$('hex-color').focus();return}
+ chosenColor=inputColor;
+ const name=$('name').value.trim();if(!name){$('name').focus();return}const q=Number($('quadrant').value);const it=items.find(it=>it.id===editId);
+ if(it){if(quadrantOf(it)!==q)Object.assign(it,center(q));it.name=name;it.color=chosenColor;selectedId=it.id}
+ else{if(items.length>=160){$('edit-title').textContent='Límite: 160 puntos';return}const p=center(q);const offset=(items.filter(i=>quadrantOf(i)===q).length%5)*5;const obj={id:randId(),name,color:chosenColor,x:clamp(p.x+offset-10,5,95),y:clamp(p.y+offset-10,5,95)};items.push(obj);selectedId=obj.id}
+ localSave();show(null);render()}
+$('reconnect').onclick=()=>initStorage();
+$('add').onclick=()=>{if(storageOK)openEditor()};$('tasks').onclick=()=>show($('list-panel').hidden?'list-panel':null);$('backups').onclick=()=>show($('backup-panel').hidden?'backup-panel':null);
+$('cancel').onclick=()=>show(null);$('save').onclick=saveEditor;$('name').addEventListener('keydown',event=>{if(event.key==='Enter')saveEditor()});
+$('remove').onclick=()=>{if(editId===null)return;items=items.filter(it=>it.id!==editId);if(selectedId===editId)selectedId=null;localSave();show(null);render()};
+$('export').onclick=()=>{$('json').value=JSON.stringify({version:1,points:items},null,2);$('json').focus();$('json').select()};
+$('import').onclick=()=>{if(!storageOK)return;try{const raw=JSON.parse($('json').value);const arr=Array.isArray(raw)?raw:raw.points;if(!Array.isArray(arr))throw Error('Formato inválido');const val=validate(arr);items=val;selectedId=null;localSave();render();$('json').value='';$('backup-status').textContent='Respaldo restaurado: '+items.length+' puntos.'}catch(e){$('backup-status').textContent='No se pudo importar: '+e.message}};
+let waitingToClear=false;
+$('clear-all').onclick=()=>{if(!storageOK||!items.length)return;if(!waitingToClear){waitingToClear=true;$('clear-all').textContent='Confirmar vaciado';$('backup-status').textContent='Pulsa de nuevo para borrar todos los puntos.';return}items=[];selectedId=null;localSave();render();waitingToClear=false;$('clear-all').textContent='Vaciar matriz';$('backup-status').textContent='Matriz vaciada.'};
+render();setStorage();initStorage();
+})();
+</script>
+</body>
+</html>

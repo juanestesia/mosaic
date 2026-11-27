@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin · precio transparente</title>
+<style>
+  :root {
+    color-scheme: only light;
+    --text: #f8fafc;
+    --muted: #d1dbea;
+    --up: #4bf09b;
+    --down: #ff7b8b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    color: var(--text);
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+  }
+  body {
+    font: 14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  /* Ningún panel opaco: se ve el tablero que haya debajo del iframe. */
+  .widget {
+    width: 100%;
+    min-height: 188px;
+    height: 100%;
+    padding: 22px 16px 24px;
+    background: transparent !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 2px;
+  }
+  .heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+    text-shadow: 0 1px 7px rgba(0, 0, 0, .8);
+  }
+  .btc-symbol { color: #ffac37; font-size: 19px; font-weight: 800; }
+  .ticker {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .17em;
+    text-shadow: 0 1px 5px rgba(0, 0, 0, .85);
+  }
+  .price {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-size: clamp(30px, 7.5vw, 54px);
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -.06em;
+    white-space: nowrap;
+    margin: 13px 0 3px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .86);
+  }
+  .change {
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(12px, 3vw, 15px);
+    font-weight: 760;
+    color: var(--muted);
+    text-shadow: 0 1px 7px rgba(0, 0, 0, .9);
+  }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .change .period { color: var(--muted); font-weight: 520; }
+  @media (max-width: 310px) {
+    .widget { min-height: 160px; padding: 14px 7px 19px; }
+    .price { font-size: clamp(25px, 9vw, 37px); }
+  }
+</style>
+</head>
+<body>
+  <main class="widget" aria-label="Cotización de Bitcoin">
+    <div class="heading">Bitcoin <span class="btc-symbol" aria-hidden="true">₿</span></div>
+    <div class="ticker">BTC / USD</div>
+    <div class="price" id="price">Cargando…</div>
+    <div class="change" id="change">Consultando cotización</div>
+  </main>
+<script>
+(() => {
+  'use strict';
+  // Mercado BTC-USD de Coinbase Exchange. Actualización cada 60 segundos.
+  const ENDPOINT = 'https://api.exchange.coinbase.com/products/BTC-USD/stats';
+  const price = document.getElementById('price');
+  const change = document.getElementById('change');
+  const currency = new Intl.NumberFormat('en-US', {
+    style: 'currency', currency: 'USD', maximumFractionDigits: 2,
+    minimumFractionDigits: 2
+  });
+  let hasData = false;
+  async function refresh() {
+    try {
+      const res = await fetch(ENDPOINT, {cache:'no-store'});
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const info = await res.json();
+      const current = Number(info.last);
+      const open = Number(info.open);
+      if (!Number.isFinite(current) || !Number.isFinite(open) || open <= 0) {
+        throw new Error('Datos inválidos');
+      }
+      const percentage = (current - open) / open * 100;
+      price.textContent = currency.format(current);
+      change.className = 'change ' + (percentage >= 0 ? 'up' : 'down');
+      change.textContent = '';
+      const amount = document.createElement('span');
+      amount.textContent = (percentage >= 0 ? '+' : '') + percentage.toFixed(2) + '%';
+      const period = document.createElement('span');
+      period.className = 'period';
+      period.textContent = ' · 24 horas';
+      change.append(amount, period);
+      hasData = true;
+    } catch (error) {
+      if (!hasData) {
+        price.textContent = 'Sin datos';
+        change.className = 'change';
+        change.textContent = 'No fue posible obtener el precio';
+      } else {
+        change.title = 'Última consulta fallida; se muestra la última cotización recibida.';
+      }
+    }
+  }
+  refresh();
+  setInterval(refresh, 60000);
+})();
+</script>
+</body>
+</html>

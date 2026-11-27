@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadline Radar · Mosaic</title>
+<style>
+:root{color-scheme:only light;--ink:#f4f7ff;--muted:#c5d3e7;--edge:rgba(230,242,255,.29);--panel:rgba(10,23,41,.29);--panel2:rgba(10,23,41,.46);--accent:#f1b57e}
+*{box-sizing:border-box}
+html,body{margin:0;min-width:255px;min-height:100%;background:transparent!important;background-image:none!important;color:var(--ink);font:12px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{overflow-x:hidden}
+button,input{font:inherit}button{cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid #eeb977;outline-offset:2px}
+.app{background:transparent!important;max-width:520px;margin:0 auto;padding:35px 10px 11px; text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.summary{font-size:11px;color:var(--muted)}.summary b{color:var(--ink);font-weight:750}
+.btn{border:1px solid var(--edge);background:rgba(18,42,68,.43);border-radius:8px;min-height:28px;padding:5px 9px;white-space:nowrap}
+.btn:hover{background:rgba(31,59,87,.67)}
+.btn.add{color:#fff;font-weight:730;border-color:rgba(238,182,120,.62);background:rgba(182,103,57,.62)}
+.btn.small{min-height:24px;padding:3px 7px;font-size:10px}
+.stack{display:grid;gap:7px}
+.task{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:9px 10px 8px;min-width:0;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.topline{display:flex;align-items:center;gap:7px;min-width:0}
+.dot{width:10px;height:10px;min-width:10px;border-radius:50%;border:1px solid rgba(255,255,255,.5);box-shadow:0 0 0 2px rgba(0,0,0,.15)}
+.task-title{min-width:0;flex:1;font-weight:680;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.percentage{font-size:10px;min-width:32px;text-align:right;color:#e2ecff;font-variant-numeric:tabular-nums}
+.icon-btn{border:0;background:transparent;border-radius:6px;font-size:14px;line-height:1;min-width:19px;height:21px;padding:1px 2px;text-shadow:0 1px 5px #000;color:#d3dcea}
+.icon-btn:hover{background:rgba(255,255,255,.15)}
+.task-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#e0eaff;font-size:10px;margin:6px 0 6px}
+.task-meta span:last-child{white-space:nowrap;color:#b8cce8}
+.track{height:5px;background:rgba(6,15,26,.47);border:1px solid rgba(215,235,255,.10);border-radius:100px;overflow:hidden}
+.fill{height:100%;width:0;background:#63d6a2;border-radius:100px;transition:width .2s linear}
+.task.urgent{border-color:rgba(237,160,108,.55)}
+.task.overdue{border-color:rgba(248,117,132,.62)}
+.task.overdue .task-meta span:first-child{color:#ffb0b7}
+.task.done{opacity:.67}
+.task.done .task-title{text-decoration:line-through;text-decoration-thickness:1px}
+.empty{border:1px dashed rgba(232,242,255,.26);color:#d0dcef;text-align:center;border-radius:10px;padding:20px 8px;font-size:11px;background:rgba(10,22,40,.14)}
+.editor{display:none;margin-bottom:9px;background:rgba(9,23,41,.54);border:1px solid rgba(228,242,255,.38);border-radius:10px;padding:10px;text-shadow:none}
+.editor.open{display:block}
+.editor-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.82fr);gap:8px;margin-bottom:8px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0;color:#e2ecfa;font-weight:650;font-size:10px}
+.field input{min-width:0;width:100%;height:31px;background:rgba(10,28,49,.82);border:1px solid rgba(197,220,243,.30);border-radius:7px;color:white;padding:5px 7px;outline:0;font-weight:500;font-size:12px}
+.field input:focus{border-color:#eeb977}
+.field input[type=date]{color-scheme:dark}
+.color-row{display:flex;align-items:end;gap:8px}
+.color-row .field{flex:1}
+.color-row input[type=color]{padding:2px;width:42px;min-width:42px;cursor:pointer;flex:none}
+.editor-actions{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:9px}
+.editor-buttons{display:flex;gap:6px}
+.danger{color:#ffb5be;border-color:rgba(248,111,133,.45);background:rgba(103,33,51,.24)}
+.error{min-height:13px;margin-top:4px;color:#ffbac5;font-size:10px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#bdd0e7;font-size:9px;margin-top:8px}
+.state{max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state.good{color:#98e6c4}.state.bad{color:#ffc5a1}.state.busy{color:#fbd29a}
+.link{background:transparent;border:0;padding:2px;color:#d0dff3;text-decoration:underline;text-underline-offset:2px;font-size:9px}
+.backup{display:none;gap:6px;align-items:center;justify-content:flex-end;padding-top:4px}.backup.open{display:flex}
+.file{display:none}
+.completed{margin-top:7px}
+.completed>summary{color:#d0deef;font-size:10px;cursor:pointer;padding:3px 4px;user-select:none}
+.completed .stack{margin-top:5px}
+@media(max-width:350px){.app{padding:35px 7px 9px}.task{padding:8px}.field input{font-size:11px}.editor-row{grid-template-columns:1fr 1fr}.summary{font-size:10px}.task-title{font-size:11px}.task-meta{font-size:9px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="toolbar">
+    <span class="summary" id="summary">0 tareas pendientes</span>
+    <button class="btn add" id="new-btn" type="button">+ Añadir</button>
+  </div>
+  <form id="editor" class="editor" autocomplete="off">
+    <div class="editor-row">
+      <label class="field">Actividad<input id="name" maxlength="120" placeholder="Ej.: Entregar informe" required></label>
+      <label class="field">Fecha de entrega<input id="due" type="date" required></label>
+    </div>
+    <div class="editor-row">
+      <div class="color-row">
+        <label class="field">Color<input id="picker" type="color" value="#63d6a2" aria-label="Elegir color"></label>
+        <label class="field">Código HEX<input id="hex" maxlength="7" spellcheck="false" value="#63D6A2" aria-label="Color hexadecimal"></label>
+      </div>
+      <label class="field">Inicio del plazo<input id="start" type="date" required title="Día desde el que se mide el porcentaje restante"></label>
+    </div>
+    <div class="error" id="error" role="alert"></div>
+    <div class="editor-actions">
+      <button class="btn small danger" type="button" id="delete-btn" hidden>Eliminar tarea</button>
+      <span id="edit-caption" style="color:#afc5de;font-size:9px">El plazo se calcula desde la fecha de inicio</span>
+      <div class="editor-buttons"><button class="btn small" type="button" id="cancel-btn">Cancelar</button><button class="btn small add" type="button" id="save-btn">Guardar</button></div>
+    </div>
+  </form>
+  <div class="stack" id="pending" aria-live="polite"></div>
+  <details class="completed" id="completed-wrap" hidden>
+    <summary id="completed-count">Terminadas</summary>
+    <div class="stack" id="completed-list"></div>
+  </details>
+  <div class="foot">
+    <span class="state" id="status">Comprobando guardado…</span>
+    <button class="link" type="button" id="backup-toggle">Respaldo</button>
+  </div>
+  <div class="backup" id="backup-panel">
+    <button class="btn small" type="button" id="export-btn">Exportar</button>
+    <button class="btn small" type="button" id="import-btn">Importar</button>
+    <input class="file" id="import-file" type="file" accept=".json,application/json">
+  </div>
+</main>
+<script>
+(()=>{'use strict';
+const TOKEN='__DEADLINE_API_TOKEN__';
+const API='http://127.0.0.1:8769/tasks';
+const ENABLED=TOKEN!=='__DEADLINE_API_TOKEN__';
+const $=id=>document.getElementById(id);
+const fmt=new Intl.DateTimeFormat('es-CL',{day:'numeric',month:'short'});
+const HEX=/^#[0-9a-fA-F]{6}$/;
+let tasks=[];let editId=null;let deleteArmed=false;let running=false;let synced=false;let edits=[];
+function dateToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function utcDays(s){const [y,m,d]=s.split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/86400000)}
+function dateDiff(a,b){return utcDays(a)-utcDays(b)}
+function pretty(s){const [y,m,d]=s.split('-').map(Number);return fmt.format(new Date(y,m-1,d,12))}
+const clamp=n=>Math.max(0,Math.min(100,n));
+function status(message,state=''){const el=$('status');el.textContent=message;el.className='state '+state}
+function metric(item){const t=dateToday(), remain=dateDiff(item.due,t),length=Math.max(1,dateDiff(item.due,item.start));return {days:remain,pct:remain<=0?0:clamp(Math.round(100*remain/length))}}
+function label(item){if(item.done)return 'Terminada';const d=metric(item).days;return d<0?`Vencida hace ${-d} ${d===-1?'día':'días'}`:d===0?'Entrega hoy':`Días restantes: ${d}`}
+function el(tag,classname,text){const e=document.createElement(tag);if(classname)e.className=classname;if(text!==undefined)e.textContent=text;return e}
+function renderCard(item){const m=metric(item), card=el('article','task');if(!item.done&&m.days<0)card.classList.add('overdue');else if(!item.done&&m.days<=2)card.classList.add('urgent');if(item.done)card.classList.add('done');
+ const head=el('div','topline'), dot=el('span','dot');dot.style.background=item.color;head.append(dot);
+ const title=el('span','task-title',item.name);title.title=item.name;head.append(title);
+ const pct=el('span','percentage',item.done?'':`${m.pct}%`);pct.title='Porcentaje de plazo restante';head.append(pct);
+ const complete=el('button','icon-btn',item.done?'↶':'✓');complete.type='button';complete.title=item.done?'Volver a pendientes':'Marcar terminada';complete.setAttribute('aria-label',complete.title);complete.onclick=()=>upsert({...item,done:!item.done});head.append(complete);
+ const edit=el('button','icon-btn','⋯');edit.type='button';edit.title='Editar tarea';edit.setAttribute('aria-label','Editar '+item.name);edit.onclick=()=>openEditor(item);head.append(edit);card.append(head);
+ const meta=el('div','task-meta');meta.append(el('span','',label(item)));meta.append(el('span','',`Entrega ${pretty(item.due)}`));card.append(meta);
+ const bar=el('div','track'), fill=el('div','fill');fill.style.width=`${item.done?100:m.pct}%`;fill.style.background=item.done?'#7eb6a3':item.color;bar.append(fill);card.append(bar);
+ return card;}
+function render(){const pend=$('pending'), done=$('completed-list');pend.replaceChildren();done.replaceChildren();const open=tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due)||a.name.localeCompare(b.name));const completed=tasks.filter(t=>t.done).sort((a,b)=>b.due.localeCompare(a.due));
+ if(open.length===0)pend.append(el('div','empty','No tienes entregas pendientes.'));else open.forEach(item=>pend.append(renderCard(item)));
+ completed.forEach(item=>done.append(renderCard(item)));$('completed-wrap').hidden=completed.length===0;$('completed-count').textContent=`Terminadas (${completed.length})`;
+ const urgent=open.filter(t=>metric(t).days<=2).length;
+ $('summary').replaceChildren();$('summary').append(document.createTextNode(`${open.length} ${open.length===1?'pendiente':'pendientes'}`));if(urgent){const n=el('b','',` · ${urgent} próxima${urgent!==1?'s':''}`);$('summary').append(n)}
+}
+function openEditor(item=null){editId=item?item.id:null;$('editor').classList.add('open');$('new-btn').textContent='Cerrar';$('name').value=item?.name||'';$('due').value=item?.due||dateToday();$('start').value=item?.start||dateToday();$('picker').value=item?.color||'#63d6a2';$('hex').value=(item?.color||'#63d6a2').toUpperCase();$('delete-btn').hidden=!item;$('delete-btn').textContent='Eliminar tarea';deleteArmed=false;$('edit-caption').hidden=!!item;$('error').textContent='';$('name').focus()}
+function closeEditor(){$('editor').classList.remove('open');$('new-btn').textContent='+ Añadir';editId=null;$('error').textContent=''}
+function upsert(item){const i=tasks.findIndex(t=>t.id===item.id);if(i<0)tasks.push(item);else tasks[i]=item;render();persist({[item.id]:item})}
+function drop(id){tasks=tasks.filter(t=>t.id!==id);render();persist({[id]:null})}
+function persist(change){if(!ENABLED){status('Sin guardado · sesión temporal','bad');return}edits.push(change);flush()}
+async function request(method,body){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6000);try{const res=await fetch(API,{method,headers:{'X-Deadline-Token':TOKEN,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,mode:'cors',cache:'no-store',signal:controller.signal});const data=await res.json();if(!res.ok)throw new Error(data.error||'Error '+res.status);return data}finally{clearTimeout(timer)}}
+async function flush(){if(running||!edits.length||!ENABLED)return;running=true;while(edits.length){status('Guardando…','busy');try{await request('PATCH',{changes:edits[0]});edits.shift();synced=true}catch(e){status('Sin conexión · cambios sin guardar','bad');running=false;return}}running=false;status('Guardado automático activo','good')}
+async function load(){if(!ENABLED){status('Sin guardado · sesión temporal','bad');return}if(edits.length){await flush();if(edits.length)return}if(running)return;try{const data=await request('GET');if(!edits.length){tasks=data.tasks||[];render();synced=true;status('Guardado automático activo','good')}}catch(e){status('Sin conexión · sin guardado','bad')}}
+$('new-btn').addEventListener('click',()=>{$('editor').classList.contains('open')?closeEditor():openEditor()});$('cancel-btn').onclick=closeEditor;
+$('picker').addEventListener('input',e=>{$('hex').value=e.target.value.toUpperCase();$('error').textContent=''});
+$('hex').addEventListener('input',e=>{const val=e.target.value.trim();if(HEX.test(val)){$('picker').value=val;$('error').textContent=''}});
+function saveTask(){const name=$('name').value.trim();const start=$('start').value,due=$('due').value,color=$('hex').value.trim().toUpperCase();if(!name||name.length>120||!start||!due||!HEX.test(color)){$('error').textContent='Completa nombre, fechas y color HEX válido';return}if(dateDiff(due,start)<0){$('error').textContent='La entrega no puede ser anterior al inicio';return}const old=tasks.find(t=>t.id===editId);const id=editId||('t_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10));upsert({id,name,start,due,color,done:old?.done||false});closeEditor()}
+$('save-btn').addEventListener('click',saveTask);$('editor').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveTask()}});
+$('delete-btn').addEventListener('click',()=>{if(!editId)return;if(!deleteArmed){deleteArmed=true;$('delete-btn').textContent='Confirmar eliminación';$('error').textContent='Pulsa otra vez para eliminar';return}drop(editId);closeEditor()});
+$('backup-toggle').addEventListener('click',()=>{$('backup-panel').classList.toggle('open')});
+$('export-btn').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,tasks},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='deadline_radar_respaldo_'+dateToday()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+$('import-btn').onclick=()=>$('import-file').click();$('import-file').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const doc=JSON.parse(await file.text());if(!Array.isArray(doc.tasks)||doc.tasks.length>300)throw Error('Archivo inválido');const incoming=doc.tasks.map(item=>{if(!item||!/^t_[a-z0-9_\-]+$/i.test(item.id)||typeof item.name!=='string'||item.name.length>120||!/^\d{4}-\d{2}-\d{2}$/.test(item.due)||!/^\d{4}-\d{2}-\d{2}$/.test(item.start)||dateDiff(item.due,item.start)<0||!HEX.test(item.color)||typeof item.done!=='boolean')throw Error('Archivo con datos inválidos');return {id:item.id,name:item.name,start:item.start,due:item.due,color:item.color,done:item.done}});incoming.forEach(upsert);status(ENABLED?'Guardando importación…':'Importadas solo en esta sesión',ENABLED?'busy':'bad')}catch(err){status('Error al importar: '+err.message,'bad')}};
+render();load();setInterval(()=>{render();if(ENABLED){if(edits.length)flush();else if(!synced)load()}},20000);
+})();
+</script>
+</body>
+</html>
