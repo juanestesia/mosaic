@@ -258,7 +258,10 @@ export async function executeAiTool(
       if (!w) return { result: `Error: no widget with id "${id}".`, summary: 'Error' }
       const patch: Partial<Widget> = {}
       if (input.data && typeof input.data === 'object') {
-        patch.data = { ...w.data, ...normalizeWidgetData(w.type, input.data as Record<string, unknown>) }
+        // fork: la IA no puede sobrescribir data.store (datos del puente de widgets HTML)
+        const incoming = { ...(input.data as Record<string, unknown>) }
+        delete incoming.store
+        patch.data = { ...w.data, ...normalizeWidgetData(w.type, incoming) }
       }
       if (['col', 'row', 'colSpan', 'rowSpan'].some(k => typeof input[k] === 'number')) {
         patch.pos = {
@@ -340,6 +343,7 @@ export async function executeAiTool(
           const data = { ...w.data }
           delete data.fileData
           delete data.epubLocations
+          delete data.store // fork: datos privados de widgets HTML, no se envían a la IA
           if (typeof data.src === 'string' && data.src.length > 200) data.src = '(image data omitted)'
           return [id, { type: w.type, pos: w.pos, data: trim(data) }]
         }))

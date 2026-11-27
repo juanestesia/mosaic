@@ -10,6 +10,7 @@ import { GRID_COLS } from '@/lib/constants'
 import { findTheme } from '@/lib/themes'
 import { useSettings } from '@/store/settingsStore'
 import { translate } from '@/lib/i18n'
+import { preserveHtmlStores } from '@/lib/htmlStorageBridge' // fork: puente de almacenamiento
 import { stripPdfRefSpans } from '@/lib/pdfRefCleanup'
 import { computeLinkedChartData } from '@/lib/chartLink'
 
@@ -655,7 +656,8 @@ export const useBoardStore = create<S>()(
         const b = s.boards[entry.boardId]
         if (entry.boardId === s.currentBoardId && entry.themeId !== b.themeId) applyThemeCss(entry.themeId)
         return {
-          boards: { ...s.boards, [entry.boardId]: { ...b, widgets: entry.widgets, bg: entry.bg, themeId: entry.themeId, lastEdited: Date.now() } },
+          // fork: preserveHtmlStores — deshacer no revierte los datos de widgets HTML
+          boards: { ...s.boards, [entry.boardId]: { ...b, widgets: preserveHtmlStores(entry.widgets, b.widgets), bg: entry.bg, themeId: entry.themeId, lastEdited: Date.now() } },
           _history: history,
           _future: [...s._future.slice(-29), { boardId: entry.boardId, widgets: b.widgets, bg: { ...b.bg }, themeId: b.themeId, at: Date.now() }],
         }
@@ -672,7 +674,8 @@ export const useBoardStore = create<S>()(
         const b = s.boards[entry.boardId]
         if (entry.boardId === s.currentBoardId && entry.themeId !== b.themeId) applyThemeCss(entry.themeId)
         return {
-          boards: { ...s.boards, [entry.boardId]: { ...b, widgets: entry.widgets, bg: entry.bg, themeId: entry.themeId, lastEdited: Date.now() } },
+          // fork: preserveHtmlStores — deshacer no revierte los datos de widgets HTML
+          boards: { ...s.boards, [entry.boardId]: { ...b, widgets: preserveHtmlStores(entry.widgets, b.widgets), bg: entry.bg, themeId: entry.themeId, lastEdited: Date.now() } },
           _future: future,
           _history: [...s._history.slice(-29), { boardId: entry.boardId, widgets: b.widgets, bg: { ...b.bg }, themeId: b.themeId, at: Date.now() }],
         }

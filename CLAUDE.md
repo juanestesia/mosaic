@@ -13,11 +13,16 @@ El AGENTS.md importado arriba es del autor original (alemán): describe la arqui
 - `repository.url` debe apuntar al fork: electron-builder lo usa como canal de auto-update. Si apunta a Aetherion7, la app se actualiza a upstream y pierde el parche.
 - Cambios mínimos y localizados. Marcar cada bloque propio con el comentario `// fork:` para facilitar los merges.
 
-## Contrato del puente (propuesta; no implementar sin aprobación)
-- Widget → Mosaic: `parent.postMessage({ mosaic: 'storage', v: 1, op: 'get' | 'set', reqId, value }, '*')`.
-- Mosaic → widget: `{ mosaic: 'storage', v: 1, reqId, ok, value?, error? }`.
-- Mosaic acepta un mensaje solo si `e.source === iframe.contentWindow`. El origen del iframe es `"null"`; no validar por origen.
-- `set` guarda en `widget.data.store` con `updateWidgetQuiet` (sin historial de deshacer, sin recargar el iframe). Límite de tamaño a definir (propuesta: 1 MB serializado); si se excede, responder con error y no truncar.
+## Contrato del puente (v1, implementado en la rama fork/storage-bridge)
+Código: `src/lib/htmlStorageBridge.ts` (lógica), `HtmlWidget.tsx` (conexión con el iframe), tests en `src/__tests__/htmlStorageBridge.test.ts`. Los cambios al contrato requieren aprobación.
+- Widget → Mosaic: `parent.postMessage({ mosaic: 'storage', v: 1, op: 'get' | 'set', reqId, value }, '*')`. `reqId`: string no vacío (≤ 200 caracteres) o número finito. Mensajes que no cumplen se ignoran sin respuesta.
+- Mosaic → widget (respuesta): `{ mosaic: 'storage', v: 1, reqId, ok, value?, error? }`. `get` sin datos → `ok: true, value: null`. `set` correcto → `ok: true` sin `value`.
+- Mosaic → widget (aviso): `{ mosaic: 'storage', v: 1, event: 'changed', value }` cuando `data.store` cambia por otra vía (otra instancia del widget, ventana anclada, respaldo restaurado). No se envía por los `set` del propio iframe.
+- Errores: `too_large` (> 1 MB = 1 000 000 bytes UTF-8 del JSON; no se trunca ni se guarda), `not_serializable` (función, BigInt, circular, undefined), `unavailable` (el widget no está en el tablero activo).
+- El valor se guarda normalizado por JSON (p. ej. `Date` pasa a string).
+- Mosaic acepta un mensaje solo si `e.source === iframe.contentWindow`. El origen del iframe es `"null"`; no validar por origen. Cada widget solo accede a su propio `data.store` (clave = `widget.id`, nunca del mensaje).
+- `set` guarda en `widget.data.store` con `updateWidgetQuiet` (sin historial de deshacer, sin recargar el iframe).
+- Deshacer/rehacer conservan el `data.store` actual (`preserveHtmlStores` en `boardStore.ts`). El asistente de IA no ve ni puede sobrescribir `data.store` (`src/lib/ai/tools.ts`).
 - Nunca añadir `allow-same-origin` al sandbox: con una blob URL, el widget heredaría el origen de Mosaic y podría leer todos sus datos.
 
 ## Verificación antes de dar algo por terminado

@@ -1,9 +1,14 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { useBoardStore } from '@/store/boardStore'
+import { useBoardStore, selectBoard } from '@/store/boardStore'
 import { useUIStore } from '@/store/uiStore'
 import { useT } from '@/hooks/useT'
 import type { Widget } from '@/types'
+// fork: puente de almacenamiento
+import {
+  parseStorageRequest, isFromFrame, handleStorageRequest, unavailableResponse,
+  changedEvent, storeJson,
+} from '@/lib/htmlStorageBridge'
 
 // Ersetzt das frühere Plugin/Add-on-System (Installations-Liste in den
 // Einstellungen, JSON-Format, pluginId/pluginName/…): hier trägt jede
@@ -63,6 +68,45 @@ export default function HtmlWidget({ widget }: { widget: Widget }) {
   // drückt, ohne den Code verändert zu haben (z. B. ein hängengebliebenes
   // Plugin-Script zurücksetzen).
   const [reloadTick, setReloadTick] = useState(0)
+
+  // fork: puente de almacenamiento (contrato en CLAUDE.md). El widget pide
+  // get/set por postMessage; Mosaic guarda en widget.data.store con
+  // updateWidgetQuiet (sin historial de deshacer; html no cambia, así que el
+  // iframe no se recarga). Solo se aceptan mensajes de ESTE iframe.
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const store = (widget.data as { store?: unknown }).store
+  const lastStoreJsonRef = useRef<string | null>(null)
+  useEffect(() => {
+    function onMessage(e: MessageEvent) {
+      const frame = iframeRef.current?.contentWindow
+      if (!frame || !isFromFrame(e.source, frame)) return
+      const req = parseStorageRequest(e.data)
+      if (!req) return
+      // Estado actual del store, no el `widget` de este render: evita pisar
+      // cambios recientes (p. ej. de la otra instancia en modo foco).
+      const w = selectBoard(useBoardStore.getState())?.widgets[widget.id]
+      if (!w) { frame.postMessage(unavailableResponse(req), '*'); return }
+      const { response, write } = handleStorageRequest(req, w.data.store)
+      if (write) {
+        lastStoreJsonRef.current = write.json
+        updateWidgetQuiet(widget.id, { data: { ...w.data, store: write.value } })
+      }
+      frame.postMessage(response, '*')
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [widget.id, updateWidgetQuiet])
+
+  // fork: avisar al iframe cuando data.store cambia por otra vía (otra
+  // instancia del mismo widget, ventana anclada al escritorio, restaurar un
+  // respaldo). Los cambios que hizo esta misma instancia no se reenvían.
+  useEffect(() => {
+    const json = storeJson(store)
+    if (lastStoreJsonRef.current === null) { lastStoreJsonRef.current = json; return }
+    if (json === lastStoreJsonRef.current) return
+    lastStoreJsonRef.current = json
+    iframeRef.current?.contentWindow?.postMessage(changedEvent(store), '*')
+  }, [store])
 
   // An <iframe> rendert seinen Inhalt in seiner EIGENEN CSS-Pixelgröße — ein
   // Vorfahre mit `transform: scale()` (Board-Zoom, Fokus-Modus) skaliert nur
@@ -145,6 +189,7 @@ export default function HtmlWidget({ widget }: { widget: Widget }) {
           <div ref={sentinelRef} style={{ position: 'absolute', width: 100, height: 100, opacity: 0, pointerEvents: 'none' }} />
           {blobUrl && (
             <iframe
+              ref={iframeRef} // fork: puente de almacenamiento
               key={reloadTick}
               src={blobUrl}
               title="HTML widget"
