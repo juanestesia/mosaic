@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo B · Detector de movimiento</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== B · Detector de movimiento: abanico arriba (tú abajo), pulso que sale desde ti; consola de 3 columnas ===== */
+.wa {
+  --ph: #8ff0e0; --ph2: rgba(143,240,224,.58); --ph3: rgba(143,240,224,.2); --ph4: rgba(143,240,224,.07);
+  --glow: rgba(143,240,224,.45); --ok: #8ff0e0; --warn: #ffc857; --hot: #ff5a48; --white: #ecfffb; --bg0: #04090a;
+  width: 920px; padding: 18px 22px 14px; border-radius: 6px;
+  background: radial-gradient(120% 90% at 50% 30%, #0b1b1c 0%, #071012 60%, #030607 100%);
+}
+.radar { height: 380px; border-bottom: 1px solid var(--ph3); }
+#sel { right: 0; top: 18px; width: 300px; }
+#dlg { left: 50%; top: 40px; translate: -50% 0; width: 420px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 22px; margin-top: 14px; }
+.cols > div > section + section { margin-top: 14px; }
+.foot { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--ph2); margin-top: 12px; letter-spacing: .16em; }
+</style></head>
+<body>
+<div class="stage">
+<div class="wa" id="w" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div>
+  <div class="boot"></div>
+  <div class="head pre"><span class="title">DETECTOR // CONTACTOS EN APROXIMACIÓN</span><span class="dim" style="font-size:9px">CADA PULSO SALE DESDE TI · EL PITIDO SUBE CUANDO ALGO SE ACERCA</span></div>
+  <div class="uline pre"></div>
+  <div class="radar pre" id="radar">
+    <canvas></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="sel" id="sel" hidden></div>
+    <div class="dlg" id="dlg" hidden></div>
+  </div>
+  <div class="pre" style="margin-top:10px">
+    <form class="capture" id="capture" autocomplete="off"><label>&gt; NUEVA</label><input placeholder="escribe una tarea y pulsa Intro" aria-label="Nueva tarea en una línea"><button>AÑADIR</button></form>
+    <div class="capprev" id="capPrev"></div>
+  </div>
+  <div class="cols pre">
+    <div><section id="now"></section></div>
+    <div><section id="hoy"></section><section id="cap"></section></div>
+    <div><section id="log"></section><section id="calib"></section></div>
+  </div>
+  <div class="foot pre"><span>DISTANCIA = TIEMPO HASTA LA ENTREGA · SECTOR = ÁREA · TAMAÑO = HORAS · COLOR = MARGEN</span><span>M-314 · RASTREADOR</span></div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+TRK.mount(document.getElementById('w'), { page: 'B-detector.html', shape: 'fan', mode: 'pulse', period: 2.6,
+  boot: ['M-314 RASTREADOR DE MOVIMIENTO', '&gt; EMISOR DE PULSO ........... OK', '&gt; CONTACTOS EN MEMORIA ...... OK', '&gt; CRONÓMETRO DE TRABAJO ..... OK', '&gt; ALCANCE: <span style="color:var(--warn)">30 DÍAS</span>'] });
+</script>
+</body></html>

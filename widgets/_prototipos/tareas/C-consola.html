@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C · Sonar + consola</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== C · Sonar + consola: radar a la izquierda, consola de datos ámbar a la derecha (modelo Bitcoin B) ===== */
+.wa {
+  --ph: #f2a54a; --ph2: rgba(242,165,74,.62); --ph3: rgba(242,165,74,.22); --ph4: rgba(242,165,74,.07);
+  --glow: rgba(242,165,74,.45); --cy: #86e0d6; --ok: #86e0d6; --warn: #ffe45c; --hot: #ff5a48; --white: #f4efe6; --bg0: #07090a;
+  width: 1000px; padding: 18px 22px 14px; border-radius: 6px;
+  background: radial-gradient(140% 100% at 50% 40%, #101a1c 0%, #0a1012 65%, #040607 100%);
+}
+.cols { display: grid; grid-template-columns: 560px 1fr; gap: 26px; }
+.radar { height: 560px; }
+.radar::before, .radar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 10px; border: 1px solid rgba(134,224,214,.3); }
+.radar::before { left: -10px; border-right: 0; } .radar::after { right: -10px; border-left: 0; }
+.hud { top: auto; bottom: 0; justify-content: center; gap: 18px; }
+#sel { left: 0; top: 16px; width: 290px; }
+#dlg { left: 50%; bottom: 30px; translate: -50% 0; width: 400px; }
+.right > section { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed var(--ph3); }
+.right > section:last-child { border: 0; }
+.foot { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--ph2); margin-top: 12px; letter-spacing: .16em; }
+</style></head>
+<body>
+<div class="stage">
+<div class="wa" id="w" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div>
+  <div class="boot"></div>
+  <div class="head pre"><span class="title">TAREAS // ENLACE DE APROXIMACIÓN</span><span class="dim" style="font-size:9px">TÚ ESTÁS EN EL CENTRO · LAS ENTREGAS VIENEN HACIA TI</span></div>
+  <div class="uline pre"></div>
+  <div class="cols">
+    <div class="pre">
+      <div class="radar" id="radar">
+        <canvas></canvas>
+        <div class="hud" id="hud"></div>
+        <div class="sel" id="sel" hidden></div>
+        <div class="dlg" id="dlg" hidden></div>
+      </div>
+      <div style="margin-top:12px">
+        <form class="capture" id="capture" autocomplete="off"><label>&gt; NUEVA</label><input placeholder="escribe una tarea y pulsa Intro" aria-label="Nueva tarea en una línea"><button>AÑADIR</button></form>
+        <div class="capprev" id="capPrev"></div>
+      </div>
+    </div>
+    <div class="right pre">
+      <section id="now"></section>
+      <section id="hoy"></section>
+      <section id="cap"></section>
+      <section id="log"></section>
+      <section id="calib"></section>
+    </div>
+  </div>
+  <div class="foot pre"><span>DISTANCIA = TIEMPO HASTA LA ENTREGA · ÁNGULO = ÁREA · TAMAÑO = HORAS · COLOR = MARGEN</span><span>NODO T-07 · ENLACE ACTIVO</span></div>
+  <section class="fax" id="fax" aria-hidden="true"></section>
+  <div class="toast" id="toast" hidden></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+TRK.mount(document.getElementById('w'), { page: 'C-consola.html', shape: 'circle', mode: 'sweep', period: 4.5,
+  boot: ['NODO T-07 · ENLACE DE TAREAS', '&gt; SONAR .................... OK', '&gt; CONTACTOS ................ OK', '&gt; CALIBRACIÓN DE TIEMPOS ... OK', '&gt; CONSOLA: <span style="color:var(--hot)">EN LÍNEA</span>'] });
+</script>
+</body></html>

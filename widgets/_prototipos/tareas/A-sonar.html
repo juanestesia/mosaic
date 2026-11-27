@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo A · Sonar circular</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== A · Sonar circular (azul): radar al centro, módulos en columnas laterales separadas por corchetes ===== */
+.wa {
+  --ph: #8ec9ff; --ph2: rgba(142,201,255,.62); --ph3: rgba(142,201,255,.2); --ph4: rgba(142,201,255,.07);
+  --glow: rgba(120,185,255,.5); --ok: #6ff0c4; --warn: #ffd75c; --hot: #ff5d5d; --white: #eef6ff; --bg0: #04070d;
+  width: 1200px; padding: 18px 22px 14px; border-radius: 6px;
+  background: radial-gradient(80% 75% at 50% 50%, #0d1830 0%, #08101f 60%, #03060c 100%);
+  font-size: 12px;
+}
+.grid3 { display: grid; grid-template-columns: 226px 1fr 226px; gap: 30px; align-items: stretch; }
+.side { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-width: 0; }
+.radar { height: 700px; }
+/* separadores tipo corchete a cada lado del radar */
+.radar::before, .radar::after { content: ''; position: absolute; top: 4px; bottom: 4px; width: 12px; border: 1px solid var(--ph2); pointer-events: none; }
+.radar::before { left: -16px; border-right: 0; } .radar::after { right: -16px; border-left: 0; }
+.radar .tick { position: absolute; width: 5px; height: 1px; background: var(--ph2); }
+.hud { top: auto; bottom: 0; justify-content: center; gap: 18px; font-size: 9.5px; }
+#sel { left: 50%; top: 8px; translate: -50% 0; width: 380px; font-size: 10.5px; }
+#dlg { left: 50%; bottom: 36px; translate: -50% 0; width: 420px; font-size: 10.5px; }
+#calib { position: absolute; left: 50%; top: 70px; translate: -50% 0; width: 470px; z-index: 6; background: rgba(4,8,16,.96); border: 1px solid var(--ph2); padding: 12px 14px; box-shadow: 0 0 30px rgba(0,0,0,.7); animation: popin 260ms var(--ease-out) both; }
+/* legibilidad: todo un punto más grande que en C */
+.sec { font-size: 12.5px; }
+.hint { font-size: 9.5px; }
+.now-name { font-size: 18px; } .now-name small { font-size: 9.5px; }
+.now-why { font-size: 10px; }
+.clock { font-size: 34px; }
+ol.hoy li { font-size: 12px; padding: 6px 0; grid-template-columns: auto 1fr auto; row-gap: 1px; }
+ol.hoy li .num { grid-column: 2; grid-row: 2; font-size: 10px; }
+ol.hoy li .x { grid-column: 3; grid-row: 1 / span 2; }
+ol.hoy li.slot { font-size: 10px; }
+.capnum { font-size: 10.5px; } .capnum .num { font-size: 16px; }
+.wk .num { font-size: 12px; } .wk small { font-size: 8px; }
+.vfd { gap: 4px; }
+.cal { font-size: 11px; }
+.btns button { padding: 4px 10px; }
+.tog { background: transparent; border: 1px solid var(--ph3); color: var(--ph); padding: 3px 10px; cursor: pointer; text-shadow: inherit; }
+.tog[aria-pressed="true"] { background: var(--ph); color: var(--bg0); text-shadow: none; }
+.capture input { font-size: 13px; }
+.capprev { font-size: 10px; }
+.foot { display: flex; justify-content: space-between; font-size: 9px; color: var(--ph2); margin-top: 10px; letter-spacing: .16em; }
+/* el fax sube por el centro */
+.fax { left: 50%; margin-left: -280px; }
+</style></head>
+<body>
+<div class="stage">
+<div class="wa" id="w" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div>
+  <div class="boot"></div>
+  <div class="head pre"><span class="title">SONAR // TAREAS EN APROXIMACIÓN</span><button class="tog" id="calTog" aria-pressed="false">CALIBRACIÓN</button></div>
+  <div class="uline pre"></div>
+  <div class="grid3">
+    <div class="side pre">
+      <section id="now"></section>
+      <section id="cap"></section>
+    </div>
+    <div class="radar pre" id="radar">
+      <canvas></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="sel" id="sel" hidden></div>
+      <div class="dlg" id="dlg" hidden></div>
+    </div>
+    <div class="side pre">
+      <section id="hoy"></section>
+      <section id="log"></section>
+    </div>
+  </div>
+  <div class="pre" style="margin-top:12px">
+    <form class="capture" id="capture" autocomplete="off"><label>&gt; NUEVA</label><input placeholder="escribe una tarea y pulsa Intro" aria-label="Nueva tarea en una línea"><button>AÑADIR</button></form>
+    <div class="capprev" id="capPrev"></div>
+  </div>
+  <div class="foot pre"><span>DISTANCIA = TIEMPO HASTA LA ENTREGA · ÁNGULO = ÁREA · TAMAÑO = HORAS DE TRABAJO · COLOR = MARGEN</span><span>SONAR T-1 · MK IV</span></div>
+  <section id="calib" hidden></section>
+  <section class="fax" id="fax" aria-hidden="true"></section>
+  <div class="toast" id="toast" hidden></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+TRK.mount(document.getElementById('w'), { page: 'A-sonar.html', shape: 'circle', mode: 'sweep', period: 4, fs: 11,
+  boot: ['SONAR T-1 · INICIANDO', '&gt; CALIBRANDO TRANSDUCTOR ..... OK', '&gt; CARGANDO CONTACTOS ........ OK', '&gt; BITÁCORA DE TIEMPOS ....... OK', '&gt; BARRIDO: <span style="color:var(--warn)">ACTIVO</span>'] });
+const tog = document.getElementById('calTog'), cal = document.getElementById('calib');
+tog.addEventListener('click', () => { cal.hidden = !cal.hidden; tog.setAttribute('aria-pressed', String(!cal.hidden)); });
+</script>
+</body></html>
