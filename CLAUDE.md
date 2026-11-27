@@ -9,11 +9,11 @@ El AGENTS.md importado arriba es del autor original (alemán): describe la arqui
 
 ## Reglas que reemplazan al AGENTS.md upstream
 - La "Release-Regel" del autor NO aplica. No crear releases, tags, PRs a upstream ni ejecutar workflows sin aprobación explícita.
-- No cambiar `build.appId` ni `build.productName` en package.json: determinan la carpeta userData donde están los tableros (IndexedDB). Cambiarlos deja la app vacía.
+- No cambiar `name` en `electron/package.json`: determina la carpeta userData (`%APPDATA%\mosaic-electron`) donde están los tableros (IndexedDB). Cambiarlo deja la app vacía. Tampoco cambiar `build.appId` ni `build.productName` en package.json: el instalador los usa para reemplazar la instalación existente.
 - `repository.url` debe apuntar al fork: electron-builder lo usa como canal de auto-update. Si apunta a Aetherion7, la app se actualiza a upstream y pierde el parche.
 - Cambios mínimos y localizados. Marcar cada bloque propio con el comentario `// fork:` para facilitar los merges.
 
-## Contrato del puente (v1, implementado en la rama fork/storage-bridge)
+## Contrato del puente (v1, en master desde ce66e45; probado en Mosaic real en Windows)
 Código: `src/lib/htmlStorageBridge.ts` (lógica), `HtmlWidget.tsx` (conexión con el iframe), tests en `src/__tests__/htmlStorageBridge.test.ts`. Los cambios al contrato requieren aprobación.
 - Widget → Mosaic: `parent.postMessage({ mosaic: 'storage', v: 1, op: 'get' | 'set', reqId, value }, '*')`. `reqId`: string no vacío (≤ 200 caracteres) o número finito. Mensajes que no cumplen se ignoran sin respuesta.
 - Mosaic → widget (respuesta): `{ mosaic: 'storage', v: 1, reqId, ok, value?, error? }`. `get` sin datos → `ok: true, value: null`. `set` correcto → `ok: true` sin `value`.

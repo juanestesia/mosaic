@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#fff;font:13px system-ui;color:#111}
+body{padding:8px}button{font:13px system-ui;margin:2px;padding:4px 8px}
+#st{font-weight:600}#log{font:11px monospace;white-space:pre-wrap;margin-top:6px}
+</style></head><body>
+<div>estado: <span id="st">esperando</span> · count: <b id="n">?</b></div>
+<button id="inc">+1</button><button id="big">set 1.1MB</button><button id="bad">set función</button>
+<div id="log"></div>
+<script>
+let reqSeq=0, count=null; const pending={};
+const log=t=>{const l=document.getElementById('log');l.textContent=(t+'\n'+l.textContent).slice(0,600)};
+function call(op,value){return new Promise((res)=>{const reqId='r'+(++reqSeq);pending[reqId]=res;
+  try{parent.postMessage({mosaic:'storage',v:1,op,reqId,value},'*')}catch(e){res({ok:false,error:'postMessage:'+e.message})}
+  setTimeout(()=>{if(pending[reqId]){delete pending[reqId];res({ok:false,error:'timeout'})}},2000)})}
+window.addEventListener('message',e=>{const m=e.data;if(!m||m.mosaic!=='storage')return;
+  if(m.event==='changed'){log('changed '+JSON.stringify(m.value).slice(0,60));show(m.value);return}
+  const r=pending[m.reqId];if(r){delete pending[m.reqId];r(m)}});
+function show(v){count=v&&typeof v.count==='number'?v.count:0;document.getElementById('n').textContent=count}
+async function boot(){for(let i=0;i<3;i++){const r=await call('get');log('get '+JSON.stringify(r).slice(0,80));
+  if(r.ok){document.getElementById('st').textContent='conectado';show(r.value);return}}
+  document.getElementById('st').textContent='sin puente'}
+document.getElementById('inc').onclick=async()=>{const r=await call('set',{count:count+1,at:'sintetico'});log('set '+JSON.stringify(r));if(r.ok)show({count:count+1})};
+document.getElementById('big').onclick=async()=>{const r=await call('set',{count,pad:'x'.repeat(1100000)});log('big '+JSON.stringify(r))};
+document.getElementById('bad').onclick=async()=>{let r;try{r=await call('set',()=>1)}catch(e){r={err:e.name}};log('bad '+JSON.stringify(r))};
+boot();
+</script></body></html>

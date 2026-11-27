@@ -1,0 +1,157 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#fff;font:13px system-ui;color:#111}
+body{padding:8px}button,input{font:13px system-ui;margin:2px;padding:4px 6px}
+#dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#aaa;margin-right:6px}
+#dot.ok{background:#2a2}#dot.bad{background:#c22}ul{margin:6px 0;padding-left:18px}
+</style></head><body>
+<!-- Página de prueba de la capa mosaic-store (datos sintéticos). -->
+<div><span id="dot"></span><span id="st">cargando</span></div>
+<input id="txt" placeholder="nota sintética"><button id="add">Agregar</button><button id="clr">Vaciar</button>
+<ul id="list"></ul>
+<script>
+/* mosaic-store v1 inicio — fuente: widgets/_lib/mosaic-store.js (no editar copias; actualizar aquí y volver a copiar) */
+// Capa de guardado para widgets HTML de Mosaic sobre el puente postMessage v1
+// (contrato en el CLAUDE.md raíz). Sin dependencias; se copia dentro de cada widget.
+//
+// Uso:
+//   const store = createMosaicStore({ schema: 1, onChange: d => {...}, onStatus: (s, detalle) => {...} })
+//   const datos = await store.load()   // null si no hay datos o si no hay puente (ver store.status)
+//   store.save(datos)                  // con retraso; agrupa cambios seguidos
+//
+// Estados (onStatus): 'cargando' | 'guardado' | 'guardando' | 'sin-puente' | 'error'
+// Detalles de 'error': 'too_large' | 'not_serializable' | 'timeout' | 'unavailable' | 'schema_newer'
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- se usa desde el widget que la incluye
+function createMosaicStore(opts) {
+  opts = opts || {};
+  var FMT = 'mosaic-store';
+  var schema = opts.schema || 1;
+  var debounceMs = opts.debounceMs == null ? 600 : opts.debounceMs;
+  var timeoutMs = opts.timeoutMs || 2000;
+  var retries = opts.retries || 3;
+  var migrate = opts.migrate || null;
+  var onChange = opts.onChange || function () {};
+  var onStatus = opts.onStatus || function () {};
+  var post = opts.post || function (m) { parent.postMessage(m, '*'); };
+  var listen = opts.listen || function (fn) { window.addEventListener('message', function (e) { fn(e.data); }); };
+
+  var seq = 0, waiting = {}, timer = null;
+  var loaded = false, blocked = false, dirty = false, saving = false, pendingData = null;
+  var api = { status: 'cargando', detail: null };
+
+  function setStatus(s, detail) {
+    api.status = s; api.detail = detail || null;
+    try { onStatus(s, api.detail); } catch { /* el widget maneja sus errores */ }
+  }
+
+  function request(op, value) {
+    return new Promise(function (resolve) {
+      var reqId = 'ms' + (++seq);
+      var t = setTimeout(function () { delete waiting[reqId]; resolve({ ok: false, error: 'timeout' }); }, timeoutMs);
+      waiting[reqId] = function (m) { clearTimeout(t); resolve(m); };
+      try {
+        post({ mosaic: 'storage', v: 1, op: op, reqId: reqId, value: value });
+      } catch {
+        clearTimeout(t); delete waiting[reqId];
+        resolve({ ok: false, error: 'not_serializable' });
+      }
+    });
+  }
+
+  // Desempaqueta { fmt, schema, savedAt, data } y migra formatos anteriores.
+  function unwrap(v) {
+    if (v == null) return null;
+    var isEnvelope = typeof v === 'object' && !Array.isArray(v) && v.fmt === FMT;
+    var from = isEnvelope ? v.schema : 0;
+    var data = isEnvelope ? v.data : v;
+    if (from > schema) { blocked = true; setStatus('error', 'schema_newer'); return data; }
+    if (from < schema && migrate) data = migrate(data, from);
+    return data;
+  }
+
+  listen(function (m) {
+    if (!m || m.mosaic !== 'storage' || m.v !== 1) return;
+    if (m.event === 'changed') {
+      // Cambios propios sin guardar ganan: se guardarán y reemplazarán a estos.
+      if (!loaded || dirty || saving) return;
+      var d = unwrap(m.value);
+      if (!blocked) setStatus('guardado');
+      try { onChange(d); } catch { /* el widget maneja sus errores */ }
+      return;
+    }
+    var w = waiting[m.reqId];
+    if (w) { delete waiting[m.reqId]; w(m); }
+  });
+
+  api.load = function () {
+    setStatus('cargando');
+    var attempt = 0;
+    function next() {
+      attempt++;
+      return request('get').then(function (r) {
+        if (r.ok) {
+          loaded = true;
+          var data = unwrap(r.value);
+          if (!blocked) setStatus('guardado');
+          return data;
+        }
+        if (r.error === 'timeout' && attempt < retries) return next();
+        // Sin puente o widget no disponible: nunca guardar, para no pisar datos.
+        blocked = true;
+        if (r.error === 'timeout') setStatus('sin-puente'); else setStatus('error', r.error);
+        return null;
+      });
+    }
+    return next();
+  };
+
+  api.save = function (data) {
+    if (!loaded || blocked) return false;
+    pendingData = data; dirty = true;
+    setStatus('guardando');
+    clearTimeout(timer);
+    timer = setTimeout(api.flush, debounceMs);
+    return true;
+  };
+
+  api.flush = function () {
+    clearTimeout(timer); timer = null;
+    if (!dirty || saving || blocked) return Promise.resolve(false);
+    saving = true; dirty = false;
+    var envelope = { fmt: FMT, schema: schema, savedAt: Date.now(), data: pendingData };
+    return request('set', envelope).then(function (r) {
+      saving = false;
+      if (r.ok) {
+        if (dirty) timer = setTimeout(api.flush, debounceMs);
+        else setStatus('guardado');
+        return true;
+      }
+      // too_large / not_serializable: el dato no cambiará solo; se reintenta con el próximo save().
+      // timeout / unavailable: se marca pendiente para el próximo save().
+      if (r.error !== 'too_large' && r.error !== 'not_serializable') dirty = true;
+      setStatus('error', r.error);
+      return false;
+    });
+  };
+
+  api.canSave = function () { return loaded && !blocked; };
+
+  // Intento de guardar al cerrar: el postMessage se envía de inmediato (no garantiza la respuesta).
+  if (!opts.listen && typeof window !== 'undefined') {
+    window.addEventListener('pagehide', function () { if (dirty) api.flush(); });
+  }
+  return api;
+}
+/* mosaic-store v1 fin */
+
+let items = [];
+const $ = id => document.getElementById(id);
+function render() { $("list").innerHTML = ""; for (const t of items) { const li = document.createElement("li"); li.textContent = t; $("list").appendChild(li); } }
+const store = createMosaicStore({
+  schema: 1,
+  onStatus: (s, d) => { $("st").textContent = d ? s + " (" + d + ")" : s; $("dot").className = s === "guardado" ? "ok" : (s === "error" || s === "sin-puente") ? "bad" : ""; },
+  onChange: d => { items = Array.isArray(d) ? d : []; render(); },
+});
+store.load().then(d => { items = Array.isArray(d) ? d : []; render(); });
+$("add").onclick = () => { const t = $("txt").value.trim(); if (!t) return; items.push(t); $("txt").value = ""; render(); store.save(items); };
+$("clr").onclick = () => { items = []; render(); store.save(items); };
+</script></body></html>

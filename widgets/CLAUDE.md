@@ -16,8 +16,22 @@ Esta carpeta contiene widgets HTML autocontenidos que se pegan en el widget HTML
 ## Entorno de ejecución
 - Iframe con `sandbox="allow-scripts allow-forms allow-popups"` cargado desde una blob URL: origen opaco. `localStorage`, `IndexedDB` y cookies no funcionan; no usarlos.
 - No asumir portapapeles, popups ni acceso a archivos o a otros widgets. Manejar errores de forma explícita.
-- Persistencia objetivo: puente `postMessage` del fork (contrato en el CLAUDE.md raíz) mediante una capa común `load()` / `save()`. La capa se encarga del guardado diferido, la versión del formato, el indicador de estado y de no sobrescribir datos al arrancar o si falla la conexión.
+- Persistencia: puente `postMessage` del fork (contrato en el CLAUDE.md raíz) mediante la capa `widgets/_lib/mosaic-store.js`. Ver "Capa de guardado".
 - Persistencia antigua (en retiro): conectores Python en localhost + JSON + BAT/VBS en `shell:startup`. No modificarlos ni detenerlos. Para migrar: leer el JSON una última vez a través del conector y guardarlo con el puente; conservar el JSON como respaldo.
+
+## Capa de guardado (mosaic-store v1)
+- Fuente única: `widgets/_lib/mosaic-store.js`. Cada widget lleva una copia exacta del bloque entre `/* mosaic-store v1 inicio` y `/* mosaic-store v1 fin */`, pegada dentro de su `<script>` (los widgets no pueden cargar archivos externos). No editar las copias: cambiar la fuente y volver a copiar. Un test (`src/__tests__/mosaicStoreLib.test.ts`) falla si alguna copia difiere.
+- Uso:
+  ```js
+  const store = createMosaicStore({ schema: 1, onChange: datos => {...}, onStatus: (estado, detalle) => {...}, migrate: (datos, desde) => {...} })
+  const datos = await store.load()   // null si no hay datos o no hay puente (ver store.status)
+  store.save(datos)                  // guardado diferido (600 ms); guarda el último estado completo
+  ```
+- Garantías: `save()` no hace nada antes de un `load()` exitoso; sin puente (3 intentos de 2 s) el estado es `sin-puente` y no se guarda nunca; datos de una versión de formato más nueva se leen pero bloquean el guardado (`schema_newer`); con `too_large` se muestra el error y no se reintenta en bucle.
+- Se guarda como `{ fmt: 'mosaic-store', schema, savedAt, data }`. Subir `schema` y añadir `migrate` al cambiar el formato de `data`.
+- Aviso `changed` (otra instancia o ventana anclada): se aplica vía `onChange` solo si no hay cambios propios sin guardar.
+- Estados para el indicador: `cargando`, `guardado`, `guardando`, `sin-puente`, `error` (+ detalle).
+- Prueba: `widgets/_pruebas/mosaic-store-demo.html` (datos sintéticos) y `widgets/_pruebas/bridge-test-widget.html` (puente directo).
 
 ## Seguridad y datos
 - Nunca credenciales ni claves en el HTML. No revelar las claves de los conectores existentes.
