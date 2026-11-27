@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo A · MU/TH/UR</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== Widget A · MU/TH/UR: terminal de fósforo verde ===== */
+.wa {
+  --ph: #9dffc4; --ph2: rgba(157,255,196,.55); --ph3: rgba(157,255,196,.18); --ph4: rgba(157,255,196,.07);
+  --amb: #ffbd5c; --amb3: rgba(255,189,92,.2); --red: #ff6a5a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative; width: 560px; overflow: hidden; isolation: isolate;
+  padding: 18px 20px 14px; border: 1px solid var(--ph3); border-radius: 14px;
+  background: radial-gradient(130% 90% at 50% 45%, #0b2018 0%, #05100b 70%, #020604 100%);
+  color: var(--ph); font: 11.5px/1.45 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .06em;
+  text-shadow: 0 0 6px rgba(157,255,196,.5), .7px 0 rgba(255,70,70,.22), -.7px 0 rgba(70,140,255,.22);
+  filter: saturate(.82) contrast(1.06) brightness(1.02);
+  box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 60px rgba(0,0,0,.6);
+}
+/* capas de tubo: barrido, viñeta, grano */
+.wa::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.26) 0 1px, transparent 1px 3px); }
+.wa::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.wa .grain { position: absolute; inset: -50%; z-index: 4; pointer-events: none; opacity: .07; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite; }
+@keyframes grain { 0%{transform:translate(0,0)} 33%{transform:translate(-4%,3%)} 66%{transform:translate(3%,-5%)} 100%{transform:translate(0,0)} }
+.wa .sweep { position: absolute; left: 0; right: 0; height: 90px; top: -90px; z-index: 4; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(157,255,196,.045), transparent); animation: sweep 7s linear infinite; }
+@keyframes sweep { to { transform: translateY(1100px); } }
+.wa[data-crt="off"]::before, .wa[data-crt="off"]::after, .wa[data-crt="off"] .grain, .wa[data-crt="off"] .sweep { display: none; }
+.wa[data-crt="off"] { filter: none; text-shadow: 0 0 4px rgba(157,255,196,.35); }
+
+.wa .top { display: flex; justify-content: space-between; align-items: center; }
+.wa .tag { font-family: 'Aeruno', 'Cascadia Mono', monospace; font-size: 13px; letter-spacing: .18em; }
+.wa .sync { display: flex; gap: 7px; align-items: center; font-size: 10px; color: var(--ph2); }
+.wa .sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 8px var(--ph); }
+.wa .sync.busy i { background: var(--amb); box-shadow: 0 0 8px var(--amb); animation: blink .5s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.wa .ruler { height: 8px; margin: 8px 0 12px; border-top: 1px solid var(--ph3);
+  background: repeating-linear-gradient(to right, var(--ph3) 0 1px, transparent 1px 10px) top/100% 4px no-repeat,
+              repeating-linear-gradient(to right, var(--ph2) 0 1px, transparent 1px 50px) top/100% 8px no-repeat; }
+
+.wa .tabs { display: flex; gap: 6px; }
+.wa .tabs button { font: inherit; letter-spacing: .12em; color: var(--ph2); background: transparent; cursor: pointer;
+  border: 1px solid var(--ph3); padding: 3px 10px; text-shadow: inherit; transition: transform 140ms var(--ease-out); }
+.wa .tabs button[aria-selected="true"] { color: #031008; background: var(--ph); text-shadow: none; box-shadow: 0 0 12px rgba(157,255,196,.45); }
+.wa .tabs button:active, .wa .cmd button:active { transform: scale(.96); }
+.wa .tabs .meta { margin-left: auto; align-self: center; font-size: 10px; color: var(--ph2); }
+
+.wa .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 6px; }
+.wa .kpi label { display: block; font-size: 9.5px; letter-spacing: .2em; color: var(--ph2); }
+.wa .num { font-family: 'Aeruno', 'Cascadia Mono', monospace; font-size: 46px; line-height: 1.05; letter-spacing: .04em;
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(157,255,196,.6), 1.2px 0 rgba(255,70,70,.3), -1.2px 0 rgba(70,140,255,.3); }
+.wa .kpi.amb { color: var(--amb); }
+.wa .kpi.amb .num { text-shadow: 0 0 14px rgba(255,189,92,.55), 1.2px 0 rgba(255,70,70,.3), -1.2px 0 rgba(70,140,255,.3); }
+.wa .kpi small { font-size: 10px; opacity: .8; }
+.wa .flick { animation: flick 140ms steps(3); }
+@keyframes flick { 0% { opacity: .25; } 50% { opacity: .8; } 100% { opacity: 1; } }
+
+.wa .minis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--ph3); margin: 10px 0 12px; }
+.wa .minis div { padding: 6px 8px; border-right: 1px solid var(--ph3); }
+.wa .minis div:last-child { border-right: 0; }
+.wa .minis label { display: block; font-size: 8.5px; letter-spacing: .18em; color: var(--ph2); }
+.wa .minis b { font-weight: 600; font-size: 13px; }
+
+.wa .panel { position: relative; border: 1px solid var(--ph3); padding: 8px 10px 8px; margin-bottom: 10px; }
+.wa .panel > header { display: flex; justify-content: space-between; font-size: 9.5px; letter-spacing: .18em; color: var(--ph2); margin-bottom: 6px; }
+.wa .panel::before, .wa .panel::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid var(--ph2); }
+.wa .panel::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
+.wa .panel::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+.wa .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wa .pair .panel { margin-bottom: 0; }
+
+/* ecualizador */
+.wa .eq { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 112px; align-items: end; }
+.wa .col { display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; }
+.wa .seg { flex: 1; background: var(--ph4); transition: background-color 160ms ease, box-shadow 160ms ease; }
+.wa .seg.on { background: var(--c, var(--ph)); box-shadow: 0 0 6px var(--c, var(--ph)); opacity: .82; }
+.wa .seg.pk { background: #f2fff7; box-shadow: 0 0 9px #f2fff7; opacity: 1; }
+.wa .amber .seg.on { --c: var(--amb); }
+.wa .axis { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; font-size: 8.5px; color: var(--ph2); margin-top: 3px; }
+.wa .axis span { text-align: center; }
+.wa .legend { font-size: 9px; color: var(--ph2); margin-top: 4px; }
+.wa .legend i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin: 0 4px 0 8px; background: var(--ph); }
+.wa .legend i.pk { background: #f2fff7; }
+.wa.booting .seg { background: var(--ph4) !important; box-shadow: none !important; }
+
+.wa svg { display: block; width: 100%; overflow: visible; }
+.wa .grid { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: repeat(7, 9px); gap: 3px; }
+.wa .cell { border: 1px solid var(--ph4); cursor: pointer; padding: 0; background: transparent; }
+.wa .cell.ok { background: var(--ph); opacity: var(--o, .6); border-color: transparent; box-shadow: 0 0 4px rgba(157,255,196,.4); }
+.wa .cell.out { background: transparent; border-color: var(--red); box-shadow: 0 0 6px var(--red); opacity: 1; }
+.wa .cell.sel { outline: 1px solid #fff; outline-offset: 1px; }
+.wa .cell.future { visibility: hidden; }
+.wa .gridwrap { display: flex; gap: 8px; }
+.wa .dows { display: grid; grid-template-rows: repeat(7, 9px); gap: 3px; font-size: 7.5px; color: var(--ph2); line-height: 9px; }
+
+.wa .cmd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--ph3); padding-top: 10px; margin-top: 4px; }
+.wa .cmd label { font-size: 9.5px; color: var(--ph2); letter-spacing: .14em; }
+.wa .cmd input { font: inherit; color: var(--ph); background: transparent; border: 0; border-bottom: 1px solid var(--ph2);
+  padding: 2px 0; color-scheme: dark; text-shadow: inherit; }
+.wa .cmd input[type=time] { width: 66px; } .wa .cmd input[type=date] { width: 118px; }
+.wa .cmd input:focus-visible { outline: none; border-bottom-color: var(--ph); box-shadow: 0 2px 0 -1px var(--ph); }
+.wa .cmd button { font: inherit; letter-spacing: .12em; cursor: pointer; color: var(--ph); background: transparent; border: 1px solid var(--ph2);
+  padding: 3px 9px; text-shadow: inherit; transition: transform 140ms var(--ease-out); }
+.wa .cmd button.del { color: var(--red); border-color: rgba(255,106,90,.5); }
+.wa .cmd .msg { flex-basis: 100%; font-size: 10px; color: var(--ph2); }
+.wa .cursor { animation: blink 1s steps(2) infinite; }
+
+.wa .junk { display: flex; justify-content: space-between; font-size: 8.5px; color: var(--ph2); opacity: .7; margin-top: 10px; letter-spacing: .14em; }
+
+/* arranque */
+.wa .boot { position: absolute; inset: 0; z-index: 3; background: #030a06; padding: 22px; font-size: 11.5px;
+  transition: opacity 260ms var(--ease-out); }
+.wa .boot.gone { opacity: 0; pointer-events: none; }
+.wa .boot p { margin: 0 0 4px; opacity: 0; }
+.wa .boot p.in { opacity: 1; }
+.wa .content { transition: opacity 220ms var(--ease-out); }
+.wa.booting .content { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wa .grain, .wa .sweep, .wa .cursor, .wa .flick { animation: none; }
+}
+</style></head>
+<body>
+<nav class="pv"><b>Sleep Rhythm · prototipos</b>
+  <a href="A-muthur.html" aria-current="page">A · MU/TH/UR</a><a href="B-sleep84.html">B · SLEEP84</a><a href="C-orbital.html">C · ORBITAL HUD</a>
+  <span class="sp"></span><button id="replay">↻ Repetir arranque</button><button id="crt">Efecto tubo: sí</button><small>datos sintéticos</small></nav>
+<main class="stage">
+<div class="wa booting" id="w" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div>
+  <div class="boot" id="boot"></div>
+  <div class="content">
+    <div class="top"><span class="tag">SLEEP RHYTHM // NODE-04</span><span class="sync" id="sync"><i></i><span id="st">GUARDADO</span></span></div>
+    <div class="ruler"></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="kpis">
+      <div class="kpi"><label>PROM. HORA DE DORMIR</label><div class="num" id="kBed">--:--</div><small id="dBed"></small></div>
+      <div class="kpi amb"><label>PROM. HORA DE DESPERTAR</label><div class="num" id="kWake">--:--</div><small id="dWake"></small></div>
+    </div>
+    <div class="minis">
+      <div><label>DURACIÓN</label><b id="mDur">—</b></div>
+      <div><label>REGULARIDAD</label><b id="mReg">—</b></div>
+      <div><label>RACHA</label><b id="mStr">—</b></div>
+      <div><label>FIN DE SEMANA</label><b id="mWe">—</b></div>
+    </div>
+    <div class="pair">
+      <section class="panel"><header><span>DISTRIB · DORMIR</span><span id="nBed"></span></header><div class="eq" id="eqBed"></div><div class="axis" id="axBed"></div></section>
+      <section class="panel amber"><header><span>DISTRIB · DESPERTAR</span><span id="nWake"></span></header><div class="eq" id="eqWake"></div><div class="axis" id="axWake"></div></section>
+    </div>
+    <div class="legend">ALTURA = % DE NOCHES EN EL PERÍODO <i></i>PERÍODO <i class="pk"></i>ÚLTIMOS 7 DÍAS</div>
+    <section class="panel" style="margin-top:10px"><header><span>TENDENCIA SEMANAL · 26 SEM</span><span>— DORMIR · <span style="color:var(--amb)">— DESPERTAR</span></span></header><svg id="trend" viewBox="0 0 516 112" height="112"></svg></section>
+    <section class="panel"><header><span>REGISTRO · 26 SEM</span><span>CLIC = EDITAR · <span style="color:var(--red)">□</span> ATÍPICA</span></header>
+      <div class="gridwrap"><div class="dows"><span>L</span><span></span><span>X</span><span></span><span>V</span><span></span><span>D</span></div><div class="grid" id="grid"></div></div></section>
+    <form class="cmd" id="cmd" autocomplete="off">
+      <span>&gt;</span><label for="fDate">NOCHE</label><input type="date" id="fDate">
+      <label for="fBed">DORMÍ</label><input type="time" id="fBed" value="23:30">
+      <label for="fWake">DESPERTÉ</label><input type="time" id="fWake" value="07:30">
+      <button type="submit">[ EJECUTAR ]</button><button type="button" class="del" id="del" hidden>[ BORRAR ]</button>
+      <div class="msg"><span id="msg">LISTO PARA REGISTRAR ANOCHE.</span> <span class="cursor">▮</span></div>
+    </form>
+    <div class="junk"><span id="j1"></span><span id="j2"></span><span id="j3"></span></div>
+  </div>
+</div>
+</main>
+<script src="_comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const W = $('w');
+let rec = SR.genData(), range = '30D', sel = null;
+const store = SR.fakeStore(s => { $('sync').classList.toggle('busy', s === 'guardando'); $('st').textContent = s.toUpperCase(); });
+
+// pestañas de período
+for (const k of Object.keys(SR.RANGES)) {
+  const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.textContent = k; b.dataset.k = k;
+  b.onclick = () => { range = k; render(true); }; $('tabs').append(b);
+}
+const meta = document.createElement('span'); meta.className = 'meta'; meta.id = 'meta'; $('tabs').append(meta);
+
+// columnas del ecualizador (14 franjas de 30 min)
+const EQ = { bed: { start: 21 * 60, el: 'eqBed', ax: 'axBed' }, wake: { start: 4 * 60 + 30, el: 'eqWake', ax: 'axWake' } };
+const SEGS = 14;
+for (const f of ['bed', 'wake']) {
+  const e = EQ[f];
+  for (let c = 0; c < 14; c++) {
+    const col = document.createElement('div'); col.className = 'col';
+    for (let s = 0; s < SEGS; s++) { const seg = document.createElement('div'); seg.className = 'seg'; col.append(seg); }
+    $(e.el).append(col);
+    const t = e.start + c * 30, sp = document.createElement('span'); sp.textContent = t % 60 === 0 && (t / 60) % 2 === (f === 'bed' ? 1 : 0) ? SR.pad((t / 60) % 24) : ''; $(e.ax).append(sp);
+  }
+}
+
+function drawEq(f, a, stagger) {
+  const e = EQ[f], h = SR.histogram(a.list, f, e.start), h7 = SR.histogram(SR.inRange(rec, 7), f, e.start);
+  const n = Math.max(1, a.list.length), n7 = Math.max(1, h7.reduce((x, y) => x + y, 0));
+  const pct = h.map(c => c / n), pct7 = h7.map(c => c / n7), max = Math.max(.0001, ...pct, ...pct7);
+  [...$(e.el).children].forEach((col, c) => {
+    const lv = Math.round(pct[c] / max * SEGS), pk = Math.round(pct7[c] / max * SEGS);
+    [...col.children].forEach((seg, s) => {
+      seg.style.transitionDelay = stagger ? (c * 28 + s * 14) + 'ms' : '0ms';
+      seg.className = 'seg' + (s < lv ? ' on' : '') + (pk > 0 && s === pk - 1 ? ' pk' : '');
+    });
+  });
+}
+
+function drawTrend() {
+  const t = SR.trend(rec, 26), svg = $('trend'), Wd = 516, bands = [['bed', 6, 'var(--ph)'], ['wake', 60, 'var(--amb)']];
+  let out = '';
+  for (const [f, y0, color] of bands) {
+    const vals = t.map(w => w[f]).filter(v => v != null), avg = SR.cmean(vals);
+    if (avg == null) continue;
+    const span = Math.max(60, ...vals.map(v => Math.abs(SR.dist(v, avg)))) ;
+    const y = v => y0 + 22 - SR.dist(v, avg) / span * 20, x = i => 30 + i * (Wd - 40) / 25;
+    out += `<line x1="30" x2="${Wd - 10}" y1="${y0 + 22}" y2="${y0 + 22}" stroke="${color}" stroke-opacity=".35" stroke-dasharray="2 4"/>`;
+    out += `<text x="0" y="${y0 + 25}" fill="${color}" font-size="9" opacity=".8">${SR.clock(avg)}</text>`;
+    let d = ''; t.forEach((w, i) => { if (w[f] == null) return; d += (d ? ' L' : 'M') + x(i).toFixed(1) + ' ' + y(w[f]).toFixed(1); });
+    out += `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" style="filter:drop-shadow(0 0 3px ${color})"/>`;
+    t.forEach((w, i) => { if (w[f] != null) out += `<rect x="${x(i) - 1.5}" y="${y(w[f]) - 1.5}" width="3" height="3" fill="${color}"/>`; });
+  }
+  for (let i = 0; i < 26; i += 4) out += `<text x="${30 + i * (Wd - 40) / 25}" y="110" fill="var(--ph2)" font-size="8" text-anchor="middle">${SR.short(t[i].week)}</text>`;
+  svg.innerHTML = out;
+}
+
+function drawGrid(a) {
+  const g = $('grid'); g.replaceChildren();
+  const start = SR.move(SR.monday(SR.today()), -7 * 25), out = new Set(a.outliers.map(o => o.d)), today = SR.today();
+  for (let i = 0; i < 26 * 7; i++) {
+    const d = SR.move(start, i), r = rec[d], b = document.createElement('button');
+    b.type = 'button'; b.className = 'cell' + (d > today ? ' future' : r ? (out.has(d) ? ' out' : ' ok') : '') + (d === sel ? ' sel' : '');
+    if (r) { const dur = SR.durOf(r); b.style.setProperty('--o', Math.min(1, Math.max(.25, (dur - 330) / 240)).toFixed(2)); }
+    b.title = r ? `${d} · ${r.bed} → ${r.wake}` : `${d} · sin registro`;
+    b.onclick = () => edit(d); g.append(b);
+  }
+}
+
+function render(changed) {
+  const a = SR.analyze(rec, range);
+  for (const b of $('tabs').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.k === range));
+  $('meta').textContent = `N=${a.n} NOCHES`;
+  $('kBed').textContent = a.avgBed == null ? '--:--' : SR.clock(a.avgBed);
+  $('kWake').textContent = a.avgWake == null ? '--:--' : SR.clock(a.avgWake);
+  $('dBed').textContent = range === '7D' || a.deltaBed == null ? 'ÚLTIMOS 7 DÍAS' : `ÚLT. 7D ${SR.sign(a.deltaBed)} MIN`;
+  $('dWake').textContent = range === '7D' || a.deltaWake == null ? 'ÚLTIMOS 7 DÍAS' : `ÚLT. 7D ${SR.sign(a.deltaWake)} MIN`;
+  $('mDur').textContent = SR.fmtDur(a.avgDur);
+  $('mReg').textContent = a.spread == null ? '—' : `±${a.spread} MIN`;
+  $('mStr').textContent = `${a.streak} NOCHES`;
+  $('mWe').textContent = a.weekend == null ? '—' : `${SR.sign(a.weekend)} MIN`;
+  $('nBed').textContent = $('nWake').textContent = `N=${a.n}`;
+  if (changed) for (const id of ['kBed', 'kWake']) { const el = $(id); el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick'); }
+  drawEq('bed', a, false); drawEq('wake', a, false); drawTrend(); drawGrid(a);
+}
+
+function edit(d) {
+  sel = d; $('fDate').value = d;
+  const r = rec[d];
+  if (r) { $('fBed').value = r.bed; $('fWake').value = r.wake; }
+  $('del').hidden = !r;
+  $('msg').textContent = r ? `EDITANDO NOCHE ${d}.` : `NOCHE ${d} SIN REGISTRO. INGRESA LAS HORAS.`;
+  render(false); $('fBed').focus();
+}
+$('cmd').onsubmit = e => {
+  e.preventDefault();
+  const d = $('fDate').value, b = $('fBed').value, w = $('fWake').value;
+  if (!d || !b || !w) { $('msg').textContent = 'ERROR: FALTAN DATOS.'; return; }
+  rec[d] = { bed: b, wake: w }; store.save(); sel = d; $('del').hidden = false;
+  $('msg').textContent = `NOCHE ${d} REGISTRADA · ${b} → ${w}`; render(true);
+};
+$('del').onclick = () => { const d = $('fDate').value; delete rec[d]; store.save(); $('del').hidden = true; $('msg').textContent = `NOCHE ${d} BORRADA.`; render(true); };
+
+// decoración "inútil"
+const t0 = Date.now(), mo = SR.moon();
+function junk() {
+  const s = Math.floor((Date.now() - t0) / 1000);
+  $('j1').textContent = `MEM ${SR.hex(Object.keys(rec).length * 2654435761)}:${SR.hex(s * 40503)}`;
+  $('j2').textContent = `LUNA ${mo.illum}% ${mo.waxing ? 'CRECIENTE' : 'MENGUANTE'} · DÍA ${mo.age}`;
+  $('j3').textContent = `T+ ${SR.pad(Math.floor(s / 3600))}:${SR.pad(Math.floor(s / 60) % 60)}:${SR.pad(s % 60)}`;
+}
+setInterval(junk, 1000); junk();
+
+// arranque: solo al cargar (o con el botón de la vista previa)
+function boot() {
+  const lines = ['MU/TH/UR 6000 · INTERFAZ DE RITMO CIRCADIANO', `> CARGANDO REGISTROS NOCTURNOS ......... ${Object.keys(rec).length}`,
+    '> CALIBRANDO MATRIZ DE SUEÑO ............ OK', '> SECTOR 7G · NODO 04 ..................... EN LÍNEA', '> LISTO_'];
+  const bt = $('boot'); bt.innerHTML = lines.map(l => `<p>${l}</p>`).join(''); bt.classList.remove('gone'); W.classList.add('booting');
+  const a = SR.analyze(rec, range);
+  if (SR.reducedMotion()) { bt.classList.add('gone'); W.classList.remove('booting'); drawEq('bed', a, false); drawEq('wake', a, false); return; }
+  [...bt.children].forEach((p, i) => setTimeout(() => p.classList.add('in'), 90 + i * 120));
+  setTimeout(() => {
+    bt.classList.add('gone'); W.classList.remove('booting');
+    drawEq('bed', a, true); drawEq('wake', a, true);
+  }, 90 + lines.length * 120 + 120);
+}
+$('fDate').value = SR.move(SR.today(), -1);
+render(false); boot();
+$('replay').onclick = boot;
+$('crt').onclick = () => { const on = W.dataset.crt === 'on'; W.dataset.crt = on ? 'off' : 'on'; $('crt').textContent = 'Efecto tubo: ' + (on ? 'no' : 'sí'); };
+</script>
+</body></html>

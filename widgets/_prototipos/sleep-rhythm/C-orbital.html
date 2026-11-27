@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C · ORBITAL HUD</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== Widget C · ORBITAL HUD: naranja + cian ===== */
+.wc {
+  --or: #ff9a4a; --or2: rgba(255,154,74,.55); --or3: rgba(255,154,74,.22); --or4: rgba(255,154,74,.08);
+  --cy: #6ee7e0; --cy2: rgba(110,231,224,.5); --cy3: rgba(110,231,224,.18); --red: #ff5340; --tx: #eadfc6; --dim: #9a917f;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative; width: 600px; overflow: hidden; isolation: isolate; padding: 20px 22px 16px; border-radius: 12px;
+  background: radial-gradient(120% 90% at 60% 40%, #10201f 0%, #0a1416 60%, #060c0d 100%); border: 1px solid rgba(110,231,224,.15);
+  color: var(--tx); font: 11.5px/1.5 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .05em;
+  text-shadow: 0 0 4px rgba(255,200,150,.25), .6px 0 rgba(255,60,60,.18), -.6px 0 rgba(60,140,255,.18);
+  filter: saturate(.85) contrast(1.04) sepia(.08);
+  box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 70px rgba(0,0,0,.55);
+}
+.wc::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); }
+.wc::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.wc[data-crt="off"]::before, .wc[data-crt="off"]::after { display: none; }
+.wc[data-crt="off"] { filter: none; }
+
+.wc h1 { margin: 0; font: 400 19px/1.2 'Aeruno', 'Cascadia Mono', monospace; letter-spacing: .14em; color: var(--or); text-shadow: 0 0 10px rgba(255,154,74,.5); }
+.wc .uline { height: 8px; width: 62%; border-top: 2px solid var(--or); border-left: 2px solid var(--or); margin: 4px 0 12px; opacity: .85; }
+.wc .cols { display: grid; grid-template-columns: 220px 1fr; gap: 18px; }
+
+.wc .kv div { display: flex; gap: 6px; white-space: nowrap; }
+.wc .kv span:first-child { color: var(--tx); opacity: .85; }
+.wc .kv b { font-weight: 400; color: var(--tx); }
+.wc .boxed { outline: 1px solid var(--or); outline-offset: 1px; padding: 0 3px; margin: 2px 0; color: var(--or) !important; }
+.wc .boxed b { color: var(--or); }
+.wc .bad { color: var(--red) !important; }
+.wc .boxed.bad { outline-color: var(--red); }
+.wc .kv .big { font-family: 'Aeruno', 'Cascadia Mono', monospace; font-size: 15px; }
+
+.wc .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0; }
+.wc .chips button { font: inherit; font-size: 11px; letter-spacing: .14em; cursor: pointer; padding: 3px 0; background: transparent;
+  border: 1px solid var(--or3); color: var(--or3); text-shadow: none; transition: transform 140ms var(--ease-out); }
+.wc .chips button[aria-selected="true"] { border: 2px solid var(--or); color: var(--or); text-shadow: 0 0 6px rgba(255,154,74,.6); }
+.wc .chips button:active, .wc .reg button:active, .wc .vt button:active { transform: scale(.96); }
+
+.wc .sub { color: var(--cy); letter-spacing: .14em; margin: 4px 0 4px; }
+.wc .anom { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 12px; }
+.wc .anom button { font: inherit; text-align: left; cursor: pointer; background: transparent; border: 0; color: var(--tx); padding: 0 3px; text-shadow: inherit; }
+.wc .anom button.hot { outline: 1px solid var(--red); color: var(--red); }
+.wc .anom .none { color: var(--dim); grid-column: 1/-1; }
+
+.wc .dialwrap { position: relative; }
+.wc .vt { position: absolute; right: 0; top: -4px; display: flex; gap: 4px; z-index: 2; }
+.wc .vt button { font: inherit; font-size: 10px; letter-spacing: .14em; background: transparent; cursor: pointer; color: var(--cy2); border: 1px solid var(--cy3); padding: 1px 7px; transition: transform 140ms var(--ease-out); }
+.wc .vt button[aria-selected="true"] { color: var(--cy); border-color: var(--cy); }
+.wc .lbl { text-align: center; color: var(--cy); letter-spacing: .2em; font-size: 10px; margin-bottom: 2px; }
+.wc svg { display: block; overflow: visible; }
+.wc .arc { fill: none; stroke-linecap: round; cursor: pointer; transition: stroke-dashoffset 700ms var(--ease-out), opacity 160ms ease; }
+@media (hover: hover) and (pointer: fine) { .wc .arc:hover { opacity: 1 !important; stroke-width: 3.2; } }
+.wc .spin { transform-origin: 160px 160px; animation: spin 90s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.wc .brk { position: absolute; top: 20px; bottom: 20px; width: 10px; border: 2px solid var(--cy2); }
+.wc .brk.l { left: -4px; border-right: 0; } .wc .brk.r { right: -4px; border-left: 0; }
+
+.wc .eqs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; height: 300px; align-content: center; }
+.wc .eq { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; height: 170px; }
+.wc .col { display: flex; flex-direction: column-reverse; gap: 2px; }
+.wc .seg { flex: 1; background: var(--or4); transition: background-color 160ms ease; }
+.wc .seg.on { background: var(--or); box-shadow: 0 0 5px var(--or2); }
+.wc .cyq .seg { background: rgba(110,231,224,.07); } .wc .cyq .seg.on { background: var(--cy); box-shadow: 0 0 5px var(--cy2); }
+.wc .seg.pk { background: #fff !important; }
+.wc .axis { display: grid; grid-template-columns: repeat(14, 1fr); font-size: 8px; color: var(--dim); margin-top: 3px; text-align: center; }
+
+.wc .trend { border: 1px solid var(--or); margin-top: 14px; padding: 4px 6px 2px; position: relative; }
+.wc .trend .cap { position: absolute; right: 6px; bottom: -16px; font-size: 9px; color: var(--or2); }
+.wc .trend .tl { position: absolute; left: 6px; top: -16px; font-size: 9px; color: var(--or2); letter-spacing: .14em; }
+
+.wc .reg { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 26px; }
+.wc .reg label { font-size: 10px; letter-spacing: .14em; color: var(--cy); }
+.wc .reg input { font: inherit; color: var(--tx); background: transparent; border: 1px solid var(--or3); padding: 2px 5px; color-scheme: dark; }
+.wc .reg input:focus-visible { outline: 1px solid var(--or); }
+.wc .reg button { font: inherit; letter-spacing: .14em; cursor: pointer; background: transparent; color: var(--or); border: 2px solid var(--or); padding: 2px 10px; transition: transform 140ms var(--ease-out); }
+.wc .reg button.del { color: var(--red); border-color: var(--red); }
+.wc .reg .msg { flex-basis: 100%; color: var(--dim); font-size: 10px; }
+.wc .stat { position: absolute; right: 22px; top: 22px; font-size: 10px; color: var(--dim); letter-spacing: .14em; }
+.wc .stat.busy { color: var(--or); }
+
+.wc .content { transition: opacity 220ms var(--ease-out); }
+.wc.booting .content { opacity: 0; }
+.wc .flick { animation: flick 140ms steps(3); }
+@keyframes flick { 0% { opacity: .2; } 60% { opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .wc .spin, .wc .flick { animation: none; } .wc .arc { transition: none; } }
+</style></head>
+<body>
+<nav class="pv"><b>Sleep Rhythm · prototipos</b>
+  <a href="A-muthur.html">A · MU/TH/UR</a><a href="B-sleep84.html">B · SLEEP84</a><a href="C-orbital.html" aria-current="page">C · ORBITAL HUD</a>
+  <span class="sp"></span><button id="replay">↻ Repetir arranque</button><button id="crt">Efecto tubo: sí</button><small>datos sintéticos</small></nav>
+<main class="stage">
+<div class="wc booting" id="w" data-crt="on">
+  <div class="content">
+    <h1>GLOBAL SLEEP POSITIONS</h1><div class="uline"></div><div class="stat" id="stat">SEÑAL ESTABLE</div>
+    <div class="cols">
+      <div>
+        <div class="kv" id="kv"></div>
+        <div class="chips" role="tablist" id="chips"></div>
+        <div class="sub">ANOMALÍAS</div>
+        <div class="anom" id="anom"></div>
+      </div>
+      <div class="dialwrap">
+        <div class="vt" role="tablist"><button type="button" id="vOrb" aria-selected="true">ÓRBITA</button><button type="button" id="vDist" aria-selected="false">DISTRIB</button></div>
+        <div class="lbl">RELOJ 24 H</div>
+        <div id="orbit"><div class="brk l"></div><div class="brk r"></div><svg id="dial" width="320" height="320" viewBox="0 0 320 320"></svg></div>
+        <div id="dist" hidden><div class="eqs">
+          <div><div class="sub" style="color:var(--or)">DORMIR</div><div class="eq" id="eqBed"></div><div class="axis" id="axBed"></div></div>
+          <div class="cyq"><div class="sub">DESPERTAR</div><div class="eq" id="eqWake"></div><div class="axis" id="axWake"></div></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="trend"><span class="tl">TENDENCIA SEMANAL</span><svg id="trend" width="100%" height="74" viewBox="0 0 548 74" preserveAspectRatio="none"></svg><span class="cap">26 SEM · 00–24H</span></div>
+    <form class="reg" id="reg" autocomplete="off">
+      <label for="fDate">NOCHE</label><input type="date" id="fDate"><label for="fBed">DORMÍ</label><input type="time" id="fBed" value="23:30">
+      <label for="fWake">DESPERTÉ</label><input type="time" id="fWake" value="07:30"><button type="submit">TRANSMITIR</button><button type="button" class="del" id="del" hidden>BORRAR</button>
+      <div class="msg" id="msg">Clic en un arco o en una anomalía para editar esa noche.</div>
+    </form>
+  </div>
+</div>
+</main>
+<script src="_comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const W = $('w');
+let rec = SR.genData(), range = '30D', sel = null, view = 'orb';
+const store = SR.fakeStore(s => { $('stat').classList.toggle('busy', s === 'guardando'); $('stat').textContent = s === 'guardando' ? 'TRANSMITIENDO…' : 'SEÑAL ESTABLE'; });
+for (const k of Object.keys(SR.RANGES)) {
+  const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.textContent = k; b.dataset.k = k;
+  b.onclick = () => { range = k; render(true); }; $('chips').append(b);
+}
+const EQ = { bed: { start: 21 * 60, el: 'eqBed', ax: 'axBed' }, wake: { start: 4 * 60 + 30, el: 'eqWake', ax: 'axWake' } }, SEGS = 18;
+for (const f of ['bed', 'wake']) {
+  for (let c = 0; c < 14; c++) {
+    const col = document.createElement('div'); col.className = 'col';
+    for (let s = 0; s < SEGS; s++) { const seg = document.createElement('div'); seg.className = 'seg'; col.append(seg); }
+    $(EQ[f].el).append(col);
+    const t = EQ[f].start + c * 30, sp = document.createElement('span'); sp.textContent = t % 60 === 0 && (t / 60) % 2 === (f === 'bed' ? 1 : 0) ? SR.pad((t / 60) % 24) : ''; $(EQ[f].ax).append(sp);
+  }
+}
+function drawEq(f, a) {
+  const e = EQ[f], h = SR.histogram(a.list, f, e.start), h7 = SR.histogram(SR.inRange(rec, 7), f, e.start);
+  const n = Math.max(1, a.list.length), n7 = Math.max(1, h7.reduce((x, y) => x + y, 0));
+  const pct = h.map(c => c / n), pct7 = h7.map(c => c / n7), max = Math.max(.0001, ...pct, ...pct7);
+  [...$(e.el).children].forEach((col, c) => {
+    const lv = Math.round(pct[c] / max * SEGS), pk = Math.round(pct7[c] / max * SEGS);
+    [...col.children].forEach((seg, s) => { seg.className = 'seg' + (s < lv ? ' on' : '') + (pk > 0 && s === pk - 1 ? ' pk' : ''); });
+  });
+}
+
+// Reloj de 24 h: 00:00 arriba, sentido horario. Cada noche es un arco de dormir a despertar.
+const C = 160, R0 = 46, R1 = 128;
+const pt = (r, m) => { const t = m / 1440 * 2 * Math.PI; return [C + r * Math.sin(t), C - r * Math.cos(t)]; };
+function arcPath(r, a, b) {
+  const [x1, y1] = pt(r, a), [x2, y2] = pt(r, b), sweep = (b - a + 1440) % 1440;
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 ${sweep > 720 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+function satellite(r, m, color) {
+  const [x, y] = pt(r, m), ang = m / 1440 * 360;
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang})" stroke="${color}" stroke-width="2.2" style="filter:drop-shadow(0 0 4px ${color})"><line x1="-7" y1="0" x2="7" y2="0"/><line x1="0" y1="0" x2="0" y2="9"/></g>`;
+}
+function drawDial(a, animate) {
+  const days = SR.RANGES[range] || 120, cap = Math.min(days, 120), out = new Set(a.outliers.map(o => o.d)), recent = SR.move(SR.today(), -7);
+  const nights = []; for (let i = cap; i >= 1; i--) nights.push(SR.move(SR.today(), -i));
+  let s = '';
+  // anillos de referencia y marcas horarias
+  s += `<circle cx="${C}" cy="${C}" r="${R1 + 10}" fill="none" stroke="var(--cy3)"/>`;
+  s += `<g class="spin"><circle cx="${C}" cy="${C}" r="${R1 + 24}" fill="none" stroke="var(--or3)" stroke-dasharray="2 6"/></g>`;
+  for (let h = 0; h < 24; h++) {
+    const m = h * 60, [x1, y1] = pt(R1 + 10, m), [x2, y2] = pt(R1 + (h % 6 ? 15 : 20), m);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--cy2)"/>`;
+    if (h % 3 === 0) { const [tx, ty] = pt(R1 + 33, m); s += `<text x="${tx}" y="${ty + 3}" text-anchor="middle" font-size="${h % 6 ? 8 : 10}" fill="${h % 6 ? 'var(--dim)' : 'var(--cy)'}">${SR.pad(h)}</text>`; }
+  }
+  for (let k = 0; k <= 3; k++) s += `<circle cx="${C}" cy="${C}" r="${R0 + k * (R1 - R0) / 3}" fill="none" stroke="var(--cy3)" stroke-dasharray="1 5"/>`;
+  const step = (R1 - R0) / Math.max(1, nights.length - 1), sw = Math.max(1, Math.min(2.6, step * .8));
+  nights.forEach((d, i) => {
+    const r = rec[d]; if (!r) return;
+    const col = out.has(d) ? 'var(--red)' : d >= recent ? 'var(--or)' : 'var(--cy)', op = out.has(d) || d >= recent ? .95 : .3 + .5 * i / nights.length;
+    s += `<path class="arc${d === sel ? ' sel' : ''}" data-d="${d}" d="${arcPath(R0 + i * step, SR.hm(r.bed), SR.hm(r.wake))}" stroke="${col}" stroke-width="${d === sel ? sw + 1.5 : sw}" opacity="${op.toFixed(2)}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${animate ? 1 : 0}" style="transition-delay:${animate ? i * 14 : 0}ms"><title>${d} · ${r.bed} → ${r.wake}</title></path>`;
+  });
+  if (a.avgBed != null) s += satellite(R1 + 10, a.avgBed, 'var(--or)') + satellite(R1 + 10, a.avgWake, 'var(--cy)');
+  s += `<text x="${C}" y="${C - 4}" text-anchor="middle" font-size="9" fill="var(--dim)" letter-spacing="2">DURACIÓN</text>`;
+  s += `<text x="${C}" y="${C + 14}" text-anchor="middle" font-size="16" fill="var(--tx)" font-family="Aeruno, monospace">${SR.fmtDur(a.avgDur)}</text>`;
+  const dial = $('dial'); dial.innerHTML = s;
+  dial.querySelectorAll('.arc').forEach(p => p.onclick = () => edit(p.dataset.d));
+  if (animate) requestAnimationFrame(() => requestAnimationFrame(() => dial.querySelectorAll('.arc').forEach(p => p.setAttribute('stroke-dashoffset', '0'))));
+}
+function drawTrend() {
+  const t = SR.trend(rec, 26), Wd = 548; let s = '';
+  for (let i = 0; i <= 26; i += 2) s += `<line x1="${i * Wd / 26}" x2="${i * Wd / 26}" y1="0" y2="74" stroke="var(--or3)"/>`;
+  for (let j = 1; j < 4; j++) s += `<line x1="0" x2="${Wd}" y1="${j * 74 / 4}" y2="${j * 74 / 4}" stroke="var(--or3)"/>`;
+  for (const [f, col, y0] of [['bed', 'var(--or)', 20], ['wake', 'var(--cy)', 54]]) {
+    const vals = t.map(w => w[f]).filter(v => v != null), avg = SR.cmean(vals); if (avg == null) continue;
+    const span = Math.max(60, ...vals.map(v => Math.abs(SR.dist(v, avg))));
+    let d = ''; t.forEach((w, i) => { if (w[f] == null) return; d += (d ? ' L' : 'M') + ((i + .5) * Wd / 26).toFixed(1) + ' ' + (y0 - SR.dist(w[f], avg) / span * 15).toFixed(1); });
+    s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
+  }
+  $('trend').innerHTML = s;
+}
+function render(changed, animate) {
+  const a = SR.analyze(rec, range);
+  for (const b of $('chips').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.k === range));
+  const drift = a.deltaBed != null && Math.abs(a.deltaBed) > 30 && range !== '7D';
+  $('kv').innerHTML = `
+    <div><span>RED:</span><b>NOCHE-04</b></div>
+    <div><span>NOCHES:</span><b>${a.n}</b><span style="color:var(--dim)"> / ${a.total}</span></div>
+    <div class="boxed"><span>DORMIR:</span><b class="big" id="kBed">${a.avgBed == null ? '--:--' : SR.clock(a.avgBed)}</b><span>${a.deltaBed == null || range === '7D' ? '' : ' 7D ' + SR.sign(a.deltaBed)}</span></div>
+    <div><span>DESPERTAR:</span><b class="big" id="kWake" style="color:var(--cy)">${a.avgWake == null ? '--:--' : SR.clock(a.avgWake)}</b><span>${a.deltaWake == null || range === '7D' ? '' : ' 7D ' + SR.sign(a.deltaWake)}</span></div>
+    <div><span>DURACIÓN:</span><b>${SR.fmtDur(a.avgDur)}</b></div>
+    <div><span>REGULARIDAD:</span><b>±${a.spread ?? '—'} MIN</b></div>
+    <div><span>FIN DE SEMANA:</span><b>${a.weekend == null ? '—' : SR.sign(a.weekend) + ' MIN'}</b></div>
+    <div><span>RACHA:</span><b>${a.streak}</b></div>
+    <div class="${drift ? 'boxed bad' : ''}"><span>ÓRBITA:</span><b class="${drift ? 'bad' : ''}" style="${drift ? '' : 'color:var(--cy)'}">${drift ? 'DESVIADA' : 'ESTABLE'}</b></div>`;
+  if (changed) for (const id of ['kBed', 'kWake']) $(id).classList.add('flick');
+  const an = $('anom'); an.replaceChildren();
+  if (!a.outliers.length) { const n = document.createElement('div'); n.className = 'none'; n.textContent = 'SIN ANOMALÍAS EN EL PERÍODO'; an.append(n); }
+  a.outliers.slice(-8).reverse().forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hot'; b.textContent = `${SR.short(o.d)}: ${o.v.bed}`; b.title = `${SR.sign(o.off)} min del promedio`; b.onclick = () => edit(o.d); an.append(b); });
+  drawDial(a, animate); drawEq('bed', a); drawEq('wake', a); drawTrend();
+}
+function edit(d) {
+  sel = d; $('fDate').value = d; const r = rec[d];
+  if (r) { $('fBed').value = r.bed; $('fWake').value = r.wake; }
+  $('del').hidden = !r; $('msg').textContent = r ? `EDITANDO NOCHE ${d}.` : `NOCHE ${d} SIN REGISTRO.`;
+  render(false, false); $('fBed').focus();
+}
+$('reg').onsubmit = e => {
+  e.preventDefault(); const d = $('fDate').value, b = $('fBed').value, w = $('fWake').value;
+  if (!d || !b || !w) { $('msg').textContent = 'FALTAN DATOS.'; return; }
+  rec[d] = { bed: b, wake: w }; sel = d; store.save(); $('del').hidden = false; $('msg').textContent = `NOCHE ${d} TRANSMITIDA · ${b} → ${w}`; render(true, false);
+};
+$('del').onclick = () => { const d = $('fDate').value; delete rec[d]; store.save(); $('del').hidden = true; $('msg').textContent = `NOCHE ${d} BORRADA.`; render(true, false); };
+function setView(v) { view = v; document.querySelector('.wc .lbl').textContent = v === 'orb' ? 'RELOJ 24 H' : '% DE NOCHES POR FRANJA';$('orbit').hidden = v !== 'orb'; $('dist').hidden = v !== 'dist'; $('vOrb').setAttribute('aria-selected', String(v === 'orb')); $('vDist').setAttribute('aria-selected', String(v === 'dist')); }
+$('vOrb').onclick = () => setView('orb'); $('vDist').onclick = () => setView('dist');
+
+function boot() {
+  W.classList.add('booting'); setView('orb'); render(false, false);
+  if (SR.reducedMotion()) { W.classList.remove('booting'); return; }
+  setTimeout(() => { W.classList.remove('booting'); render(false, true); }, 120);
+}
+$('fDate').value = SR.move(SR.today(), -1);
+boot();
+$('replay').onclick = boot;
+$('crt').onclick = () => { const on = W.dataset.crt === 'on'; W.dataset.crt = on ? 'off' : 'on'; $('crt').textContent = 'Efecto tubo: ' + (on ? 'no' : 'sí'); };
+</script>
+</body></html>

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Prueba: selector de archivos en iframe sandbox</title>
+<style>body{font:13px system-ui;background:#11141b;color:#cfd6e4;padding:16px}iframe{width:520px;height:220px;border:1px solid #444;background:#fff}pre{background:#000;padding:8px;white-space:pre-wrap}</style></head>
+<body>
+<p>Reproduce cómo Mosaic carga un widget HTML: blob URL + <code>sandbox="allow-scripts allow-forms allow-popups"</code> (sin allow-same-origin).</p>
+<iframe id="f" sandbox="allow-scripts allow-forms allow-popups"></iframe>
+<pre id="log"></pre>
+<script>
+const widget = `<!doctype html><meta charset="utf-8"><body style="font:13px system-ui">
+<p>origen: <b id="o"></b></p>
+<input type="file" id="file" accept=".json,application/json">
+<button id="self">Autoprueba (archivo sintético)</button>
+<div id="drop" style="margin-top:8px;padding:14px;border:2px dashed #888">o arrastra aquí un .json</div>
+<script>
+const send = (k, v) => parent.postMessage({ prueba: k, v }, '*');
+document.getElementById('o').textContent = String(self.origin);
+send('origen', String(self.origin));
+async function leer(f, via) {
+  try { const txt = await f.text(); const j = JSON.parse(txt); send('leido', { via, nombre: f.name, bytes: f.size, claves: Object.keys(j.records || j).length }); }
+  catch (e) { send('error', via + ': ' + e.message); }
+}
+document.getElementById('file').onchange = e => { const f = e.target.files[0]; if (f) leer(f, 'input'); };
+document.getElementById('self').onclick = () => {
+  const data = { version: 1, records: { '2026-01-01': { bed: '23:30', wake: '07:30' }, '2026-01-02': { bed: '00:10', wake: '08:00' } } };
+  const f = new File([JSON.stringify(data)], 'sintetico.json', { type: 'application/json' });
+  const dt = new DataTransfer(); dt.items.add(f); const inp = document.getElementById('file'); inp.files = dt.files;
+  inp.dispatchEvent(new Event('change'));
+};
+const d = document.getElementById('drop');
+d.ondragover = e => e.preventDefault();
+d.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) leer(f, 'arrastre'); };
+<\/script>`;
+document.getElementById('f').src = URL.createObjectURL(new Blob([widget], { type: 'text/html' }));
+const log = document.getElementById('log');
+window.addEventListener('message', e => { if (e.data && e.data.prueba) log.textContent += e.data.prueba + ': ' + JSON.stringify(e.data.v) + '\n'; });
+</script></body></html>

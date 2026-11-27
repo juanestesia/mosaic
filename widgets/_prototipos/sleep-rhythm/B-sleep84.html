@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo B · SLEEP84</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== Widget B · SLEEP84: pantalla de arranque de los 80 ===== */
+.wb {
+  --cy: #4fdcff; --cy2: rgba(79,220,255,.55); --cy3: rgba(79,220,255,.2); --cy4: rgba(79,220,255,.07);
+  --or: #ff9845; --or3: rgba(255,152,69,.22); --gr: #7dffb0; --mg: #ff4f9a; --tx: #d9f6ff; --dim: #7fa6b8;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative; width: 560px; overflow: hidden; isolation: isolate;
+  padding: 18px 22px 16px; border-radius: 14px; border: 1px solid rgba(79,220,255,.35);
+  background: radial-gradient(120% 80% at 50% 30%, #0c1630 0%, #060a17 65%, #03050c 100%);
+  color: var(--tx); font: 12px/1.5 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  text-shadow: 0 0 5px rgba(120,220,255,.35);
+  filter: saturate(.9) contrast(1.05);
+  box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.6), inset 0 0 50px rgba(0,0,0,.55);
+}
+.wb::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+.wb::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 58%, rgba(0,0,0,.6) 100%); }
+.wb[data-crt="off"]::before, .wb[data-crt="off"]::after { display: none; }
+.wb[data-crt="off"] { filter: none; }
+.wb .frame { position: absolute; inset: 8px; border: 1px solid var(--cy3); pointer-events: none; }
+
+.wb .tty { font-size: 11px; color: var(--dim); min-height: 34px; }
+.wb .tty b { color: var(--gr); font-weight: 400; }
+
+/* título rayado estilo "84" */
+.wb .title { position: relative; margin: 6px 0 2px; height: 74px; }
+.wb .logo { font: 400 64px/1 'Aeruno', 'Arial Black', sans-serif; letter-spacing: .02em;
+  background: linear-gradient(90deg, #3d8bff 0 18%, #ff4f6d 18% 36%, #ffd24f 36% 52%, #3d8bff 52% 70%, #4fe08a 70% 84%, #ff4f6d 84%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 50%, transparent 50%), repeating-linear-gradient(to bottom, transparent 0 1.5px, #000 1.5px 5px);
+  mask-image: linear-gradient(to bottom, #000 0 50%, transparent 50%), repeating-linear-gradient(to bottom, transparent 0 1.5px, #000 1.5px 5px);
+  filter: drop-shadow(0 0 6px rgba(120,180,255,.7)) drop-shadow(0 0 18px rgba(255,80,140,.3)); text-shadow: none; }
+.wb .n84 { position: absolute; left: 236px; top: 34px; font: 400 46px/1 'Aeruno', 'Arial Black', sans-serif; color: var(--gr);
+  -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 3px, transparent 3px 5px); mask-image: repeating-linear-gradient(to bottom, #000 0 3px, transparent 3px 5px);
+  filter: drop-shadow(0 0 8px rgba(125,255,176,.8)); text-shadow: none; }
+.wb .jp { font-size: 11px; color: var(--tx); letter-spacing: .1em; opacity: .85; }
+
+/* barra de guardado */
+.wb .savebar { display: flex; align-items: center; gap: 10px; margin: 10px 0 12px; font-size: 11px; }
+.wb .bar { flex: 0 0 170px; height: 12px; border: 1px solid var(--cy2); padding: 2px; }
+.wb .bar i { display: block; height: 100%; width: 100%; background: var(--cy); box-shadow: 0 0 8px var(--cy); transform-origin: left;
+  transition: transform 600ms linear; }
+.wb .bar.busy i { transform: scaleX(.35); transition: transform 120ms var(--ease-out); }
+
+.wb .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.wb .tabs button { font: inherit; font-size: 11px; color: var(--cy); background: transparent; border: 1px solid var(--cy3); padding: 3px 11px; cursor: pointer;
+  text-shadow: inherit; transition: transform 140ms var(--ease-out); }
+.wb .tabs button[aria-selected="true"] { background: var(--cy); color: #04101c; text-shadow: none; box-shadow: 0 0 14px rgba(79,220,255,.5); }
+.wb .tabs button:active, .wb .reg button:active { transform: scale(.96); }
+
+/* lista con puntos guía */
+.wb .ledger { margin: 0 0 12px; }
+.wb .ledger div { display: flex; gap: 8px; align-items: baseline; }
+.wb .ledger span:first-child::before { content: '> '; color: var(--dim); }
+.wb .ledger .dots { flex: 1; border-bottom: 1px dotted rgba(127,166,184,.45); transform: translateY(-4px); }
+.wb .ledger .v { font-family: 'Aeruno', 'Cascadia Mono', monospace; font-size: 20px; letter-spacing: .04em; }
+.wb .ledger .v.cy { color: var(--cy); text-shadow: 0 0 10px rgba(79,220,255,.7); }
+.wb .ledger .v.or { color: var(--or); text-shadow: 0 0 10px rgba(255,152,69,.7); }
+.wb .ledger .d { width: 92px; text-align: right; font-size: 10px; color: var(--dim); }
+.wb .flick { animation: flick 140ms steps(3); }
+@keyframes flick { 0% { opacity: .2; } 60% { opacity: .85; } }
+
+.wb h3 { font-weight: 400; font-size: 10px; letter-spacing: .22em; color: var(--dim); margin: 0 0 6px; display: flex; justify-content: space-between; }
+.wb .box { border: 1px solid var(--cy3); padding: 9px 10px; margin-bottom: 12px; position: relative; }
+
+/* gráfico de tramos de sueño: una barra por noche, de la hora de dormir a la de despertar */
+.wb .spans { position: relative; height: 170px; display: grid; gap: 2px; align-items: stretch; margin-left: 34px; }
+.wb .spans .night { position: relative; cursor: pointer; padding: 0; border: 0; background: transparent; }
+.wb .spans .night i { position: absolute; left: 0; right: 0; top: var(--t); height: var(--h); border-radius: 1px;
+  background: linear-gradient(to bottom, var(--cy), #8a7dff 55%, var(--or)); box-shadow: 0 0 6px rgba(79,220,255,.35);
+  transform-origin: top; transition: transform 380ms var(--ease-out), opacity 160ms ease; }
+.wb .spans .night.out i { background: linear-gradient(to bottom, var(--mg), var(--mg)); box-shadow: 0 0 8px var(--mg); }
+.wb .spans .night.sel i { outline: 1px solid #fff; outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .wb .spans .night:hover i { opacity: .7; } }
+.wb.booting .spans .night i { transform: scaleY(0.02); }
+.wb .yax { position: absolute; left: -34px; top: 0; bottom: 0; width: 30px; font-size: 9px; color: var(--dim); }
+.wb .yax span { position: absolute; right: 0; transform: translateY(-50%); }
+.wb .hl { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed; pointer-events: none; opacity: .7; }
+
+.wb .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.wb .eq { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 96px; }
+.wb .col { display: flex; flex-direction: column-reverse; gap: 2px; }
+.wb .seg { flex: 1; background: var(--cy4); transition: background-color 160ms ease, box-shadow 160ms ease; }
+.wb .seg.on { background: var(--c, var(--cy)); box-shadow: 0 0 5px var(--c, var(--cy)); }
+.wb .seg.pk { background: #fff; box-shadow: 0 0 8px #fff; }
+.wb .or .seg.on { --c: var(--or); }
+.wb.booting .seg { background: var(--cy4) !important; box-shadow: none !important; }
+.wb .axis { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; font-size: 8.5px; color: var(--dim); margin-top: 3px; text-align: center; }
+
+.wb .reg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 11px; }
+.wb .reg input { font: inherit; color: var(--cy); background: rgba(79,220,255,.06); border: 1px solid var(--cy3); padding: 3px 6px; color-scheme: dark; }
+.wb .reg input:focus-visible { outline: 1px solid var(--cy); }
+.wb .reg button { font: inherit; cursor: pointer; border: 1px solid var(--cy2); background: transparent; color: var(--cy); padding: 3px 10px; transition: transform 140ms var(--ease-out); }
+.wb .reg button.del { color: var(--mg); border-color: rgba(255,79,154,.5); }
+.wb .reg .msg { flex-basis: 100%; color: var(--dim); font-size: 10.5px; }
+
+.wb .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 10px; color: var(--dim); }
+.wb .foot q { color: var(--gr); }
+.wb .badge { font: 400 12px 'Aeruno', sans-serif; color: var(--tx); border: 1px solid var(--tx); padding: 1px 4px; }
+
+/* arranque */
+.wb .boot { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 14px;
+  background: #050916; transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out); }
+.wb .boot.gone { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.wb .boot .logo { font-size: 76px; }
+.wb .boot .bar { flex: none; width: 220px; }
+.wb .boot .bar i { transform: scaleX(0); transition: none; }
+.wb .boot.run .bar i { transform: scaleX(1); transition: transform 900ms cubic-bezier(.6,.05,.4,1); }
+.wb .content { transition: opacity 220ms var(--ease-out); }
+.wb.booting .content { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .wb .flick { animation: none; } .wb .spans .night i { transition: none; } }
+</style></head>
+<body>
+<nav class="pv"><b>Sleep Rhythm · prototipos</b>
+  <a href="A-muthur.html">A · MU/TH/UR</a><a href="B-sleep84.html" aria-current="page">B · SLEEP84</a><a href="C-orbital.html">C · ORBITAL HUD</a>
+  <span class="sp"></span><button id="replay">↻ Repetir arranque</button><button id="crt">Efecto tubo: sí</button><small>datos sintéticos</small></nav>
+<main class="stage">
+<div class="wb booting" id="w" data-crt="on">
+  <div class="frame"></div>
+  <div class="boot" id="boot"><div class="logo">SLEEP84</div><div class="bar"><i></i></div><div class="jp" id="bootMsg">Calibrando matriz circadiana..</div></div>
+  <div class="content">
+    <div class="tty" id="tty"></div>
+    <div class="title"><div class="logo">SLEEP</div><div class="n84">84</div><div class="jp">睡眠リズム 1984 · RITMO DE SUEÑO</div></div>
+    <div class="savebar"><span id="saveTxt">Datos de sueño sincronizados</span><div class="bar" id="bar"><i></i></div></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="ledger">
+      <div><span>PROM. DORMIR</span><span class="dots"></span><span class="v cy" id="kBed"></span><span class="d" id="dBed"></span></div>
+      <div><span>PROM. DESPERTAR</span><span class="dots"></span><span class="v or" id="kWake"></span><span class="d" id="dWake"></span></div>
+      <div><span>DURACIÓN</span><span class="dots"></span><span class="v" id="kDur"></span><span class="d" id="dReg"></span></div>
+      <div><span>FIN DE SEMANA</span><span class="dots"></span><span class="v" id="kWe"></span><span class="d" id="dStr"></span></div>
+    </div>
+    <div class="box"><h3><span>NOCHES · DE DORMIR A DESPERTAR</span><span id="spanMeta"></span></h3><div class="spans" id="spans"></div></div>
+    <div class="pair">
+      <div class="box"><h3><span>DISTRIB · DORMIR</span></h3><div class="eq" id="eqBed"></div><div class="axis" id="axBed"></div></div>
+      <div class="box or"><h3><span>DISTRIB · DESPERTAR</span></h3><div class="eq" id="eqWake"></div><div class="axis" id="axWake"></div></div>
+    </div>
+    <form class="reg" id="reg" autocomplete="off">
+      <span>&gt; REGISTRAR NOCHE:</span><input type="date" id="fDate" aria-label="Noche"><input type="time" id="fBed" value="23:30" aria-label="Me dormí">
+      <span>→</span><input type="time" id="fWake" value="07:30" aria-label="Desperté"><button type="submit">ENTER</button><button type="button" class="del" id="del" hidden>BORRAR</button>
+      <div class="msg" id="msg">Haz clic en una barra para editar esa noche.</div>
+    </form>
+    <div class="foot"><q>Dormir es obligatorio</q><span id="moon"></span><span class="badge">S84</span></div>
+  </div>
+</div>
+</main>
+<script src="_comun.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const W = $('w');
+let rec = SR.genData(), range = '30D', sel = null;
+const store = SR.fakeStore(s => {
+  $('bar').classList.toggle('busy', s === 'guardando');
+  $('saveTxt').textContent = s === 'guardando' ? 'Guardando datos de sueño..' : 'Datos de sueño sincronizados';
+});
+for (const k of Object.keys(SR.RANGES)) {
+  const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.textContent = k; b.dataset.k = k;
+  b.onclick = () => { range = k; render(true); }; $('tabs').append(b);
+}
+const EQ = { bed: { start: 21 * 60, el: 'eqBed', ax: 'axBed' }, wake: { start: 4 * 60 + 30, el: 'eqWake', ax: 'axWake' } }, SEGS = 12;
+for (const f of ['bed', 'wake']) {
+  const e = EQ[f];
+  for (let c = 0; c < 14; c++) {
+    const col = document.createElement('div'); col.className = 'col';
+    for (let s = 0; s < SEGS; s++) { const seg = document.createElement('div'); seg.className = 'seg'; col.append(seg); }
+    $(e.el).append(col);
+    const t = e.start + c * 30, sp = document.createElement('span'); sp.textContent = t % 60 === 0 && (t / 60) % 2 === (f === 'bed' ? 1 : 0) ? SR.pad((t / 60) % 24) : ''; $(e.ax).append(sp);
+  }
+}
+function drawEq(f, a, stagger) {
+  const e = EQ[f], h = SR.histogram(a.list, f, e.start), h7 = SR.histogram(SR.inRange(rec, 7), f, e.start);
+  const n = Math.max(1, a.list.length), n7 = Math.max(1, h7.reduce((x, y) => x + y, 0));
+  const pct = h.map(c => c / n), pct7 = h7.map(c => c / n7), max = Math.max(.0001, ...pct, ...pct7);
+  [...$(e.el).children].forEach((col, c) => {
+    const lv = Math.round(pct[c] / max * SEGS), pk = Math.round(pct7[c] / max * SEGS);
+    [...col.children].forEach((seg, s) => {
+      seg.style.transitionDelay = stagger ? (c * 26 + s * 12) + 'ms' : '0ms';
+      seg.className = 'seg' + (s < lv ? ' on' : '') + (pk > 0 && s === pk - 1 ? ' pk' : '');
+    });
+  });
+}
+
+// Eje vertical de 20:00 a 12:00 (16 h). Muestra como máximo 60 noches para que se lean.
+const Y0 = 20 * 60, YSPAN = 16 * 60, yPct = m => ((m - Y0 + 1440) % 1440) / YSPAN * 100;
+function drawSpans(a, stagger) {
+  const days = SR.RANGES[range] ? Math.min(SR.RANGES[range], 60) : 60, el = $('spans'), out = new Set(a.outliers.map(o => o.d));
+  const list = []; for (let i = days; i >= 1; i--) list.push(SR.move(SR.today(), -i));
+  el.style.gridTemplateColumns = `repeat(${days}, 1fr)`; el.replaceChildren();
+  const ax = document.createElement('div'); ax.className = 'yax';
+  for (const h of [20, 22, 0, 2, 4, 6, 8, 10, 12]) { const s = document.createElement('span'); s.style.top = yPct(h * 60) + '%'; s.textContent = SR.pad(h) + ':00'; ax.append(s); }
+  el.append(ax);
+  for (const [m, c] of [[a.avgBed, 'var(--cy)'], [a.avgWake, 'var(--or)']]) if (m != null) {
+    const l = document.createElement('div'); l.className = 'hl'; l.style.top = yPct(m) + '%'; l.style.borderColor = c; el.append(l);
+  }
+  list.forEach((d, i) => {
+    const r = rec[d], b = document.createElement('button'); b.type = 'button';
+    b.className = 'night' + (out.has(d) ? ' out' : '') + (d === sel ? ' sel' : '');
+    b.title = r ? `${d} · ${r.bed} → ${r.wake}` : `${d} · sin registro`;
+    if (r) {
+      const t = yPct(SR.hm(r.bed)), h = SR.durOf(r) / YSPAN * 100; const bar = document.createElement('i');
+      bar.style.setProperty('--t', t + '%'); bar.style.setProperty('--h', h + '%');
+      bar.style.transitionDelay = stagger ? (i * 12) + 'ms' : '0ms'; b.append(bar);
+    }
+    b.onclick = () => edit(d); el.append(b);
+  });
+  $('spanMeta').textContent = `ÚLTIMAS ${days} NOCHES`;
+}
+
+function render(changed, stagger) {
+  const a = SR.analyze(rec, range);
+  for (const b of $('tabs').querySelectorAll('button')) b.setAttribute('aria-selected', String(b.dataset.k === range));
+  $('kBed').textContent = a.avgBed == null ? '--:--' : SR.clock(a.avgBed);
+  $('kWake').textContent = a.avgWake == null ? '--:--' : SR.clock(a.avgWake);
+  $('dBed').textContent = range === '7D' || a.deltaBed == null ? '' : `7D ${SR.sign(a.deltaBed)} MIN`;
+  $('dWake').textContent = range === '7D' || a.deltaWake == null ? '' : `7D ${SR.sign(a.deltaWake)} MIN`;
+  $('kDur').textContent = SR.fmtDur(a.avgDur); $('dReg').textContent = a.spread == null ? '' : `±${a.spread} MIN`;
+  $('kWe').textContent = a.weekend == null ? '—' : `${SR.sign(a.weekend)}M`; $('dStr').textContent = `RACHA ${a.streak}`;
+  if (changed) for (const id of ['kBed', 'kWake', 'kDur', 'kWe']) { const el = $(id); el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick'); }
+  $('tty').innerHTML = `&gt; Operador de turno: <b>NOCHE-04</b><br>&gt; Noches en archivo: <b>${a.total}</b> · Sueños confiscados: <b>${a.outliers.length}</b>`;
+  drawEq('bed', a, stagger); drawEq('wake', a, stagger); drawSpans(a, stagger);
+}
+function edit(d) {
+  sel = d; $('fDate').value = d; const r = rec[d];
+  if (r) { $('fBed').value = r.bed; $('fWake').value = r.wake; }
+  $('del').hidden = !r; $('msg').textContent = r ? `Editando la noche del ${d}.` : `La noche del ${d} no tiene registro.`;
+  render(false); $('fBed').focus();
+}
+$('reg').onsubmit = e => {
+  e.preventDefault(); const d = $('fDate').value, b = $('fBed').value, w = $('fWake').value;
+  if (!d || !b || !w) { $('msg').textContent = 'Faltan datos.'; return; }
+  rec[d] = { bed: b, wake: w }; sel = d; store.save(); $('del').hidden = false; $('msg').textContent = `Noche del ${d} guardada · ${b} → ${w}`; render(true);
+};
+$('del').onclick = () => { const d = $('fDate').value; delete rec[d]; store.save(); $('del').hidden = true; $('msg').textContent = `Noche del ${d} borrada.`; render(true); };
+const mo = SR.moon(); $('moon').textContent = `Luna ${mo.illum}% · ${mo.waxing ? 'creciente' : 'menguante'}`;
+
+function boot() {
+  const bt = $('boot'); W.classList.add('booting'); bt.classList.remove('gone', 'run'); render(false, false);
+  if (SR.reducedMotion()) { bt.classList.add('gone'); W.classList.remove('booting'); return; }
+  const msgs = ['Calibrando matriz circadiana..', 'Cargando noches..', 'Listo.'];
+  void bt.offsetWidth; bt.classList.add('run');
+  msgs.forEach((m, i) => setTimeout(() => $('bootMsg').textContent = m, i * 360));
+  setTimeout(() => { bt.classList.add('gone'); W.classList.remove('booting'); render(false, true); }, 1050);
+}
+$('fDate').value = SR.move(SR.today(), -1);
+boot();
+$('replay').onclick = boot;
+$('crt').onclick = () => { const on = W.dataset.crt === 'on'; W.dataset.crt = on ? 'off' : 'on'; $('crt').textContent = 'Efecto tubo: ' + (on ? 'no' : 'sí'); };
+</script>
+</body></html>

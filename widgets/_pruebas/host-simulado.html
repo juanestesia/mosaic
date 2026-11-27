@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host simulado de Mosaic</title>
+<style>
+  body { margin: 0; font: 13px system-ui, 'Segoe UI', sans-serif; color: #cfd6e4;
+    background: radial-gradient(1200px 700px at 20% 10%, #2a3346 0%, transparent 60%), radial-gradient(900px 600px at 90% 90%, #3a2a3a 0%, transparent 55%), #11141b; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: rgba(0,0,0,.4); border-bottom: 1px solid #ffffff1a; }
+  header button, header input, header select { font: inherit; color: #cfd6e4; background: #ffffff10; border: 1px solid #ffffff26; border-radius: 6px; padding: 4px 8px; }
+  header input[type=text] { width: 320px; }
+  header label { display: flex; gap: 5px; align-items: center; }
+  main { display: flex; gap: 18px; padding: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .tile { resize: both; overflow: hidden; border-radius: 14px; box-shadow: 0 20px 60px #0008; }
+  .tile iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+  .tile h4 { margin: 0; padding: 4px 8px; font-weight: 500; font-size: 11px; background: #0006; }
+  aside { flex: 1; min-width: 280px; }
+  pre { background: #000a; padding: 8px; max-height: 300px; overflow: auto; font-size: 11px; white-space: pre-wrap; }
+  textarea { width: 100%; height: 80px; font: 11px monospace; background: #000a; color: #cfd6e4; border: 1px solid #ffffff26; }
+</style></head>
+<body>
+<!-- Página de prueba (datos sintéticos): imita cómo Mosaic carga un widget HTML
+     (blob URL + sandbox sin allow-same-origin) y responde al contrato v1 del puente
+     de almacenamiento (ver CLAUDE.md raíz). No es Mosaic: lo probado aquí no
+     sustituye la prueba en Mosaic real. -->
+<header>
+  <label>Widget <input type="text" id="path" value="sleep-rhythm/Sleep_Rhythm_Mosaic.html"></label>
+  <button id="load">Cargar</button>
+  <label><input type="checkbox" id="two"> Segunda instancia (como ventana anclada)</label>
+  <label><input type="checkbox" id="mute"> Puente apagado (sin respuesta)</label>
+  <label><input type="checkbox" id="unav"> Responder "unavailable"</label>
+  <label title="Quita el sandbox para poder automatizar clics desde esta página. NO es como Mosaic."><input type="checkbox" id="nosb"> Sin sandbox (solo pruebas automáticas)</label>
+  <button id="reload">Recargar iframes</button>
+  <button id="clear">Vaciar store</button>
+</header>
+<main>
+  <div class="tile" id="t1" style="width:620px;height:1060px"><h4>Instancia 1</h4><iframe id="f1" sandbox="allow-scripts allow-forms allow-popups"></iframe></div>
+  <div class="tile" id="t2" style="width:620px;height:1060px" hidden><h4>Instancia 2</h4><iframe id="f2" sandbox="allow-scripts allow-forms allow-popups"></iframe></div>
+  <aside>
+    <b>data.store</b> <span id="bytes"></span>
+    <pre id="store">(vacío)</pre>
+    <b>Inyectar otro valor (emite "changed" a todas las instancias)</b>
+    <textarea id="inject"></textarea><button id="doInject">Aplicar como cambio externo</button>
+    <b>Registro</b><pre id="log"></pre>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const MAX = 1000000, KEY = 'host-simulado:' ;
+let store = null, html = '', urls = [];
+function log(s) { $('log').textContent = new Date().toLocaleTimeString() + ' ' + s + '\n' + $('log').textContent.slice(0, 4000); }
+function persist() {
+  try { localStorage.setItem(KEY + $('path').value, JSON.stringify(store)); } catch { /* sin espacio */ }
+  const j = JSON.stringify(store); $('store').textContent = j ? j.slice(0, 3000) + (j.length > 3000 ? '…' : '') : '(vacío)';
+  $('bytes').textContent = j ? `${new TextEncoder().encode(j).length} bytes` : '';
+}
+function frames() { return [$('f1'), ...($('two').checked ? [$('f2')] : [])]; }
+function changed(except) {
+  for (const f of frames()) if (f.contentWindow !== except) f.contentWindow.postMessage({ mosaic: 'storage', v: 1, event: 'changed', value: store }, '*');
+}
+window.addEventListener('message', e => {
+  const m = e.data;
+  const frame = frames().find(f => f.contentWindow === e.source);
+  if (!frame) return;                                     // solo mensajes de los iframes
+  if (!m || m.mosaic !== 'storage' || m.v !== 1 || (m.op !== 'get' && m.op !== 'set')) return;
+  const id = m.reqId;
+  if (!((typeof id === 'string' && id.length > 0 && id.length <= 200) || (typeof id === 'number' && isFinite(id)))) return;
+  if ($('mute').checked) { log(`${frame.id} ${m.op} ignorado (puente apagado)`); return; }
+  const base = { mosaic: 'storage', v: 1, reqId: id }, reply = r => e.source.postMessage({ ...base, ...r }, '*');
+  if ($('unav').checked) { reply({ ok: false, error: 'unavailable' }); return; }
+  if (m.op === 'get') { reply({ ok: true, value: store }); log(`${frame.id} get`); return; }
+  let json; try { json = JSON.stringify(m.value); } catch { reply({ ok: false, error: 'not_serializable' }); return; }
+  if (json === undefined) { reply({ ok: false, error: 'not_serializable' }); return; }
+  const bytes = new TextEncoder().encode(json).length;
+  if (bytes > MAX) { reply({ ok: false, error: 'too_large' }); log(`${frame.id} set rechazado: ${bytes} bytes`); return; }
+  store = JSON.parse(json); persist(); reply({ ok: true }); log(`${frame.id} set ${bytes} bytes`);
+  changed(e.source);                                      // aviso a las demás instancias, no al emisor
+});
+async function load() {
+  // Ruta relativa a la carpeta widgets/ (raíz del servidor local).
+  try {
+    const r = await fetch(new URL($('path').value, location.origin + '/'), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    html = await r.text();
+  } catch (err) { log('no se pudo leer el widget: ' + err.message); return; }
+  try { store = JSON.parse(localStorage.getItem(KEY + $('path').value) || 'null'); } catch { store = null; }
+  persist(); reload();
+}
+function reload() {
+  urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+  $('t2').hidden = !$('two').checked;
+  for (const f of frames()) {
+    if ($('nosb').checked) f.removeAttribute('sandbox'); else f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
+    const u = URL.createObjectURL(new Blob([html], { type: 'text/html' })); urls.push(u); f.src = u;
+  }
+  log('iframes cargados');
+}
+$('load').onclick = load; $('reload').onclick = reload; $('two').onchange = reload; $('nosb').onchange = reload;
+$('clear').onclick = () => { store = null; persist(); log('store vaciado'); };
+$('doInject').onclick = () => { try { store = JSON.parse($('inject').value || 'null'); persist(); changed(null); log('cambio externo emitido'); } catch (err) { log('JSON inválido: ' + err.message); } };
+const q = new URLSearchParams(location.search).get('w'); if (q) $('path').value = q;
+load();
+</script>
+</body></html>

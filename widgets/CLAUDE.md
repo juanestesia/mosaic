@@ -5,19 +5,18 @@ Esta carpeta contiene widgets HTML autocontenidos que se pegan en el widget HTML
 ## Ubicación de los originales
 - Instalados en `D:\Mosaic Widgets\<carpeta>` (Calendar habit tracker, Deadline Tracker, Eisenhower, Pomodoro, Sleep Tracker). Copiar a `widgets/<nombre>/` solo el `.html` base; nunca `_Conectado.html`, `.json`, `.mp3`, `.bat`, `.vbs` ni `.py` sin revisar que no contenga claves.
 
-## Reglas de diseño aprobadas
-- Módulos pequeños y minimalistas. `html, body` con fondo transparente; sin fondos opacos, tarjetas grandes ni scroll innecesario.
-- Sin títulos redundantes, iconos de luna ni menús de ajustes decorativos. Ajustes solo si son funcionales (p. ej. Pomodoro).
-- Información principal primero; detalles, gráficos y formularios en secciones plegables, cerradas al inicio.
-- Tareas: puntos de color libre con selector y HEX. Sin paletas de círculos predefinidos.
-- Texto legible sobre wallpaper, bordes finos, espaciado reducido.
-- No alterar diseños aprobados sin petición explícita.
+## Diseño
+- Los widgets se están rediseñando desde cero al migrarlos al puente. Antes de rediseñar uno, avisar al usuario y proponer direcciones a alto nivel (prototipos navegables en `widgets/_prototipos/<widget>/`); no partir de código.
+- Las reglas estéticas antiguas (minimalismo, fondo transparente, todo plegado) ya no aplican a los rediseños. Dirección visual actual: terminal retro-futurista (Alien Isolation), tele de tubo lavada, neones, títulos rayados estilo "84", gráficos tipo ecualizador VFD, información decorativa "inútil". Referencias en `D:\Mosaic Widgets\Refs`.
+- Arranque animado por bloques (~5 s) solo al abrir; acciones frecuentes sin animación larga; respetar "reducir animaciones".
+- Explicar cada dato con un subtítulo breve; los gráficos deben decir qué representa cada eje.
+- Widgets todavía no rediseñados: no alterar su diseño sin petición explícita.
 
 ## Entorno de ejecución
 - Iframe con `sandbox="allow-scripts allow-forms allow-popups"` cargado desde una blob URL: origen opaco. `localStorage`, `IndexedDB` y cookies no funcionan; no usarlos.
 - No asumir portapapeles, popups ni acceso a archivos o a otros widgets. Manejar errores de forma explícita.
 - Persistencia: puente `postMessage` del fork (contrato en el CLAUDE.md raíz) mediante la capa `widgets/_lib/mosaic-store.js`. Ver "Capa de guardado".
-- Persistencia antigua (en retiro): conectores Python en localhost + JSON + BAT/VBS en `shell:startup`. No modificarlos ni detenerlos. Para migrar: leer el JSON una última vez a través del conector y guardarlo con el puente; conservar el JSON como respaldo.
+- Persistencia antigua (en retiro): conectores Python en localhost + JSON + BAT/VBS en `shell:startup`. No modificarlos ni detenerlos. Para migrar: el widget nuevo importa el JSON con un selector de archivos (`<input type="file">` funciona en el sandbox; probado en Mosaic real), con vista previa y sin pisar noches existentes; conservar el JSON como respaldo. No se embeben claves de conectores en los widgets.
 
 ## Capa de guardado (mosaic-store v1)
 - Fuente única: `widgets/_lib/mosaic-store.js`. Cada widget lleva una copia exacta del bloque entre `/* mosaic-store v1 inicio` y `/* mosaic-store v1 fin */`, pegada dentro de su `<script>` (los widgets no pueden cargar archivos externos). No editar las copias: cambiar la fuente y volver a copiar. Un test (`src/__tests__/mosaicStoreLib.test.ts`) falla si alguna copia difiere.
@@ -33,6 +32,13 @@ Esta carpeta contiene widgets HTML autocontenidos que se pegan en el widget HTML
 - Estados para el indicador: `cargando`, `guardado`, `guardando`, `sin-puente`, `error` (+ detalle).
 - Prueba: `widgets/_pruebas/mosaic-store-demo.html` (datos sintéticos) y `widgets/_pruebas/bridge-test-widget.html` (puente directo).
 
+## Probar y pegar widgets
+- Host simulado: `widgets/_pruebas/host-simulado.html?w=<ruta desde widgets/>`, servido desde `widgets/` en localhost (p. ej. `python -m http.server 8788 -d widgets`). Carga el widget como Mosaic (blob + sandbox), responde al contrato v1, simula ventana anclada, puente apagado y `unavailable`. La opción "sin sandbox" solo sirve para automatizar clics; no equivale a Mosaic.
+- Fuente Aeruno: licencia de uso personal. Nunca en el repo ni incrustada en archivos versionados. `node widgets/_tools/incrustar-fuente.mjs <widget.html> <fuente.otf>` genera la versión para pegar en `widgets/_local/` (excluida de git, con BOM).
+- Copiar al portapapeles siempre con UTF-8 (Windows PowerShell 5.1 lee sin BOM como ANSI y rompe tildes y ñ):
+  `Get-Content "<archivo>" -Raw -Encoding UTF8 | Set-Clipboard`
+- `widgets/**/*.json` está en `.gitignore`: los JSON sintéticos de prueba quedan locales.
+
 ## Seguridad y datos
 - Nunca credenciales ni claves en el HTML. No revelar las claves de los conectores existentes.
 - No leer ni subir JSON personales, audio ni respaldos. Este repositorio es público: solo código.
@@ -41,7 +47,7 @@ Esta carpeta contiene widgets HTML autocontenidos que se pegan en el widget HTML
 ## Inventario (según historial; verificar contra los archivos reales)
 - Eisenhower V5: matriz Hacer / Programar / Delegar / Terminada; puntos arrastrables con nombre y HEX. JSON `puntos_eisenhower.json`, puerto 8768.
 - Habit Calendar V4: grilla mensual; ciclo sin marca → cruz roja → ticket verde; contadores, % sobre días registrados, navegación mensual. JSON `habitos_registros.json`, puerto 8767.
-- Sleep Rhythm V3: promedios de hora de dormir y despertar, noches registradas; gráficos e historial plegables; navegación semanal; promedio correcto cruzando medianoche. JSON `registros_sueno.json`. Primer candidato a migrar.
+- Sleep Rhythm V4 (`widgets/sleep-rhythm/`, diseño MU/TH/UR): guarda con mosaic-store (`{ records: { fecha: { bed, wake } }, prefs: { crt, goal, margin } }`); períodos 7D/30D/90D/TODO (30D por defecto); promedios circulares; ecualizadores de hora de dormir y despertar; tendencia de 26 semanas; grilla de registro con objetivo de hora de dormir (verde cumplido, rojo no cumplido, amarillo atípica); importa `registros_sueno.json`, respaldos y JSON pegado. Probado en Mosaic real con datos sintéticos (2026-11-27). El conector (puerto 8766) y sus VBS siguen activos como respaldo hasta confirmar el uso diario.
 - Deadline Radar: tarea, inicio, entrega, punto HEX, barra de tiempo restante, completadas plegables. JSON `deadline_radar_datos.json`, puerto 8769.
 - Pomodoro V4: tiempos configurables, MP3 hasta 12 MB con volumen y amplificación. `pomodoro_preferencias.json` y `pomodoro_alerta.mp3`. Sin feedback tras la última entrega.
 - Time Budget: barra por actividades y tiempo libre, reinicio diario. Feedback pendiente.
