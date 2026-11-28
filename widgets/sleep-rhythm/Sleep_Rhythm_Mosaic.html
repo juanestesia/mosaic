@@ -151,6 +151,15 @@ svg { display: block; width: 100%; overflow: visible; }
 .opts .pv { margin-top: 8px; border: 1px solid var(--ph2); padding: 8px; font-size: 10.5px; }
 .opts .pv p { margin: 0 0 3px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.confirm { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 20px; background: rgba(2,6,4,.82);
+  --ph: #9dffc4; --ph2: rgba(157,255,196,.58); --red: #ff6a5a; --white: #f2fff7; --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color: var(--ph); font: 11.5px/1.45 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .06em; text-shadow: 0 0 6px rgba(157,255,196,.5); }
+.confirm .box { max-width: 400px; border: 1px solid var(--red); border-radius: 6px; padding: 14px 16px; background: #050e09; box-shadow: 0 0 18px rgba(255,106,90,.25); }
+.confirm h2 { margin: 0 0 8px; font-family: 'Aeruno', 'Cascadia Mono', Consolas, monospace; font-size: 12px; letter-spacing: .2em; color: var(--red); font-weight: normal; }
+.confirm p { margin: 0 0 6px; font-size: 10.5px; }
+.confirm .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.confirm:not([hidden]) .box { animation: c-in 160ms var(--ease-out) both; }
+@keyframes c-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 .junk { display: flex; justify-content: space-between; gap: 8px; font-size: 8.5px; color: var(--ph2); opacity: .7; margin-top: 10px; letter-spacing: .14em; white-space: nowrap; overflow: hidden; }
 
 /* ---- arranque ---- */
@@ -170,7 +179,7 @@ svg { display: block; width: 100%; overflow: visible; }
 @keyframes b-sync { 0% { transform: translateX(0); } 25% { transform: translateX(-3px); } 50% { transform: translateX(2px); } 75% { transform: translateX(-1px); } 100% { transform: translateX(0); } }
 
 @media (max-width: 470px) { .axis { font-size: 7px; } .minis { grid-template-columns: 1fr 1fr; } .minis div:nth-child(2) { border-right: 0; } .minis div:nth-child(-n+2) { border-bottom: 1px solid var(--ph3); } }
-@media (prefers-reduced-motion: reduce) { .grain, .sweep, .cursor, .flick, .sync.busy i { animation: none; } .trace, .cell, .seg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .confirm .box { animation: none !important; } .grain, .sweep, .cursor, .flick, .sync.busy i { animation: none; } .trace, .cell, .seg { transition: none; } }
 </style></head>
 <body>
 <div class="wa" id="w" data-crt="on">
@@ -222,6 +231,7 @@ svg { display: block; width: 100%; overflow: visible; }
         <button type="button" class="btn" id="pasteBtn">[ PEGAR JSON ]</button>
         <button type="button" class="btn" id="exportBtn">[ EXPORTAR ]</button>
         <button type="button" class="btn" id="crtBtn">[ EFECTO TUBO: SÍ ]</button>
+        <button type="button" class="btn del" id="wipeBtn">[ BORRAR TODO EL REGISTRO ]</button>
       </div>
       <textarea id="txt" hidden spellcheck="false" aria-label="JSON de noches"></textarea>
       <div class="row" id="txtRow" hidden><button type="button" class="btn" id="txtImport">[ IMPORTAR TEXTO ]</button><button type="button" class="btn" id="txtSelect">[ SELECCIONAR TODO ]</button></div>
@@ -231,6 +241,12 @@ svg { display: block; width: 100%; overflow: visible; }
     <div class="junk pre" id="junk"><span id="j1"></span><span id="j2"></span><span id="j3"></span></div>
   </div>
 </div>
+  <!-- confirmación propia (el sandbox no permite confirm()); fuera de .wa para fijarla a la vista -->
+  <div class="confirm" id="wipeDlg" hidden><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="wipeT" aria-describedby="wipeD">
+    <h2 id="wipeT">⚠ BORRAR TODO EL REGISTRO</h2>
+    <div id="wipeD"><p id="wipeN"></p><p>NO SE PUEDE DESHACER (CTRL+Z DE MOSAIC NO LO RECUPERA). SE CONSERVAN EL OBJETIVO Y LAS OPCIONES.</p><p>SI QUIERES UN RESPALDO, EXPORTA ANTES.</p></div>
+    <div class="row"><button type="button" class="btn" id="wipeNo">[ CANCELAR ]</button><button type="button" class="btn" id="wipeExp">[ EXPORTAR PRIMERO ]</button><button type="button" class="btn del" id="wipeYes">[ SÍ, BORRAR TODO ]</button></div>
+  </div></div>
 <script>
 /* mosaic-store v1 inicio — fuente: widgets/_lib/mosaic-store.js (no editar copias; actualizar aquí y volver a copiar) */
 // Capa de guardado para widgets HTML de Mosaic sobre el puente postMessage v1
@@ -679,6 +695,28 @@ $('exportBtn').onclick = () => {
   $('txt').select(); optMsg(`RESPALDO DE ${Object.keys(rec).length} NOCHES SELECCIONADO: COPIA CON CTRL+C.`);
 };
 $('txtSelect').onclick = () => { $('txt').focus(); $('txt').select(); };
+// Borrar todo: pide confirmación en una ventana propia (Esc o CANCELAR la cierran).
+function wipeClose() { $('wipeDlg').hidden = true; $('wipeBtn').focus(); }
+$('wipeBtn').onclick = () => {
+  const n = Object.keys(rec).length;
+  if (!n) { optMsg('NO HAY NOCHES QUE BORRAR.'); return; }
+  $('wipeN').textContent = `SE BORRARÁN LAS ${n} NOCHES GUARDADAS.`;
+  $('wipeDlg').hidden = false; $('wipeNo').focus();
+};
+$('wipeNo').onclick = wipeClose;
+$('wipeExp').onclick = () => { $('wipeDlg').hidden = true; $('exportBtn').click(); };
+$('wipeYes').onclick = () => {
+  const n = Object.keys(rec).length; rec = {}; sel = null; pending = null;
+  $('pv').hidden = true; $('del').hidden = true; $('wipeDlg').hidden = true; $('wipeBtn').focus();
+  optMsg(`REGISTRO BORRADO (${n} NOCHES).`); say('REGISTRO VACÍO.'); persist(); render(true);
+};
+$('wipeDlg').onclick = e => { if (e.target === $('wipeDlg')) wipeClose(); };
+$('wipeDlg').onkeydown = e => {
+  if (e.key === 'Escape') { e.preventDefault(); wipeClose(); return; }
+  if (e.key !== 'Tab') return;
+  const b = [...$('wipeDlg').querySelectorAll('button')], i = b.indexOf(document.activeElement);
+  e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+};
 $('crtBtn').onclick = () => { prefs.crt = !prefs.crt; W.dataset.crt = prefs.crt ? 'on' : 'off'; $('crtBtn').textContent = `[ EFECTO TUBO: ${prefs.crt ? 'SÍ' : 'NO'} ]`; persist(); };
 
 // ---------- decoración "inútil" (pero real) ----------
