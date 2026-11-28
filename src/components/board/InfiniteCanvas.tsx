@@ -245,6 +245,9 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasHandle, Props>(function Infinite
     applyView({ x: cx - (cx - ox) * ratio, y: cy - (cy - oy) * ratio }, clamped)
   }, [applyView])
 
+  // fork: Das Rad zoomt immer (Maus wie Touchpad). Verschieben per Rad bzw.
+  // Zwei-Finger-Wischen nur mit gedrückter Leertaste — dieselbe Taste, die
+  // schon Ziehen-zum-Verschieben aktiviert.
   const handleWheel = useCallback((e: WheelEvent) => {
     // If wheel is over a scrollable element inside a widget, let it scroll natively
     if (!e.ctrlKey && !e.metaKey) {
@@ -262,10 +265,12 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasHandle, Props>(function Infinite
     const rect = containerRef.current?.getBoundingClientRect()
     const cx = e.clientX - (rect?.left ?? 0)
     const cy = e.clientY - (rect?.top  ?? 0)
-    if (e.ctrlKey || e.metaKey) {
-      applyZoom(zoomRef.current * (1 - e.deltaY * ZOOM_SPEED), cx, cy)
-    } else {
+    if (spaceDown.current && !e.ctrlKey && !e.metaKey) { // fork: war else-Zweig ohne Leertaste
       applyView({ x: offsetRef.current.x - e.deltaX, y: offsetRef.current.y - e.deltaY }, zoomRef.current)
+    } else {
+      // fork: deltaMode 1 (Zeilen) wie ~33 px pro Zeile behandeln
+      const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
+      applyZoom(zoomRef.current * (1 - dy * ZOOM_SPEED), cx, cy)
     }
   }, [applyView, applyZoom])
 
@@ -295,10 +300,31 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasHandle, Props>(function Infinite
     updateMinimap()
   }, [boardId, updateMinimap])
 
+  // fork: Rechte Maustaste gedrückt halten verschiebt ebenfalls. Ein Rechtsklick
+  // ohne Bewegung bleibt ein normaler Rechtsklick (Kontextmenüs); nach einem
+  // echten Ziehen wird das folgende contextmenu-Event geschluckt.
+  const RIGHT_PAN_THRESHOLD = 4
+  const rightPan           = useRef(false)
+  const swallowContextMenu = useRef(false)
+
+  useEffect(() => {
+    const onCtx = (e: MouseEvent) => {
+      if (!swallowContextMenu.current) return
+      swallowContextMenu.current = false
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    window.addEventListener('contextmenu', onCtx, true)
+    return () => window.removeEventListener('contextmenu', onCtx, true)
+  }, [])
+
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button === 1 || spaceDown.current) {
+    const right = e.button === 2 && e.pointerType === 'mouse' // fork
+    if (e.button === 1 || spaceDown.current || right) {
       e.preventDefault()
       isPanning.current = true
+      rightPan.current  = right // fork
+      swallowContextMenu.current = false // fork
       panStart.current  = { px: e.clientX, py: e.clientY, ox: offsetRef.current.x, oy: offsetRef.current.y }
       containerRef.current?.setPointerCapture(e.pointerId)
     }
@@ -306,13 +332,24 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasHandle, Props>(function Infinite
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (!isPanning.current) return
+    // fork: beim Rechtsklick erst ab kleiner Bewegung verschieben
+    if (rightPan.current && !swallowContextMenu.current) {
+      if (Math.hypot(e.clientX - panStart.current.px, e.clientY - panStart.current.py) < RIGHT_PAN_THRESHOLD) return
+      swallowContextMenu.current = true
+    }
     applyView({
       x: panStart.current.ox + (e.clientX - panStart.current.px),
       y: panStart.current.oy + (e.clientY - panStart.current.py),
     }, zoomRef.current)
   }, [applyView])
 
-  const onPointerUp = useCallback(() => { isPanning.current = false }, [])
+  const onPointerUp = useCallback(() => {
+    isPanning.current = false
+    rightPan.current  = false // fork
+    // fork: falls nach dem Ziehen kein contextmenu kommt (z. B. Linux/Mac
+    // feuern es schon beim Drücken), den Schalter nicht stehen lassen
+    if (swallowContextMenu.current) setTimeout(() => { swallowContextMenu.current = false }, 300)
+  }, [])
 
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
