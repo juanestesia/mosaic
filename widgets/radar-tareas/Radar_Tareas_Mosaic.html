@@ -166,6 +166,28 @@ textarea.out { width: 100%; height: 130px; margin-top: 6px; background: rgba(0,0
 .dlg > .x, .sel > .x, .box > .x { position: absolute; top: 4px; right: 4px; }
 .dlg p, .box p { margin: 0 0 6px; color: var(--ph); } .dlg p b, .box p b { color: var(--white); font-weight: 400; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+/* mini tareas dentro del panel de contacto */
+.subs { margin: 6px 0 2px; border-top: 1px dashed var(--ph3); padding-top: 5px; }
+.subs-h { display: flex; align-items: center; gap: 8px; font-size: 8.5px; letter-spacing: .12em; color: var(--ph2); margin-bottom: 3px; }
+.subs-h b { color: var(--white); font-weight: 400; }
+.subs-bar { flex: 1; height: 3px; background: var(--ph3); position: relative; overflow: hidden; }
+.subs-bar i { position: absolute; inset: 0 auto 0 0; background: var(--ok); box-shadow: 0 0 6px var(--ok); transition: width 700ms var(--ease-out); }
+.subs ul { list-style: none; margin: 0; padding: 0 2px 0 0; max-height: 156px; overflow: auto; }
+.subs li { display: flex; align-items: center; gap: 7px; padding: 2px 0; }
+.sub-c { flex: none; width: 13px; height: 13px; border: 1px solid var(--ph2); background: transparent; padding: 0; cursor: pointer; position: relative; }
+.sub-c[aria-checked="true"] { border-color: var(--ok); background: rgba(111,240,196,.14); }
+.sub-c[aria-checked="true"]::after { content: ''; position: absolute; left: 3.5px; top: .5px; width: 3px; height: 7px; border: solid var(--ok); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.sub-t { flex: 1; min-width: 0; color: var(--white); cursor: pointer; overflow-wrap: anywhere; transition: color 300ms; }
+.subs li.done .sub-t { color: var(--ph2); text-decoration: line-through; text-decoration-color: var(--ok); }
+.subs li .x { font-size: 12px; opacity: .5; } .subs li:hover .x { opacity: 1; }
+.subs li.just .sub-c { animation: subpop 560ms var(--ease-out); }
+.subs li.just .sub-t { animation: subflash 800ms ease-out; }
+@keyframes subpop { 0% { transform: scale(.5); } 55% { transform: scale(1.4); box-shadow: 0 0 12px var(--ok); } 100% { transform: none; } }
+@keyframes subflash { 0% { color: var(--ok); text-shadow: 0 0 8px var(--ok); } 100% { color: var(--ph2); } }
+.sub-f { display: flex; gap: 5px; margin-top: 4px; }
+.sub-f input { flex: 1; min-width: 0; background: rgba(0,0,0,.35); border: 1px solid var(--ph3); color: var(--white); padding: 3px 6px; font-size: 10.5px; outline: 0; caret-color: var(--ph); text-shadow: none; }
+.sub-f input:focus { border-color: var(--ph); } .sub-f input::placeholder { color: var(--ph3); }
+.sub-f button { background: transparent; border: 1px solid var(--ph2); color: var(--ph); padding: 0 8px; cursor: pointer; }
 @keyframes popin { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 .sel.out, .dlg.out, .modal.out .box { animation: popout 230ms cubic-bezier(.5,0,.9,.4) forwards; pointer-events: none; }
 .modal.out { animation: fadeout 230ms forwards; }
@@ -455,7 +477,7 @@ const DOW = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
 const MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 const RINGS = [['HOY', 24], ['3 D', 72], ['1 SEM', 168], ['2 SEM', 336], ['1 MES', 720]];
 const MODES = ['bloque', 'diario', 'dias'];
-const LOG_MAX = 5000, TASK_MAX = 300;
+const LOG_MAX = 5000, TASK_MAX = 300, SUB_MAX = 30, SUB_LEN = 80;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -647,8 +669,20 @@ function cleanTask(x) {
     sessionMin: num(x.sessionMin), imp: [1, 2, 3].includes(x.imp) ? x.imp : 2, spent: Math.max(0, num(x.spent, 0)),
     sessions: Math.max(0, Math.round(num(x.sessions, 0))), progress: clamp(num(x.progress, 0), 0, 1),
     doseDay: typeof x.doseDay === 'string' ? x.doseDay.slice(0, 10) : null, created: num(x.created, now()), touched: num(x.touched, now()),
+    subs: cleanSubs(x.subs),
   };
 }
+// mini tareas: [{ id, txt, done }], máx. SUB_MAX por tarea
+function cleanSubs(a) {
+  const seen = new Set();
+  return (Array.isArray(a) ? a : []).filter((s) => s && typeof s.txt === 'string' && s.txt.trim()).slice(0, SUB_MAX).map((s) => {
+    let id = typeof s.id === 'string' && s.id ? s.id.slice(0, 12) : subId();
+    while (seen.has(id)) id = subId();
+    seen.add(id);
+    return { id, txt: s.txt.trim().slice(0, SUB_LEN), done: s.done === true };
+  });
+}
+function subId() { return Math.random().toString(36).slice(2, 9); }
 function cleanLog(l) {
   if (!l || typeof l !== 'object' || !['fin', 'dosis', 'sesion'].includes(l.k)) return null;
   const at = num(l.at); if (at == null) return null;
@@ -676,7 +710,7 @@ function sanitize(d) {
   return out;
 }
 function snapshot() {
-  const tasks = live().map((t) => ({ id: t.id, name: t.name, area: t.area, type: t.type, mode: t.mode, due: t.due, est: t.est, daily: t.daily, days: t.days, sessionMin: t.sessionMin, imp: t.imp, spent: Math.round((t.spent || 0) * 10) / 10, sessions: t.sessions, progress: t.progress, doseDay: t.doseDay, created: t.created, touched: t.touched }));
+  const tasks = live().map((t) => ({ id: t.id, name: t.name, area: t.area, type: t.type, mode: t.mode, due: t.due, est: t.est, daily: t.daily, days: t.days, sessionMin: t.sessionMin, imp: t.imp, spent: Math.round((t.spent || 0) * 10) / 10, sessions: t.sessions, progress: t.progress, doseDay: t.doseDay, created: t.created, touched: t.touched, subs: (t.subs || []).map((s) => ({ id: s.id, txt: s.txt, done: s.done })) }));
   return { tasks, log: S.log, hoy: S.hoy.filter((id) => tasks.some((t) => t.id === id)), eng: S.eng && tasks.some((t) => t.id === S.eng.id) ? S.eng : null, seq: S.seq, areas: S.areas, prefs: S.prefs };
 }
 function applyData(d) {
@@ -1087,12 +1121,34 @@ function renderSel() {
   const el = $('sel'), t = S.sel && task(S.sel);
   if (!t || t.dying) { hideAnim(el); return; }
   const o = info(t), inHoy = S.hoy.includes(t.id);
+  // conserva lo que se está escribiendo en la mini tarea si el panel se redibuja
+  const di = $('subIn'), keep = di && di.dataset.id === t.id ? di.value : '', foc = di && document.activeElement === di && di.dataset.id === t.id;
+  const L = t.subs || [], nd = L.filter((s) => s.done).length, ratio = L.length ? nd / L.length : 0;
   showAnim(el);
   el.innerHTML = `<div class="sel-h st-${o.state}"><small>${t.id} · ${esc(t.area)} · ${esc(t.type)} · ${'!'.repeat(t.imp)}</small><b>${esc(t.name)}</b></div>` +
     `<div class="sel-l">${t.due ? 'ENTREGA ' + fdate(t.due) + ' ' + ftime(t.due) + ' · FALTAN ' + fleft(o.until) : 'SIN FECHA · ÓRBITA EXTERIOR'}</div><div class="sel-l">${o.note}</div>` +
     `<div class="sel-l dim">ESTADO: ${STATE_TXT[o.state]}</div>` +
+    `<div class="subs">${L.length ? `<div class="subs-h">MINI TAREAS<span class="subs-bar"><i style="width:${ratio * 100}%"></i></span><b>${nd}/${L.length}</b></div>` : ''}` +
+    `<ul>${L.map((s) => `<li class="${s.done ? 'done' : ''}${s.id === subJust ? ' just' : ''}"><button class="sub-c" role="checkbox" aria-checked="${s.done}" data-act="subtog" data-id="${t.id}" data-s="${s.id}" title="${s.done ? 'Desmarcar' : 'Marcar como hecha'}"></button>` +
+      `<span class="sub-t" data-act="subtog" data-id="${t.id}" data-s="${s.id}">${esc(s.txt)}</span><button class="x" data-act="subdel" data-id="${t.id}" data-s="${s.id}" title="Borrar mini tarea">×</button></li>`).join('')}</ul>` +
+    (L.length < SUB_MAX ? `<form class="sub-f" id="subF" data-id="${t.id}"><input id="subIn" data-id="${t.id}" maxlength="${SUB_LEN}" autocomplete="off" placeholder="+ MINI TAREA (ENTER PARA AÑADIR)"><button type="submit" title="Añadir">+</button></form>` : `<div class="sel-l dim">MÁXIMO ${SUB_MAX} MINI TAREAS</div>`) + '</div>' +
     `<div class="btns"><button class="pri" data-act="engage" data-id="${t.id}">ENGANCHAR ▸</button><button data-act="${inHoy ? 'unhoy' : 'tohoy'}" data-id="${t.id}">${inHoy ? 'QUITAR DE HOY' : 'A HOY'}</button>` +
     `<button data-act="finish" data-id="${t.id}">${doneLabel(t)}</button><button data-act="edit" data-id="${t.id}">EDITAR</button><button data-act="drop" data-id="${t.id}" title="Soltarla también es decidir">SOLTAR</button></div><button class="x" data-act="close" title="Cerrar">×</button>`;
+  subJust = null;
+  const ni = $('subIn'); if (ni) { ni.value = keep; if (foc) ni.focus(); }
+  // la barra avanza desde el valor anterior
+  const bar = el.querySelector('.subs-bar i'), prev = subPrev.get(t.id);
+  if (bar && prev != null && prev !== ratio && !reduce) { bar.style.transition = 'none'; bar.style.width = prev * 100 + '%'; void bar.offsetWidth; bar.style.transition = ''; bar.style.width = ratio * 100 + '%'; }
+  subPrev.set(t.id, ratio);
+}
+let subJust = null; const subPrev = new Map();
+function addSub(t, txt) {
+  txt = txt.trim().slice(0, SUB_LEN); if (!txt) return false;
+  t.subs = t.subs || [];
+  if (t.subs.length >= SUB_MAX) { toast(`<b>MÁXIMO ${SUB_MAX} MINI TAREAS</b>`, 'warn'); return false; }
+  t.subs.push({ id: subId(), txt, done: false }); t.touched = now();
+  SND.tick(); persist(); renderSel();
+  return true;
 }
 const stale = () => live().filter((t) => !t.pending && now() - t.touched > 14 * DAY);
 function renderHud() {
@@ -1275,6 +1331,19 @@ function act(e) {
   } else if (a === 'tohoy') {
     if (S.hoy.length >= 3) { toast('<b>HOY YA TIENE 3</b><span>QUITA UNA ANTES DE SUMAR OTRA</span>', 'warn'); return; }
     S.hoy.push(t.id); t.touched = now();
+  } else if (a === 'subtog' || a === 'subdel') {
+    const L = t.subs || [], s = L.find((x) => x.id === btn.dataset.s); if (!s) return;
+    t.touched = now();
+    if (a === 'subdel') t.subs = L.filter((x) => x !== s);
+    else {
+      s.done = !s.done;
+      if (s.done) {
+        subJust = s.id; SND.tick();
+        const all = L.length > 1 && L.every((x) => x.done), b = R.blips.get(t.id);
+        if (b && b.x != null && !reduce) { const [x, y] = relHost(b.x, b.y), ts = performance.now(); (all ? [0, 180] : [0]).forEach((d, i) => R.fx.push({ k: 'ring', x, y, c: col.ok, size: 30 + i * 30, t0: ts + d, dur: 1000 })); }
+        if (all) { SND.done(); toast(`<b>MINI TAREAS COMPLETAS</b><span>${esc(t.name.toUpperCase())} · ${L.length}/${L.length}</span>`); }
+      }
+    }
   } else if (a === 'unhoy') S.hoy = S.hoy.filter((x) => x !== t.id);
   else if (a === 'drop') {
     const b = R.blips.get(t.id); t.dying = true; S.hoy = S.hoy.filter((x) => x !== t.id); if (S.eng?.id === t.id) S.eng = null; if (S.sel === t.id) S.sel = null;
@@ -1451,6 +1520,12 @@ function boot(lines, done) {
 
 // ---------- eventos e inicio ----------
 W.addEventListener('click', act);
+W.addEventListener('submit', (e) => {
+  if (e.target.id !== 'subF') return;
+  e.preventDefault();
+  const t = task(e.target.dataset.id), inp = $('subIn');
+  if (t && inp && addSub(t, inp.value)) { const ni = $('subIn'); if (ni) { ni.value = ''; ni.focus(); } }
+});
 cv.addEventListener('pointermove', (e) => { hover = hitTest(e); cv.style.cursor = hover ? 'pointer' : 'crosshair'; });
 cv.addEventListener('pointerleave', () => { hover = null; });
 cv.addEventListener('click', (e) => { const id = hitTest(e); S.sel = id && id === S.sel ? null : id; if (S.sel) SND.tick(); renderSel(); });

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo A · Terminal de cargos</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== A · Terminal de cargos: fósforo verde vertical, mismo sistema que Sleep Rhythm (MU/TH/UR) ===== */
+.wa {
+  --ph: #9dffc4; --ph2: rgba(157,255,196,.58); --ph3: rgba(157,255,196,.18); --ph4: rgba(157,255,196,.07);
+  --glow: rgba(157,255,196,.5); --white: #f2fff7; --warn: #ffe45c; --hot: #ff6a5a; --ok: #9dffc4; --amb: #ffbd5c; --bg0: #030a06;
+  width: 780px; padding: 18px 20px 14px; border: 1px solid var(--ph3); border-radius: 14px;
+  background: radial-gradient(130% 90% at 50% 45%, #0b2018 0%, #05100b 70%, #020604 100%);
+}
+.ruler { height: 8px; margin: 8px 0 12px; border-top: 1px solid var(--ph3);
+  background: repeating-linear-gradient(to right, var(--ph3) 0 1px, transparent 1px 10px) top/100% 4px no-repeat,
+              repeating-linear-gradient(to right, var(--ph2) 0 1px, transparent 1px 50px) top/100% 8px no-repeat; }
+.kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; border: 1px solid var(--ph3); margin-bottom: 12px; }
+.kpis div { padding: 7px 10px; border-right: 1px solid var(--ph3); min-width: 0; }
+.kpis div:last-child { border-right: 0; }
+.kpis label { display: block; font-size: 8.5px; letter-spacing: .2em; color: var(--ph2); }
+.kpis .num { display: block; font-size: 22px; color: var(--white); line-height: 1.15; margin: 2px 0; }
+.kpis div:first-child .num { font-size: 32px; text-shadow: 0 0 14px var(--glow); }
+.kpis small { display: block; font-size: 8px; color: var(--ph2); opacity: .8; letter-spacing: .02em; line-height: 1.3; }
+.panel { position: relative; border: 1px solid var(--ph3); padding: 8px 10px; margin-bottom: 10px; }
+.panel::before, .panel::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid var(--ph2); }
+.panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; } .panel::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+.sec { color: var(--ph2); }
+.sec b { color: var(--ph); font-weight: 400; }
+/* próximos cobros */
+.up { display: grid; grid-template-columns: 74px 1fr auto auto; gap: 2px 12px; align-items: center; }
+.up > * { padding: 3px 0; border-bottom: 1px dashed var(--ph3); }
+.up .cd { font-family: var(--num); font-size: 14px; color: var(--white); }
+.up .nm { color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up .nm small { color: var(--ph2); margin-left: 8px; font-size: 8.5px; }
+.up .am { text-align: right; color: var(--white); }
+.up .tg { font-size: 8px; letter-spacing: .14em; text-align: right; color: var(--ph2); min-width: 92px; }
+.up .al { color: var(--hot) !important; }
+.up .tg.al { border: 1px solid var(--hot); padding: 0 4px; text-align: center; animation: blink 1.2s steps(2) infinite; }
+.up .more { grid-column: 1 / -1; color: var(--ph2); font-size: 9px; border: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* ecualizador por categoría */
+.eqw { display: grid; grid-template-columns: 42px 1fr; gap: 6px; }
+.yax { position: relative; height: 118px; font-size: 7.5px; color: var(--ph2); border-right: 1px solid var(--ph3); }
+.yax span { position: absolute; right: 5px; transform: translateY(50%); }
+.eq { display: flex; gap: 6px; height: 118px; align-items: stretch; }
+.eq .c { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; }
+.eq .c i { flex: 1; background: var(--ph4); border: 1px solid var(--ph3); }
+.eq .c i.on { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 6px var(--glow); }
+.eq .c i.on.pk { background: var(--white); }
+.eqx { display: flex; gap: 6px; margin: 4px 0 0 48px; font-size: 7.5px; color: var(--ph2); }
+.eqx span { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eqx span b { display: block; color: var(--white); font-weight: 400; font-size: 8.5px; }
+/* calendario */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal .h { font-size: 7.5px; color: var(--ph2); text-align: center; letter-spacing: .1em; }
+.cal button { position: relative; height: 26px; background: transparent; border: 1px solid var(--ph4); color: var(--ph2); font-size: 9px; text-align: left; padding: 1px 3px; cursor: pointer; text-shadow: inherit; }
+.cal button small { position: absolute; right: 2px; bottom: 1px; font-size: 7px; color: var(--white); }
+.cal button.c { border-color: var(--ph2); color: var(--white); background: linear-gradient(to top, var(--ph3) var(--h), transparent var(--h)); }
+.cal button.al { border-color: var(--hot); }
+.cal button.td { outline: 1px solid var(--white); outline-offset: 1px; }
+.cal button.past { opacity: .45; }
+.cal button.sel { box-shadow: 0 0 10px var(--glow); }
+.read { min-height: 28px; margin-top: 6px; font-size: 9px; color: var(--ph2); }
+.read b { color: var(--white); font-weight: 400; }
+/* lista */
+table.ls { width: 100%; border-collapse: collapse; font-size: 10px; }
+.ls th { text-align: left; font-weight: 400; color: var(--ph2); font-size: 7.5px; letter-spacing: .16em; padding: 0 6px 4px 0; border-bottom: 1px solid var(--ph3); }
+.ls td { padding: 4px 6px 4px 0; border-bottom: 1px dashed var(--ph3); white-space: nowrap; }
+.ls td.r, .ls th.r { text-align: right; }
+.ls .nm { background: none; border: 0; padding: 0; color: var(--white); cursor: pointer; text-shadow: inherit; text-align: left; }
+.ls .nm:hover { color: var(--ph); }
+.ls small { display: block; font-size: 7.5px; color: var(--ph2); letter-spacing: .08em; }
+.ls tr.off td { opacity: .45; }
+.ls .st { font-size: 7.5px; letter-spacing: .12em; border: 1px solid currentColor; padding: 0 3px; }
+.ls .up1 { color: var(--amb); font-size: 8px; }
+.waste { display: flex; align-items: baseline; gap: 14px; }
+.waste .num { font-size: 26px; color: var(--hot); text-shadow: 0 0 12px rgba(255,106,90,.5); }
+.waste p { margin: 0; font-size: 9px; color: var(--ph2); line-height: 1.4; }
+.waste p b { color: var(--white); font-weight: 400; }
+.foot { display: flex; justify-content: space-between; gap: 10px; font-size: 8px; color: var(--ph3); letter-spacing: .14em; margin-top: 8px; }
+.foot span:nth-child(2) { color: var(--ph2); }
+</style></head>
+<body>
+<nav class="pv"><b>Subscription Tracker · prototipos</b>
+  <a href="A-terminal.html" aria-current="page">A · Terminal de cargos</a><a href="B-contador.html">B · Contador de consumo</a><a href="C-reloj.html">C · Reloj del mes</a>
+  <span class="sp"></span><button id="rb">Repetir arranque</button><button id="crt">Tubo on/off</button><small>datos sintéticos · no guarda</small></nav>
+<div class="stage">
+<div class="wa" id="wa">
+  <div class="grain"></div><div class="sweep"></div><div class="boot"></div>
+  <div class="head" data-b="1">
+    <div><div class="title striped">CARGOS RECURRENTES</div><div class="sync" style="margin-top:4px"><i></i><span>KESTREL SYSTEMS · CONTABILIDAD PERSONAL · CLP</span></div></div>
+    <div class="btns"><button class="pri" id="add">+ AÑADIR</button></div>
+  </div>
+  <div class="ruler" data-b="1"></div>
+  <div class="kpis" data-b="2" id="kpis"></div>
+  <section class="panel" data-b="3"><div class="sec"><b>PRÓXIMOS COBROS</b><span>PRÓXIMOS 31 DÍAS</span></div>
+    <p class="hint">En rojo: cobros en ≤ 3 días, anuales en ≤ 14 días y pruebas gratis por terminar (cancelar antes si no la quieres).</p>
+    <div class="up" id="up"></div></section>
+  <div class="cols">
+    <section class="panel" data-b="4"><div class="sec"><b>GASTO POR CATEGORÍA</b><span>CLP / MES</span></div>
+      <p class="hint">Altura = gasto mensual equivalente de cada categoría (anuales ÷ 12). Solo activas.</p>
+      <div class="eqw"><div class="yax" id="yax"></div><div class="eq" id="eq"></div></div><div class="eqx" id="eqx"></div></section>
+    <section class="panel" data-b="5"><div class="sec"><b id="calT">CALENDARIO</b><span class="btns"><button id="pm">‹</button><button id="nm">›</button></span></div>
+      <p class="hint">Días con cobro encendidos; el relleno sube con el monto. Toca un día para ver qué se cobra.</p>
+      <div class="cal" id="cal"></div><div class="read" id="read"></div></section>
+  </div>
+  <section class="panel" data-b="6"><div class="sec"><b>SUSCRIPCIONES</b><span id="cnt"></span></div>
+    <p class="hint">Toca el nombre para editar. "Al mes" = costo mensual equivalente. Marca de uso: toca para cambiar (la uso → poco → nada).</p>
+    <table class="ls"><thead><tr><th>NOMBRE</th><th>CICLO</th><th class="r">MONTO</th><th class="r">AL MES</th><th>PRÓXIMO</th><th>PAGO</th><th>USO</th></tr></thead><tbody id="ls"></tbody></table></section>
+  <section class="panel" data-b="7"><div class="sec"><b>DINERO DORMIDO</b><span>MARCADAS "NADA"</span></div>
+    <div class="waste" id="waste"></div></section>
+  <div class="foot" data-b="8"><span>NODO 04 · SECTOR 7G</span><span id="clock"></span><span>BUS TARIFARIO 12.88 HZ · OK</span></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const { esc, clp } = SUB;
+let calY = SUB.today().getFullYear(), calM = SUB.today().getMonth(), selDay = null;
+
+function render() {
+  const T = SUB.totals(), t = SUB.today();
+  $('kpis').innerHTML = `
+    <div><label>TOTAL MENSUAL</label><span class="num">${clp(T.month)}</span><small>${T.n} activas · anuales y trimestrales prorrateadas</small></div>
+    <div><label>AL AÑO</label><span class="num">${clp(T.year)}</span><small>si nada cambia</small></div>
+    <div><label>GASTADO ${t.getFullYear()}</label><span class="num">${clp(T.ytd)}</span><small>cobros del 1-ENE a hoy</small></div>
+    <div><label>POR DÍA</label><span class="num">${clp(T.perDay)}</span><small>lo que cuesta cada día de suscripciones</small></div>`;
+  const U = SUB.upcoming(31);
+  const lbl = { cobro: 'COBRO', anual: 'ANUAL', prueba: 'FIN DE PRUEBA' };
+  $('up').innerHTML = U.slice(0, 7).map((u) => `
+    <span class="cd${u.alert ? ' al' : ''}">${SUB.fin(u.n)}</span>
+    <span class="nm">${esc(u.s.name)}<small>${SUB.fdate(u.d)} · ${esc(u.s.pay)}</small></span>
+    <span class="am num">${clp(u.amount)}</span>
+    <span class="tg${u.alert && u.kind !== 'cobro' ? ' al' : u.alert ? ' hot' : ''}">${u.kind === 'prueba' ? (u.alert ? '¡CANCELA O PAGA!' : lbl.prueba) : lbl[u.kind]}</span>`).join('')
+    + (U.length > 7 ? `<span class="more">+ ${U.length - 7} cobros más este período · ${clp(U.slice(7).reduce((x, u) => x + u.amount, 0))}</span>` : '')
+    || '<span class="more">Sin cobros en los próximos 31 días.</span>';
+  // ecualizador
+  const SEG = 12, max = Math.max(1, ...T.byCat.map((c) => c.v)), top = Math.ceil(max / 5000) * 5000;
+  $('yax').innerHTML = [0, .5, 1].map((k) => `<span style="bottom:${k * 100}%">${clp(top * k)}</span>`).join('');
+  $('eq').innerHTML = T.byCat.map((c, ci) => { const lv = Math.round(c.v / top * SEG); return `<div class="c">${Array.from({ length: SEG }, (_, i) => `<i class="${i < lv ? 'on' : ''}${i === lv - 1 ? ' pk' : ''}"></i>`).join('')}</div>`; }).join('');
+  $('eqx').innerHTML = T.byCat.map((c) => `<span title="${esc(c.cat)}"><b>${clp(c.v)}</b>${esc(c.cat)}</span>`).join('');
+  renderCal();
+  // lista
+  const L = SUB.sorted();
+  $('cnt').textContent = L.length + ' REGISTRADAS';
+  $('ls').innerHTML = L.map((s) => {
+    const nx = SUB.next(s), dl = SUB.priceDelta(s), off = s.state === 'pausada' || s.state === 'cancelada';
+    const stc = s.state === 'prueba' ? 'style="color:var(--warn)"' : '';
+    return `<tr class="${off ? 'off' : ''}">
+      <td><button class="nm" data-e="${s.id}">${esc(s.name)}</button><small>${esc(s.cat)}${s.state !== 'activa' ? ` · <span class="st" ${stc}>${SUB.ST[s.state]}</span>` : ''}</small></td>
+      <td>${SUB.CYC[s.cycle][0]}</td>
+      <td class="r num wht">${clp(SUB.amount(s))}${dl ? `<small class="up1">${dl.pct > 0 ? '▲' : '▼'} ${Math.abs(dl.pct).toFixed(1).replace('.', ',')} %</small>` : ''}</td>
+      <td class="r num">${off ? '—' : clp(SUB.monthly(s))}</td>
+      <td>${nx ? SUB.fshort(nx) + `<small>${SUB.fin(SUB.diff(t, nx))}</small>` : '—'}</td>
+      <td>${esc(s.pay) || '—'}</td>
+      <td>${off ? '' : `<button class="use ${s.use || ''}" data-u="${s.id}">${s.use ? SUB.USE[s.use] : 'SIN MARCAR'}</button>`}</td></tr>`;
+  }).join('');
+  const W = SUB.S.subs.filter((s) => s.state === 'activa' && s.use === 'nada');
+  $('waste').innerHTML = `<span class="num">${clp(T.waste)}</span><p>al mes (<b>${clp(T.waste * 12)}</b> al año) en cosas que marcaste como "NADA": <b>${W.map((s) => esc(s.name)).join(', ') || 'ninguna'}</b>.<br>"POCO" suma ${clp(T.low)} al mes. ${T.trial ? `Si no cancelas las pruebas, +${clp(T.trial)} al mes.` : ''}</p>`;
+}
+
+function renderCal() {
+  const t = SUB.today(), map = SUB.monthMap(calY, calM), n = SUB.dim(calY, calM);
+  const first = (new Date(calY, calM, 1).getDay() + 6) % 7;
+  const max = Math.max(1, ...Object.values(map).map((l) => l.reduce((x, c) => x + c.amount, 0)));
+  $('calT').textContent = 'CALENDARIO · ' + SUB.MES[calM] + ' ' + calY;
+  let h = ['LU', 'MA', 'MI', 'JU', 'VI', 'SÁ', 'DO'].map((d) => `<span class="h">${d}</span>`).join('') + '<span></span>'.repeat(first);
+  for (let d = 1; d <= n; d++) {
+    const L = map[d], sum = L ? L.reduce((x, c) => x + c.amount, 0) : 0, date = new Date(calY, calM, d), dd = SUB.diff(t, date);
+    const cls = [L ? 'c' : '', dd === 0 ? 'td' : '', dd < 0 ? 'past' : '', L && dd >= 0 && dd <= 3 ? 'al' : '', selDay === d ? 'sel' : ''].join(' ');
+    h += `<button class="${cls}" data-d="${d}" style="--h:${Math.round(sum / max * 100)}%">${d}${L ? `<small>${L.length > 1 ? '×' + L.length : ''}</small>` : ''}</button>`;
+  }
+  $('cal').innerHTML = h;
+  const L = selDay && map[selDay];
+  const tot = Object.values(map).flat().reduce((x, c) => x + c.amount, 0);
+  $('read').innerHTML = L ? `<b>${String(selDay).padStart(2, '0')}-${SUB.MES[calM]}</b> · ${L.map((c) => `${esc(c.s.name)} <b>${clp(c.amount)}</b>`).join(' · ')}`
+    : `Este mes se cobran <b>${clp(tot)}</b> en ${Object.values(map).flat().length} cargos.`;
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.e) SUB.form($('wa'), SUB.S.subs.find((s) => s.id === b.dataset.e));
+  else if (b.dataset.u) SUB.cycleUse(b.dataset.u);
+  else if (b.dataset.d) { selDay = selDay === +b.dataset.d ? null : +b.dataset.d; renderCal(); }
+});
+$('add').onclick = () => SUB.form($('wa'), null);
+$('pm').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } selDay = null; renderCal(); };
+$('nm').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } selDay = null; renderCal(); };
+$('crt').onclick = () => { const w = $('wa'); w.dataset.crt = w.dataset.crt === 'off' ? 'on' : 'off'; };
+SUB.onChange = render;
+setInterval(() => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString('es-CL') + ' · T+' + Math.floor(performance.now() / 1000) + ' S'; }, 1000);
+const BOOT = ['KESTREL SYSTEMS · TERMINAL DE CARGOS RECURRENTES', '> ENLACE CON MOSAIC ..................... ...', '> LEYENDO LIBRO DE CARGOS .............. OK', '> CALCULANDO PRÓXIMOS COBROS ........... OK'];
+render(); SUB.boot($('wa'), BOOT);
+$('rb').onclick = () => SUB.boot($('wa'), BOOT);
+</script>
+</body></html>

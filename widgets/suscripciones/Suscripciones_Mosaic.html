@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suscripciones · Terminal de cargos</title>
+<style>
+/* Suscripciones V1 (diseño A · terminal de cargos). Gastos recurrentes en CLP.
+   Guarda con el puente de Mosaic vía mosaic-store. La fuente Aeruno NO va en este archivo
+   (licencia de uso personal): widgets/_tools/incrustar-fuente.mjs genera una copia local con la
+   fuente incrustada en el marcador de abajo. */
+/* @fuente-aeruno */
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: transparent; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-thumb { background: rgba(157,255,196,.25); }
+
+.wa {
+  --ph: #9dffc4; --ph2: rgba(157,255,196,.58); --ph3: rgba(157,255,196,.18); --ph4: rgba(157,255,196,.07);
+  --glow: rgba(157,255,196,.5); --white: #f2fff7; --warn: #ffe45c; --hot: #ff6a5a; --ok: #9dffc4; --amb: #ffbd5c; --bg0: #030a06;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --num: 'Aeruno', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  position: relative; min-height: 100%; overflow: hidden; isolation: isolate;
+  padding: 18px 20px 14px; border: 1px solid var(--ph3); border-radius: 14px;
+  background: radial-gradient(130% 90% at 50% 45%, #0b2018 0%, #05100b 70%, #020604 100%);
+  color: var(--ph); font: 11.5px/1.45 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .06em;
+  text-shadow: 0 0 6px var(--glow), .7px 0 rgba(255,70,70,.22), -.7px 0 rgba(70,140,255,.22);
+  filter: saturate(.85) contrast(1.06) brightness(1.02);
+}
+/* capas de tele de tubo: barrido, viñeta, grano y franja que recorre la pantalla */
+.wa::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.26) 0 1px, transparent 1px 3px); }
+.wa::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.grain { position: absolute; inset: -50%; z-index: 4; pointer-events: none; opacity: .07; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite; }
+@keyframes grain { 0% { transform: translate(0,0); } 33% { transform: translate(-4%,3%); } 66% { transform: translate(3%,-5%); } 100% { transform: translate(0,0); } }
+.sweep { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--ph4), transparent) no-repeat;
+  background-size: 100% 90px; animation: sweep 7s linear infinite; }
+@keyframes sweep { from { background-position: 0 -90px; } to { background-position: 0 calc(100% + 90px); } }
+.wa[data-crt="off"]::before, .wa[data-crt="off"]::after, .wa[data-crt="off"] .grain, .wa[data-crt="off"] .sweep { display: none; }
+.wa[data-crt="off"] { filter: none; text-shadow: 0 0 4px rgba(157,255,196,.35); }
+
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: .03em; }
+.hot { color: var(--hot) !important; } .wht { color: var(--white); }
+:focus-visible { outline: 1px solid var(--white); outline-offset: 2px; }
+button, input, select, textarea { font: inherit; letter-spacing: inherit; }
+button:active { transform: scale(.96); }
+@keyframes blink { 50% { opacity: .3; } }
+
+/* cabecera */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.title { font-family: var(--num); font-size: 20px; letter-spacing: .16em; cursor: pointer; background: none; border: 0; padding: 0; text-align: left;
+  color: transparent; background-image: repeating-linear-gradient(to bottom, var(--ph) 0 2px, transparent 2px 4px); -webkit-background-clip: text; background-clip: text;
+  text-shadow: none; filter: drop-shadow(0 0 6px var(--glow)); }
+.sync { display: flex; gap: 7px; align-items: center; font-size: 10px; color: var(--ph2); white-space: nowrap; margin-top: 4px; }
+.sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 8px var(--ph); flex: none; }
+.sync.busy i { background: var(--amb); box-shadow: 0 0 8px var(--amb); animation: blink .5s steps(2) infinite; }
+.sync.bad { color: var(--hot); } .sync.bad i { background: var(--hot); box-shadow: 0 0 8px var(--hot); }
+.ruler { height: 8px; margin: 8px 0 8px; border-top: 1px solid var(--ph3);
+  background: repeating-linear-gradient(to right, var(--ph3) 0 1px, transparent 1px 10px) top/100% 4px no-repeat,
+              repeating-linear-gradient(to right, var(--ph2) 0 1px, transparent 1px 50px) top/100% 8px no-repeat; }
+.msg { min-height: 15px; margin: 0 0 6px; font-size: 9.5px; color: var(--ph2); letter-spacing: .08em; }
+.msg.err { color: var(--hot); }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btns button, .bt { background: transparent; color: var(--ph); border: 1px solid var(--ph3); padding: 3px 9px; cursor: pointer; text-shadow: inherit; transition: transform 140ms var(--ease-out), border-color 140ms; letter-spacing: .1em; }
+.btns button:hover, .bt:hover { border-color: var(--ph); }
+.btns button.pri { color: var(--bg0); background: var(--ph); border-color: var(--ph); text-shadow: none; box-shadow: 0 0 10px var(--glow); }
+.btns button.del { color: var(--hot); border-color: var(--hot); }
+.btns button:disabled { opacity: .4; cursor: default; }
+button.x { background: transparent; border: 0; color: var(--ph2); cursor: pointer; padding: 0 4px; font-size: 14px; text-shadow: inherit; }
+
+/* indicadores */
+.kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; border: 1px solid var(--ph3); margin-bottom: 12px; }
+.kpis div { padding: 7px 10px; border-right: 1px solid var(--ph3); min-width: 0; }
+.kpis div:last-child { border-right: 0; }
+.kpis label { display: block; font-size: 8.5px; letter-spacing: .2em; color: var(--ph2); }
+.kpis .num { display: block; font-size: 22px; color: var(--white); line-height: 1.15; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; }
+.kpis div:first-child .num { font-size: 32px; text-shadow: 0 0 14px var(--glow); }
+.kpis small { display: block; font-size: 8px; color: var(--ph2); opacity: .8; letter-spacing: .02em; line-height: 1.3; }
+
+.panel { position: relative; border: 1px solid var(--ph3); padding: 8px 10px; margin-bottom: 10px; min-width: 0; }
+.panel::before, .panel::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid var(--ph2); }
+.panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; } .panel::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+.sec { color: var(--ph2); letter-spacing: .16em; margin: 0 0 2px; font-size: 10.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sec b { color: var(--ph); font-weight: 400; }
+.hint { font-size: 8.5px; color: var(--ph2); margin: 0 0 7px; line-height: 1.35; letter-spacing: .04em; opacity: .85; }
+.empty { color: var(--ph2); font-size: 10px; padding: 6px 0; }
+
+/* próximos cobros */
+.up { display: grid; grid-template-columns: 74px 1fr auto auto; gap: 0 12px; align-items: center; }
+.up > * { padding: 3px 0; border-bottom: 1px dashed var(--ph3); min-width: 0; }
+.up .cd { font-family: var(--num); font-size: 14px; color: var(--white); white-space: nowrap; }
+.up .nm { color: var(--white); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up .nm small { color: var(--ph2); margin-left: 8px; font-size: 8.5px; }
+.up .am { text-align: right; color: var(--white); }
+.up .tg { font-size: 8px; letter-spacing: .14em; text-align: right; color: var(--ph2); min-width: 100px; white-space: nowrap; }
+.up .al { color: var(--hot) !important; }
+.up .tg.box { border: 1px solid var(--hot); padding: 0 4px; text-align: center; animation: blink 1.2s steps(2) infinite; }
+.up .more { grid-column: 1 / -1; color: var(--ph2); font-size: 9px; border: 0; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* ecualizador por categoría */
+.eqw { display: grid; grid-template-columns: 46px 1fr; gap: 6px; }
+.yax { position: relative; height: 118px; font-size: 7.5px; color: var(--ph2); border-right: 1px solid var(--ph3); }
+.yax span { position: absolute; right: 5px; transform: translateY(50%); white-space: nowrap; }
+.eq { display: flex; gap: 6px; height: 118px; align-items: stretch; }
+.eq .c { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; min-width: 0; }
+.eq .c i { flex: 1; background: var(--ph4); border: 1px solid var(--ph3); transition: background-color 160ms, box-shadow 160ms; }
+.eq .c i.on { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 6px var(--glow); }
+.eq .c i.on.pk { background: var(--white); }
+.eqx { display: flex; gap: 6px; margin: 4px 0 0 52px; font-size: 7.5px; color: var(--ph2); }
+.eqx span { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.eqx span b { display: block; color: var(--white); font-weight: 400; font-size: 8.5px; overflow: hidden; text-overflow: ellipsis; }
+/* calendario */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal .h { font-size: 7.5px; color: var(--ph2); text-align: center; letter-spacing: .1em; }
+.cal button { position: relative; height: 26px; background: transparent; border: 1px solid var(--ph4); color: var(--ph2); font-size: 9px; text-align: left; padding: 1px 3px; cursor: pointer; text-shadow: inherit; min-width: 0; }
+.cal button small { position: absolute; right: 2px; bottom: 1px; font-size: 7px; color: var(--white); }
+.cal button.c { border-color: var(--ph2); color: var(--white); background: linear-gradient(to top, var(--ph3) var(--h), transparent var(--h)); }
+.cal button.al { border-color: var(--hot); }
+.cal button.td { outline: 1px solid var(--white); outline-offset: 1px; }
+.cal button.past { opacity: .45; }
+.cal button.sel { box-shadow: 0 0 10px var(--glow); }
+.read { min-height: 28px; margin-top: 6px; font-size: 9px; color: var(--ph2); }
+.read b { color: var(--white); font-weight: 400; }
+/* lista */
+.tw { overflow-x: auto; }
+table.ls { width: 100%; border-collapse: collapse; font-size: 10px; }
+.ls th { text-align: left; font-weight: 400; color: var(--ph2); font-size: 7.5px; letter-spacing: .16em; padding: 0 6px 4px 0; border-bottom: 1px solid var(--ph3); white-space: nowrap; }
+.ls td { padding: 4px 6px 4px 0; border-bottom: 1px dashed var(--ph3); white-space: nowrap; }
+.ls td.r, .ls th.r { text-align: right; }
+.ls .nm { background: none; border: 0; padding: 0; color: var(--white); cursor: pointer; text-shadow: inherit; text-align: left; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.ls .nm:hover { color: var(--ph); }
+.ls small { display: block; font-size: 7.5px; color: var(--ph2); letter-spacing: .08em; }
+.ls tr.off td { opacity: .45; }
+.ls .st { font-size: 7.5px; letter-spacing: .12em; border: 1px solid currentColor; padding: 0 3px; }
+.ls .st.tr { color: var(--warn); }
+.ls .up1 { color: var(--amb); font-size: 8px; }
+.use { background: transparent; border: 1px solid var(--ph3); color: var(--ph2); font-size: 8px; padding: 1px 5px; cursor: pointer; letter-spacing: .08em; text-shadow: none; white-space: nowrap; }
+.use.si { color: var(--ok); border-color: var(--ok); }
+.use.poco { color: var(--warn); border-color: var(--warn); }
+.use.nada { color: var(--hot); border-color: var(--hot); box-shadow: 0 0 6px var(--hot); }
+.waste { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.waste .num { font-size: 26px; color: var(--hot); text-shadow: 0 0 12px rgba(255,106,90,.5); }
+.waste.zero .num { color: var(--ph); text-shadow: 0 0 12px var(--glow); }
+.waste p { margin: 0; font-size: 9px; color: var(--ph2); line-height: 1.4; flex: 1; min-width: 220px; }
+.waste p b { color: var(--white); font-weight: 400; }
+.foot { display: flex; justify-content: space-between; gap: 10px; font-size: 8px; color: var(--ph3); letter-spacing: .14em; margin-top: 8px; flex-wrap: wrap; }
+.foot span:nth-child(2) { color: var(--ph2); }
+
+/* diálogos (formulario y ajustes) */
+.dlg { position: absolute; z-index: 9; left: 50%; top: 40px; width: min(540px, calc(100% - 24px)); transform: translateX(-50%);
+  background: rgba(3,8,5,.96); border: 1px solid var(--ph2); padding: 10px 12px 12px; font-size: 10px; box-shadow: 0 0 40px rgba(0,0,0,.8), 0 0 18px var(--glow);
+  animation: popin 260ms var(--ease-out) both; }
+.dlg header { display: flex; justify-content: space-between; letter-spacing: .16em; color: var(--white); margin-bottom: 8px; border-bottom: 1px solid var(--ph3); padding-bottom: 5px; }
+.fg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.fg label { display: flex; flex-direction: column; gap: 2px; font-size: 8.5px; letter-spacing: .14em; color: var(--ph2); min-width: 0; }
+.fg .w2 { grid-column: 1 / -1; }
+.fg small { font-size: 7.5px; letter-spacing: .04em; opacity: .75; }
+.fg input, .fg select, .dlg textarea { background: rgba(0,0,0,.45); border: 1px solid var(--ph3); color: var(--white); padding: 4px 6px; font-size: 11px; text-shadow: none; outline: 0; min-width: 0; }
+.fg input:focus, .fg select:focus, .dlg textarea:focus { border-color: var(--ph); }
+.fg select option { background: #08120c; }
+.fg label.chk { flex-direction: row; align-items: center; gap: 6px; }
+.fg label.chk input { margin: 0; accent-color: var(--ph); }
+.hist { grid-column: 1 / -1; font-size: 8.5px; color: var(--ph2); letter-spacing: .06em; }
+.hist b { color: var(--white); font-weight: 400; }
+.dlg .err { color: var(--hot); min-height: 14px; margin: 6px 0 4px; font-size: 9px; letter-spacing: .1em; }
+.dlg h4 { margin: 10px 0 4px; font-weight: 400; font-size: 9.5px; letter-spacing: .18em; color: var(--ph); }
+.dlg textarea { width: 100%; height: 90px; margin-top: 6px; font: 9.5px/1.4 'Cascadia Mono', Consolas, monospace; resize: vertical; }
+.dlg .note { font-size: 8.5px; color: var(--ph2); margin: 4px 0 0; min-height: 12px; }
+.dlg .note.err { color: var(--hot); }
+.dlg.out { animation: popout 230ms cubic-bezier(.5,0,.9,.4) forwards; pointer-events: none; }
+@keyframes popin { from { opacity: 0; transform: translate(-50%, 6px) scale(.98); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes popout { 35% { opacity: 1; filter: brightness(1.8); } 100% { opacity: 0; transform: translate(-50%, 5px) scale(.97); } }
+
+/* arranque */
+.boot { position: absolute; inset: 0; z-index: 8; background: var(--bg0); padding: 22px; font-size: 11.5px; transition: opacity 420ms var(--ease-out); cursor: pointer; }
+.boot.gone { opacity: 0; pointer-events: none; }
+.boot p { margin: 0 0 4px; opacity: 0; } .boot p.in { opacity: 1; }
+.boot .bar { width: 180px; height: 8px; border: 1px solid var(--ph2); margin-top: 10px; padding: 1px; }
+.boot .bar i { display: block; height: 100%; background: var(--ph); box-shadow: 0 0 8px var(--ph); transform-origin: left; transform: scaleX(0); }
+.boot.run .bar i { transform: scaleX(1); transition: transform 1500ms cubic-bezier(.6,.05,.4,1); }
+.pre { opacity: 0; }
+.b-in { animation: b-flick 460ms linear both; }
+@keyframes b-flick { 0% { opacity: 0; } 20% { opacity: .9; } 32% { opacity: .1; } 55% { opacity: 1; } 70% { opacity: .35; } 100% { opacity: 1; } }
+
+@media (max-width: 640px) {
+  .kpis { grid-template-columns: 1fr 1fr; } .kpis div:nth-child(2) { border-right: 0; } .kpis div:nth-child(-n+2) { border-bottom: 1px solid var(--ph3); }
+  .cols { grid-template-columns: 1fr; } .fg { grid-template-columns: 1fr; }
+  .up { grid-template-columns: 62px 1fr auto; } .up .tg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grain, .sweep, .b-in, .dlg, .dlg.out, .up .tg.box, .sync.busy i { animation: none !important; }
+  .boot, .eq .c i { transition: none; }
+}
+</style></head>
+<body>
+<div class="wa" id="wa">
+  <div class="grain"></div><div class="sweep"></div><div class="boot" id="boot"></div>
+  <div class="head" data-b="1">
+    <div><button class="title" id="title" title="Repetir arranque">CARGOS RECURRENTES</button>
+      <div class="sync" id="sync"><i></i><span id="st">CARGANDO</span><span>· KESTREL SYSTEMS · CLP</span></div></div>
+    <div class="btns"><button id="cfg">AJUSTES</button><button class="pri" id="add">+ AÑADIR</button></div>
+  </div>
+  <div class="ruler" data-b="1"></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <div class="kpis" data-b="2" id="kpis"></div>
+  <section class="panel" data-b="3"><div class="sec"><b>PRÓXIMOS COBROS</b><span>PRÓXIMOS 31 DÍAS</span></div>
+    <p class="hint" id="upHint"></p>
+    <div class="up" id="up"></div></section>
+  <div class="cols">
+    <section class="panel" data-b="4"><div class="sec"><b>GASTO POR CATEGORÍA</b><span>CLP / MES</span></div>
+      <p class="hint">Eje vertical: gasto mensual equivalente (anuales ÷ 12, trimestrales ÷ 3). Una columna por categoría; solo activas.</p>
+      <div id="eqBox"><div class="eqw"><div class="yax" id="yax"></div><div class="eq" id="eq"></div></div><div class="eqx" id="eqx"></div></div></section>
+    <section class="panel" data-b="5"><div class="sec"><b id="calT">CALENDARIO</b><span class="btns"><button id="pm" aria-label="Mes anterior">‹</button><button id="nm" aria-label="Mes siguiente">›</button></span></div>
+      <p class="hint">Días con cobro encendidos; el relleno sube con el monto del día. Borde rojo = dentro del aviso. Toca un día.</p>
+      <div class="cal" id="cal"></div><div class="read" id="read"></div></section>
+  </div>
+  <section class="panel" data-b="6"><div class="sec"><b>SUSCRIPCIONES</b><span class="btns"><span id="cnt"></span><button id="offT" hidden></button></span></div>
+    <p class="hint">Toca el nombre para editar. "Al mes" = costo mensual equivalente. Marca de uso: toca para cambiar (la uso → poco → nada → sin marcar).</p>
+    <div class="tw"><table class="ls"><thead><tr><th>NOMBRE</th><th>CICLO</th><th class="r">MONTO</th><th class="r">AL MES</th><th>PRÓXIMO</th><th>PAGO</th><th>USO</th></tr></thead><tbody id="ls"></tbody></table></div></section>
+  <section class="panel" data-b="7"><div class="sec"><b>DINERO DORMIDO</b><span>MARCADAS "NADA"</span></div>
+    <div class="waste" id="waste"></div></section>
+  <div class="foot" data-b="8"><span>NODO 04 · SECTOR 7G</span><span id="clock"></span><span id="junk">BUS TARIFARIO 12.88 HZ · OK</span></div>
+</div>
+<script>
+'use strict';
+/* mosaic-store v1 inicio — fuente: widgets/_lib/mosaic-store.js (no editar copias; actualizar aquí y volver a copiar) */
+// Capa de guardado para widgets HTML de Mosaic sobre el puente postMessage v1
+// (contrato en el CLAUDE.md raíz). Sin dependencias; se copia dentro de cada widget.
+//
+// Uso:
+//   const store = createMosaicStore({ schema: 1, onChange: d => {...}, onStatus: (s, detalle) => {...} })
+//   const datos = await store.load()   // null si no hay datos o si no hay puente (ver store.status)
+//   store.save(datos)                  // con retraso; agrupa cambios seguidos
+//
+// Estados (onStatus): 'cargando' | 'guardado' | 'guardando' | 'sin-puente' | 'error'
+// Detalles de 'error': 'too_large' | 'not_serializable' | 'timeout' | 'unavailable' | 'schema_newer'
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- se usa desde el widget que la incluye
+function createMosaicStore(opts) {
+  opts = opts || {};
+  var FMT = 'mosaic-store';
+  var schema = opts.schema || 1;
+  var debounceMs = opts.debounceMs == null ? 600 : opts.debounceMs;
+  var timeoutMs = opts.timeoutMs || 2000;
+  var retries = opts.retries || 3;
+  var migrate = opts.migrate || null;
+  var onChange = opts.onChange || function () {};
+  var onStatus = opts.onStatus || function () {};
+  var post = opts.post || function (m) { parent.postMessage(m, '*'); };
+  var listen = opts.listen || function (fn) { window.addEventListener('message', function (e) { fn(e.data); }); };
+
+  var seq = 0, waiting = {}, timer = null;
+  var loaded = false, blocked = false, dirty = false, saving = false, pendingData = null;
+  var api = { status: 'cargando', detail: null };
+
+  function setStatus(s, detail) {
+    api.status = s; api.detail = detail || null;
+    try { onStatus(s, api.detail); } catch { /* el widget maneja sus errores */ }
+  }
+
+  function request(op, value) {
+    return new Promise(function (resolve) {
+      var reqId = 'ms' + (++seq);
+      var t = setTimeout(function () { delete waiting[reqId]; resolve({ ok: false, error: 'timeout' }); }, timeoutMs);
+      waiting[reqId] = function (m) { clearTimeout(t); resolve(m); };
+      try {
+        post({ mosaic: 'storage', v: 1, op: op, reqId: reqId, value: value });
+      } catch {
+        clearTimeout(t); delete waiting[reqId];
+        resolve({ ok: false, error: 'not_serializable' });
+      }
+    });
+  }
+
+  // Desempaqueta { fmt, schema, savedAt, data } y migra formatos anteriores.
+  function unwrap(v) {
+    if (v == null) return null;
+    var isEnvelope = typeof v === 'object' && !Array.isArray(v) && v.fmt === FMT;
+    var from = isEnvelope ? v.schema : 0;
+    var data = isEnvelope ? v.data : v;
+    if (from > schema) { blocked = true; setStatus('error', 'schema_newer'); return data; }
+    if (from < schema && migrate) data = migrate(data, from);
+    return data;
+  }
+
+  listen(function (m) {
+    // Las peticiones (llevan op) no son respuestas: si el widget se abre fuera de Mosaic, parent === window y recibiría las suyas.
+    if (!m || m.mosaic !== 'storage' || m.v !== 1 || m.op) return;
+    if (m.event === 'changed') {
+      // Cambios propios sin guardar ganan: se guardarán y reemplazarán a estos.
+      if (!loaded || dirty || saving) return;
+      var d = unwrap(m.value);
+      if (!blocked) setStatus('guardado');
+      try { onChange(d); } catch { /* el widget maneja sus errores */ }
+      return;
+    }
+    var w = waiting[m.reqId];
+    if (w) { delete waiting[m.reqId]; w(m); }
+  });
+
+  api.load = function () {
+    setStatus('cargando');
+    var attempt = 0;
+    function next() {
+      attempt++;
+      return request('get').then(function (r) {
+        if (r.ok) {
+          loaded = true;
+          var data = unwrap(r.value);
+          if (!blocked) setStatus('guardado');
+          return data;
+        }
+        if (r.error === 'timeout' && attempt < retries) return next();
+        // Sin puente o widget no disponible: nunca guardar, para no pisar datos.
+        blocked = true;
+        if (r.error === 'timeout') setStatus('sin-puente'); else setStatus('error', r.error);
+        return null;
+      });
+    }
+    return next();
+  };
+
+  api.save = function (data) {
+    if (!loaded || blocked) return false;
+    pendingData = data; dirty = true;
+    setStatus('guardando');
+    clearTimeout(timer);
+    timer = setTimeout(api.flush, debounceMs);
+    return true;
+  };
+
+  api.flush = function () {
+    clearTimeout(timer); timer = null;
+    if (!dirty || saving || blocked) return Promise.resolve(false);
+    saving = true; dirty = false;
+    var envelope = { fmt: FMT, schema: schema, savedAt: Date.now(), data: pendingData };
+    return request('set', envelope).then(function (r) {
+      saving = false;
+      if (r.ok) {
+        if (dirty) timer = setTimeout(api.flush, debounceMs);
+        else setStatus('guardado');
+        return true;
+      }
+      // too_large / not_serializable: el dato no cambiará solo; se reintenta con el próximo save().
+      // timeout / unavailable: se marca pendiente para el próximo save().
+      if (r.error !== 'too_large' && r.error !== 'not_serializable') dirty = true;
+      setStatus('error', r.error);
+      return false;
+    });
+  };
+
+  api.canSave = function () { return loaded && !blocked; };
+
+  // Intento de guardar al cerrar: el postMessage se envía de inmediato (no garantiza la respuesta).
+  if (!opts.listen && typeof window !== 'undefined') {
+    window.addEventListener('pagehide', function () { if (dirty) api.flush(); });
+  }
+  return api;
+}
+/* mosaic-store v1 fin */
+(() => {
+const $ = (id) => document.getElementById(id);
+const W = $('wa');
+const DAY = 864e5;
+const DOW = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+const MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+const CYC = { m: ['MENSUAL', 1, 1], t: ['TRIMESTRAL', 1 / 3, 3], a: ['ANUAL', 1 / 12, 12], s: ['SEMANAL', 52 / 12, 0] };
+const ST = { activa: 'ACTIVA', prueba: 'PRUEBA GRATIS', pausada: 'PAUSADA', cancelada: 'CANCELADA' };
+const USE = { si: 'LA USO', poco: 'POCO', nada: 'NADA' };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pad = (n) => String(n).padStart(2, '0');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const nf = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
+const clp = (n) => '$' + nf.format(Math.round(n || 0));
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// ---------- fechas (locales, guardadas como 'AAAA-MM-DD') ----------
+const key = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dim = (y, m) => new Date(y, m + 1, 0).getDate();
+function addMonths(d, n) { // conserva el día; si el mes es más corto, último día del mes
+  const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  return new Date(t.getFullYear(), t.getMonth(), Math.min(d.getDate(), dim(t.getFullYear(), t.getMonth())));
+}
+const diff = (a, b) => Math.round((b - a) / DAY);
+const fdate = (d) => DOW[d.getDay()] + ' ' + pad(d.getDate()) + '-' + MES[d.getMonth()];
+const fshort = (d) => pad(d.getDate()) + '-' + MES[d.getMonth()] + (d.getFullYear() !== today().getFullYear() ? '-' + String(d.getFullYear()).slice(2) : '');
+const fin = (n) => n === 0 ? 'HOY' : n === 1 ? 'MAÑANA' : 'EN ' + n + ' D';
+const validDate = (k) => typeof k === 'string' && DATE_RE.test(k) && key(parse(k)) === k;
+
+// ---------- estado ----------
+const DEF_PREFS = { warn: 3, warnA: 14, warnT: 3, crt: true };
+const S = { subs: [], prefs: { ...DEF_PREFS }, seq: 0 };
+let calY = today().getFullYear(), calM = today().getMonth(), selDay = null, showOff = false;
+
+// ---------- cálculos ----------
+const amount = (s) => s.prices[s.prices.length - 1].amount;
+function price(s, d) { const k = key(d); let a = s.prices[0].amount; for (const p of s.prices) if (p.from <= k) a = p.amount; return a; }
+const monthly = (s) => amount(s) * CYC[s.cycle][1];
+const step = (s, base, n) => s.cycle === 's' ? addDays(base, 7 * n) : addMonths(base, n * CYC[s.cycle][2]);
+const stopped = (s) => s.state === 'pausada' || s.state === 'cancelada';
+// Fechas de cobro entre a y b (incluidas). Se cuentan hacia adelante y hacia atrás desde `anchor`
+// (un cobro conocido), sin pasar de `since` (desde cuándo se paga) ni de la fecha en que se detuvo.
+function charges(s, a, b) {
+  const base = s.state === 'prueba' ? parse(s.trialEnd) : parse(s.anchor);
+  const lo0 = s.state === 'prueba' ? base : s.since ? parse(s.since) : base;
+  const lo = lo0 > a ? lo0 : a;
+  const stop = stopped(s) && s.ended ? addDays(parse(s.ended), -1) : null;
+  const hi = stop && stop < b ? stop : b;
+  const out = [];
+  if (hi < lo) return out;
+  for (let n = 0; n > -4000; n--) { const d = step(s, base, n); if (d < lo) break; if (d <= hi) out.push(d); }
+  for (let n = 1; n < 4000; n++) { const d = step(s, base, n); if (d > hi) break; if (d >= lo) out.push(d); }
+  return out.sort((x, y) => x - y);
+}
+const next = (s) => stopped(s) ? null : charges(s, today(), addDays(today(), 400))[0] || null;
+function totals() {
+  const t = today(), act = S.subs.filter((s) => s.state === 'activa');
+  const month = act.reduce((x, s) => x + monthly(s), 0);
+  let ytd = 0;
+  for (const s of S.subs) for (const d of charges(s, new Date(t.getFullYear(), 0, 1), t)) ytd += price(s, d);
+  const sum = (L) => L.reduce((x, s) => x + monthly(s), 0);
+  const cats = {};
+  for (const s of act) cats[s.cat] = (cats[s.cat] || 0) + monthly(s);
+  return {
+    month, year: month * 12, ytd, perDay: month * 12 / 365, n: act.length,
+    trial: sum(S.subs.filter((s) => s.state === 'prueba')), waste: sum(act.filter((s) => s.use === 'nada')), low: sum(act.filter((s) => s.use === 'poco')),
+    byCat: Object.entries(cats).map(([cat, v]) => ({ cat, v })).sort((a, b) => b.v - a.v),
+  };
+}
+// Próximos cobros y fines de prueba; alert = dentro del aviso configurado.
+function upcoming(days) {
+  const t = today(), out = [];
+  for (const s of S.subs) {
+    if (stopped(s)) continue;
+    for (const d of charges(s, t, addDays(t, days))) {
+      const kind = s.state === 'prueba' && key(d) === s.trialEnd ? 'prueba' : s.cycle === 'a' ? 'anual' : 'cobro';
+      const lim = kind === 'prueba' ? S.prefs.warnT : kind === 'anual' ? S.prefs.warnA : S.prefs.warn;
+      const n = diff(t, d);
+      out.push({ s, d, n, amount: price(s, d), kind, alert: n <= lim });
+    }
+  }
+  return out.sort((a, b) => a.d - b.d || b.amount - a.amount);
+}
+function monthMap(y, m) {
+  const out = {};
+  for (const s of S.subs) for (const d of charges(s, new Date(y, m, 1), new Date(y, m + 1, 0))) (out[d.getDate()] ||= []).push({ s, amount: price(s, d) });
+  return out;
+}
+function priceDelta(s) {
+  if (s.prices.length < 2) return null;
+  const a = s.prices[s.prices.length - 2].amount, b = amount(s);
+  return a === b ? null : { from: a, pct: (b - a) / a * 100 };
+}
+function sorted() {
+  const rank = { activa: 0, prueba: 1, pausada: 2, cancelada: 3 };
+  return [...S.subs].sort((a, b) => rank[a.state] - rank[b.state] || (next(a) || 9e15) - (next(b) || 9e15) || a.name.localeCompare(b.name));
+}
+// Pruebas cuyo fin ya pasó: se asume que siguen (pasan a activas desde ese día) y se avisa.
+function settleTrials() {
+  const t = today(), done = [];
+  for (const s of S.subs) if (s.state === 'prueba' && parse(s.trialEnd) < t) { s.state = 'activa'; s.anchor = s.trialEnd; if (!s.since || s.since < s.trialEnd) s.since = s.trialEnd; done.push(s.name); }
+  return done;
+}
+
+// ---------- validación (lo guardado y los respaldos) ----------
+function cleanSub(o) {
+  if (!o || typeof o !== 'object') return null;
+  const name = typeof o.name === 'string' ? o.name.trim().slice(0, 40) : '';
+  if (!name || !CYC[o.cycle] || !ST[o.state] || !validDate(o.anchor) || !Array.isArray(o.prices)) return null;
+  const prices = o.prices.filter((p) => p && validDate(p.from) && Number.isFinite(p.amount) && p.amount > 0)
+    .map((p) => ({ from: p.from, amount: Math.round(p.amount) })).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  if (!prices.length) return null;
+  if (o.state === 'prueba' && !validDate(o.trialEnd)) return null;
+  const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  return {
+    id: typeof o.id === 'string' && o.id ? o.id.slice(0, 40) : null, name, cycle: o.cycle, anchor: o.anchor, state: o.state,
+    since: validDate(o.since) ? o.since : null, trialEnd: validDate(o.trialEnd) ? o.trialEnd : null, ended: validDate(o.ended) ? o.ended : null,
+    cat: (str(o.cat, 16) || 'OTRO').toUpperCase(), pay: str(o.pay, 20), use: USE[o.use] ? o.use : null, notes: str(o.notes, 80), prices: prices.slice(-60),
+  };
+}
+// Devuelve { subs, prefs, seq, dropped } o null si no parece datos de este widget.
+function clean(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.subs)) return null;
+  const subs = [], ids = new Set();
+  let seq = Number.isInteger(d.seq) && d.seq > 0 ? d.seq : 0, dropped = 0;
+  for (const o of d.subs.slice(0, 500)) {
+    const s = cleanSub(o);
+    if (!s) { dropped++; continue; }
+    if (!s.id || ids.has(s.id)) s.id = 's' + (++seq) + Date.now().toString(36);
+    ids.add(s.id); subs.push(s);
+  }
+  const p = d.prefs && typeof d.prefs === 'object' ? d.prefs : {};
+  const days = (v, def, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : def);
+  const prefs = { warn: days(p.warn, 3, 31), warnA: days(p.warnA, 14, 60), warnT: days(p.warnT, 3, 31), crt: p.crt !== false };
+  return { subs, prefs, seq, dropped };
+}
+function applyData(d) {
+  const c = clean(d) || { subs: [], prefs: { ...DEF_PREFS }, seq: 0, dropped: 0 };
+  S.subs = c.subs; S.prefs = c.prefs; S.seq = c.seq;
+  W.dataset.crt = S.prefs.crt ? 'on' : 'off';
+  return c;
+}
+const snapshot = () => ({ subs: S.subs, prefs: S.prefs, seq: S.seq });
+
+// ---------- guardado (mosaic-store) ----------
+const STATUS = { 'cargando': 'CARGANDO', 'guardando': 'GUARDANDO', 'guardado': 'GUARDADO', 'sin-puente': 'SIN PUENTE · NO SE GUARDA' };
+const ERR = { too_large: 'DATOS DEMASIADO GRANDES', unavailable: 'WIDGET NO DISPONIBLE', timeout: 'SIN RESPUESTA', schema_newer: 'FORMATO MÁS NUEVO', not_serializable: 'DATO INVÁLIDO' };
+const store = createMosaicStore({
+  schema: 1,
+  onStatus: (s, d) => {
+    $('sync').classList.toggle('busy', s === 'guardando' || s === 'cargando');
+    $('sync').classList.toggle('bad', s === 'error' || s === 'sin-puente');
+    $('st').textContent = s === 'error' ? 'ERROR · ' + (ERR[d] || d || 'DESCONOCIDO') : STATUS[s] || s.toUpperCase();
+    if (s === 'error' && d === 'too_large') say('NO SE GUARDÓ: LOS DATOS SUPERAN 1 MB. EXPORTA UN RESPALDO Y ELIMINA SUSCRIPCIONES CANCELADAS ANTIGUAS.', true);
+  },
+  onChange: (d) => {
+    closeDlg(); applyData(d); say('DATOS ACTUALIZADOS DESDE OTRA VENTANA.');
+    const done = settleTrials();
+    if (done.length) { say('PRUEBAS TERMINADAS PASAN A ACTIVAS: ' + done.join(', ').toUpperCase() + '. SI LAS CANCELASTE, MÁRCALAS CANCELADAS.'); persist(); } else render();
+  },
+});
+function persist() {
+  render();
+  if (!store.save(snapshot())) say('ESTE CAMBIO NO SE GUARDARÁ: ' + (store.status === 'sin-puente' ? 'SIN PUENTE CON MOSAIC.' : store.status === 'cargando' ? 'TODAVÍA CARGANDO.' : 'GUARDADO BLOQUEADO.'), true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
+function say(text, err) { $('msg').textContent = text; $('msg').classList.toggle('err', !!err); }
+
+// ---------- dibujo ----------
+function render() {
+  const T = totals(), t = today(), P = S.prefs;
+  $('kpis').innerHTML = `
+    <div><label>TOTAL MENSUAL</label><span class="num">${clp(T.month)}</span><small>${T.n} activa${T.n === 1 ? '' : 's'} · anuales y trimestrales prorrateadas por mes</small></div>
+    <div><label>AL AÑO</label><span class="num">${clp(T.year)}</span><small>total mensual × 12, si nada cambia</small></div>
+    <div><label>GASTADO ${t.getFullYear()}</label><span class="num">${clp(T.ytd)}</span><small>cobros del 1-ENE a hoy (desde la fecha "desde" de cada una)</small></div>
+    <div><label>POR DÍA</label><span class="num">${clp(T.perDay)}</span><small>lo que cuestan las suscripciones cada día</small></div>`;
+  $('upHint').textContent = `En rojo: cobros en ≤ ${P.warn} d, anuales en ≤ ${P.warnA} d y pruebas gratis a ≤ ${P.warnT} d de terminar (cancela antes si no la quieres). Cambia los días en AJUSTES.`;
+  const U = upcoming(31), lbl = { cobro: 'COBRO', anual: 'ANUAL', prueba: 'FIN DE PRUEBA' };
+  $('up').innerHTML = U.slice(0, 7).map((u) => `
+    <span class="cd${u.alert ? ' al' : ''}">${fin(u.n)}</span>
+    <span class="nm">${esc(u.s.name)}<small>${fdate(u.d)}${u.s.pay ? ' · ' + esc(u.s.pay) : ''}</small></span>
+    <span class="am num">${clp(u.amount)}</span>
+    <span class="tg${u.alert ? (u.kind === 'cobro' ? ' al' : ' al box') : ''}">${u.kind === 'prueba' && u.alert ? '¡CANCELA O PAGA!' : lbl[u.kind]}</span>`).join('')
+    + (U.length > 7 ? `<span class="more">+ ${U.length - 7} cobro${U.length - 7 === 1 ? '' : 's'} más en estos 31 días · ${clp(U.slice(7).reduce((x, u) => x + u.amount, 0))}</span>` : '')
+    || `<span class="more">${S.subs.length ? 'Sin cobros en los próximos 31 días.' : 'Todavía no hay suscripciones. Toca + AÑADIR para registrar la primera.'}</span>`;
+  // ecualizador
+  if (!T.byCat.length) { $('eqBox').innerHTML = '<p class="empty">Sin suscripciones activas.</p>'; }
+  else {
+    if (!$('eq')) $('eqBox').innerHTML = '<div class="eqw"><div class="yax" id="yax"></div><div class="eq" id="eq"></div></div><div class="eqx" id="eqx"></div>';
+    const SEG = 12, cats = T.byCat.slice(0, 8), top = Math.max(5000, Math.ceil(cats[0].v / 5000) * 5000);
+    $('yax').innerHTML = [0, .5, 1].map((k) => `<span style="bottom:${k * 100}%">${clp(top * k)}</span>`).join('');
+    $('eq').innerHTML = cats.map((c) => { const lv = Math.max(1, Math.round(c.v / top * SEG)); return `<div class="c" title="${esc(c.cat)}: ${clp(c.v)} al mes">${Array.from({ length: SEG }, (_, i) => `<i class="${i < lv ? 'on' : ''}${i === lv - 1 ? ' pk' : ''}"></i>`).join('')}</div>`; }).join('');
+    $('eqx').innerHTML = cats.map((c) => `<span title="${esc(c.cat)}"><b>${clp(c.v)}</b>${esc(c.cat)}</span>`).join('');
+  }
+  renderCal(U);
+  // lista
+  const L = sorted(), off = L.filter(stopped);
+  $('cnt').textContent = L.length - off.length + ' VIGENTE' + (L.length - off.length === 1 ? '' : 'S');
+  $('offT').hidden = !off.length;
+  $('offT').textContent = (showOff ? 'OCULTAR' : 'VER') + ' DETENIDAS (' + off.length + ')';
+  const vis = showOff ? L : L.filter((s) => !stopped(s));
+  $('ls').innerHTML = vis.map((s) => {
+    const nx = next(s), dl = priceDelta(s), o = stopped(s);
+    const tag = s.state === 'prueba' ? `<span class="st tr">PRUEBA HASTA ${fshort(parse(s.trialEnd))}</span>` : s.state !== 'activa' ? `<span class="st">${ST[s.state]}${s.ended ? ' ' + fshort(parse(s.ended)) : ''}</span>` : '';
+    return `<tr class="${o ? 'off' : ''}">
+      <td><button class="nm" data-e="${esc(s.id)}" title="${esc(s.notes || s.name)}">${esc(s.name)}</button><small>${esc(s.cat)}${tag ? ' · ' + tag : ''}</small></td>
+      <td>${CYC[s.cycle][0]}</td>
+      <td class="r num wht">${clp(amount(s))}${dl ? `<small class="up1">${dl.pct > 0 ? '▲' : '▼'} ${Math.abs(dl.pct).toFixed(1).replace('.', ',')} %</small>` : ''}</td>
+      <td class="r num">${s.state === 'activa' ? clp(monthly(s)) : '—'}</td>
+      <td>${nx ? fshort(nx) + `<small>${fin(diff(t, nx))}</small>` : '—'}</td>
+      <td>${esc(s.pay) || '—'}</td>
+      <td>${o ? '' : `<button class="use ${s.use || ''}" data-u="${esc(s.id)}">${s.use ? USE[s.use] : 'SIN MARCAR'}</button>`}</td></tr>`;
+  }).join('') || `<tr><td colspan="7" class="empty">${S.subs.length ? 'Solo hay suscripciones detenidas.' : 'Vacío. Toca + AÑADIR.'}</td></tr>`;
+  const Wn = S.subs.filter((s) => s.state === 'activa' && s.use === 'nada');
+  $('waste').className = 'waste' + (T.waste ? '' : ' zero');
+  $('waste').innerHTML = `<span class="num">${clp(T.waste)}</span><p>al mes (<b>${clp(T.waste * 12)}</b> al año) en lo que marcaste como "NADA"${Wn.length ? ': <b>' + Wn.map((s) => esc(s.name)).join(', ') + '</b>' : ''}.<br>"POCO" suma ${clp(T.low)} al mes.${T.trial ? ` Si no cancelas las pruebas gratis, el total sube ${clp(T.trial)} al mes.` : ''}</p>`;
+}
+
+function renderCal(U) {
+  const t = today(), map = monthMap(calY, calM), n = dim(calY, calM);
+  const first = (new Date(calY, calM, 1).getDay() + 6) % 7;
+  const sums = {}; for (const d in map) sums[d] = map[d].reduce((x, c) => x + c.amount, 0);
+  const max = Math.max(1, ...Object.values(sums));
+  const alerts = new Set((U || upcoming(31)).filter((u) => u.alert).map((u) => key(u.d)));
+  $('calT').textContent = 'CALENDARIO · ' + MES[calM] + ' ' + calY;
+  let h = ['LU', 'MA', 'MI', 'JU', 'VI', 'SÁ', 'DO'].map((d) => `<span class="h">${d}</span>`).join('') + '<span></span>'.repeat(first);
+  for (let d = 1; d <= n; d++) {
+    const L = map[d], date = new Date(calY, calM, d), dd = diff(t, date);
+    const cls = [L ? 'c' : '', dd === 0 ? 'td' : '', dd < 0 ? 'past' : '', L && alerts.has(key(date)) ? 'al' : '', selDay === d ? 'sel' : ''].join(' ').trim();
+    h += `<button class="${cls}" data-d="${d}" style="--h:${L ? Math.max(12, Math.round(sums[d] / max * 100)) : 0}%" aria-label="${d} ${MES[calM]}${L ? ': ' + clp(sums[d]) : ''}">${d}${L && L.length > 1 ? `<small>×${L.length}</small>` : ''}</button>`;
+  }
+  $('cal').innerHTML = h;
+  const sel = selDay && map[selDay], all = Object.values(map).flat();
+  $('read').innerHTML = sel ? `<b>${pad(selDay)}-${MES[calM]}</b> · ${sel.map((c) => `${esc(c.s.name)} <b>${clp(c.amount)}</b>`).join(' · ')}`
+    : selDay ? `<b>${pad(selDay)}-${MES[calM]}</b> · sin cobros.`
+      : `En ${MES[calM]} se cobran <b>${clp(all.reduce((x, c) => x + c.amount, 0))}</b> en ${all.length} cargo${all.length === 1 ? '' : 's'}.`;
+}
+
+// ---------- diálogos ----------
+function closeDlg() { const d = W.querySelector('.dlg'); if (!d) return; d.classList.add('out'); setTimeout(() => d.remove(), reduce ? 0 : 230); }
+function openDlg(html) {
+  W.querySelector('.dlg')?.remove();
+  const el = document.createElement('form');
+  el.className = 'dlg'; el.autocomplete = 'off'; el.innerHTML = html;
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDlg(); });
+  el.querySelectorAll('[data-x]').forEach((b) => { b.onclick = closeDlg; });
+  W.appendChild(el);
+  el.scrollIntoView({ block: 'nearest' });
+  return el;
+}
+
+function form(s) {
+  const isNew = !s, t = today();
+  const v = s || { name: '', cycle: 'm', anchor: key(t), since: '', cat: '', pay: '', state: 'activa', trialEnd: key(addDays(t, 7)), use: null, notes: '', prices: [] };
+  const nx = s ? next(s) : null;
+  const cats = [...new Set(S.subs.map((x) => x.cat))].sort(), pays = [...new Set(S.subs.map((x) => x.pay).filter(Boolean))].sort();
+  const opt = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${Array.isArray(l) ? l[0] : l}</option>`).join('');
+  const hist = v.prices.length > 1 ? `<p class="hist">HISTORIAL DE PRECIOS: ${v.prices.map((p) => `${fshort(parse(p.from))} <b>${clp(p.amount)}</b>`).join(' → ')}</p>` : '';
+  const el = openDlg(`
+    <header>${isNew ? 'NUEVA SUSCRIPCIÓN' : 'EDITAR · ' + esc(v.name).toUpperCase()}<button type="button" class="x" data-x aria-label="Cerrar">×</button></header>
+    <div class="fg">
+      <label class="w2">NOMBRE<input name="name" required maxlength="40" value="${esc(v.name)}" placeholder="Netflix"></label>
+      <label>MONTO (CLP)<input name="amount" required inputmode="numeric" value="${v.prices.length ? amount(v) : ''}" placeholder="9490"><small>lo que te cobran cada ciclo</small></label>
+      <label>CICLO<select name="cycle">${opt(CYC, v.cycle)}</select><small>cada cuánto se cobra</small></label>
+      ${isNew ? '' : `<label class="chk w2" data-pc hidden><input type="checkbox" name="isChange" checked> ES UN CAMBIO DE PRECIO (guardar el anterior en el historial; desmarca si solo corriges un error)</label>`}
+      <label>PRÓXIMO COBRO<input type="date" name="anchor" required value="${key(nx || parse(v.anchor))}"><small>los siguientes se calculan solos</small></label>
+      <label>DESDE (OPCIONAL)<input type="date" name="since" value="${esc(v.since || '')}"><small>cuándo empezaste a pagarla; sirve para "gastado ${t.getFullYear()}"</small></label>
+      <label>ESTADO<select name="state">${opt(ST, v.state)}</select></label>
+      <label data-trial>FIN DE LA PRUEBA<input type="date" name="trialEnd" value="${esc(v.trialEnd || key(addDays(t, 7)))}"><small>ese día empieza a cobrar</small></label>
+      <label>CATEGORÍA<input name="cat" list="dlCat" maxlength="16" value="${esc(v.cat)}" placeholder="VIDEO"></label>
+      <label>MEDIO DE PAGO<input name="pay" list="dlPay" maxlength="20" value="${esc(v.pay)}" placeholder="Visa"><small>solo un nombre corto; nunca números de tarjeta</small></label>
+      <label>¿LA USAS?<select name="use"><option value="">SIN MARCAR</option>${opt(USE, v.use)}</select></label>
+      <label class="w2">NOTAS<input name="notes" maxlength="80" value="${esc(v.notes)}" placeholder="Plan familiar…"></label>
+      ${hist}
+    </div>
+    <datalist id="dlCat">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+    <datalist id="dlPay">${pays.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+    <p class="err" data-err></p>
+    <div class="btns">
+      <button class="pri" type="submit">GUARDAR</button><button type="button" data-x>CANCELAR</button>
+      ${isNew ? '' : '<button type="button" class="del" data-del>ELIMINAR</button>'}
+    </div>`);
+  const f = el.elements, trial = el.querySelector('[data-trial]'), pc = el.querySelector('[data-pc]');
+  const toInt = (x) => Math.round(Number(String(x).replace(/[^\d]/g, '')));
+  const sync = () => { trial.hidden = f.state.value !== 'prueba'; if (pc) pc.hidden = toInt(f.amount.value) === amount(v) || !toInt(f.amount.value); };
+  f.state.onchange = sync; f.amount.oninput = sync; sync();
+  const del = el.querySelector('[data-del]');
+  if (del) del.onclick = () => {
+    if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = '¿SEGURO? TOCA DE NUEVO'; return; }
+    S.subs = S.subs.filter((x) => x !== s); closeDlg(); say('ELIMINADA: ' + s.name.toUpperCase() + '. SI SOLO LA DEJASTE DE PAGAR, ES MEJOR MARCARLA CANCELADA (QUEDA EN EL HISTORIAL).'); persist();
+  };
+  el.onsubmit = (e) => {
+    e.preventDefault();
+    const err = el.querySelector('[data-err]'), amt = toInt(f.amount.value);
+    if (!f.name.value.trim()) { err.textContent = 'FALTA EL NOMBRE.'; f.name.focus(); return; }
+    if (!amt || amt <= 0 || amt > 1e9) { err.textContent = 'EL MONTO DEBE SER UN NÚMERO ENTERO MAYOR QUE 0 (SIN DECIMALES).'; f.amount.focus(); return; }
+    if (!validDate(f.anchor.value)) { err.textContent = 'FALTA LA FECHA DEL PRÓXIMO COBRO.'; return; }
+    if (f.since.value && (!validDate(f.since.value) || f.since.value > f.anchor.value)) { err.textContent = '"DESDE" DEBE SER ANTERIOR AL PRÓXIMO COBRO.'; return; }
+    if (f.state.value === 'prueba' && !validDate(f.trialEnd.value)) { err.textContent = 'FALTA LA FECHA DE FIN DE LA PRUEBA.'; return; }
+    const o = s || { id: 's' + (++S.seq) + Date.now().toString(36), prices: [] };
+    const prev = s ? s.state : null;
+    Object.assign(o, {
+      name: f.name.value.trim(), cycle: f.cycle.value, anchor: f.anchor.value, since: f.since.value || null,
+      cat: (f.cat.value.trim() || 'OTRO').toUpperCase(), pay: f.pay.value.trim(), state: f.state.value,
+      trialEnd: f.state.value === 'prueba' ? f.trialEnd.value : o.trialEnd || null, use: f.use.value || null, notes: f.notes.value.trim(),
+    });
+    if (o.state === 'prueba' && o.trialEnd < key(t)) { err.textContent = 'LA PRUEBA YA TERMINÓ: ELIGE UNA FECHA DE HOY EN ADELANTE O MÁRCALA ACTIVA.'; return; }
+    if (!o.prices.length) o.prices.push({ from: o.since || key(t), amount: amt });
+    else if (amount(o) !== amt) {
+      if (f.isChange && f.isChange.checked) { const k = key(t); o.prices = o.prices.filter((p) => p.from !== k); o.prices.push({ from: k, amount: amt }); if (o.prices.length > 60) o.prices = o.prices.slice(-60); }
+      else o.prices[o.prices.length - 1].amount = amt;
+    }
+    if (stopped(o) && prev !== o.state) o.ended = key(t);
+    if (!stopped(o)) o.ended = null;
+    if (!s) S.subs.push(o);
+    closeDlg(); say((isNew ? 'AÑADIDA: ' : 'GUARDADA: ') + o.name.toUpperCase() + '.'); persist();
+  };
+  setTimeout(() => f.name.focus(), 30);
+}
+
+function settings() {
+  const P = S.prefs;
+  const el = openDlg(`
+    <header>AJUSTES<button type="button" class="x" data-x aria-label="Cerrar">×</button></header>
+    <h4>AVISOS (DÍAS DE ANTICIPACIÓN)</h4>
+    <div class="fg">
+      <label>COBROS NORMALES<input name="warn" type="number" min="0" max="31" value="${P.warn}"><small>mensuales, trimestrales y semanales</small></label>
+      <label>COBROS ANUALES<input name="warnA" type="number" min="0" max="60" value="${P.warnA}"><small>los grandes que se olvidan</small></label>
+      <label>FIN DE PRUEBA GRATIS<input name="warnT" type="number" min="0" max="31" value="${P.warnT}"><small>para alcanzar a cancelar</small></label>
+      <label class="chk"><input type="checkbox" name="crt"${P.crt ? ' checked' : ''}> EFECTO DE TUBO (LÍNEAS Y GRANO)</label>
+    </div>
+    <div class="btns" style="margin-top:8px"><button class="pri" type="submit">GUARDAR AJUSTES</button><button type="button" data-x>CERRAR</button></div>
+    <h4>RESPALDO</h4>
+    <p class="hint">Exportar deja el respaldo en el cuadro: cópialo (Ctrl+C) y guárdalo en un archivo de texto. Para restaurar, pégalo o elige el archivo.</p>
+    <div class="btns"><button type="button" data-a="exp">EXPORTAR</button><button type="button" data-a="imp">IMPORTAR LO PEGADO</button><button type="button" data-a="file">ELEGIR ARCHIVO…</button><button type="button" class="del" data-a="ok" hidden>REEMPLAZAR TODO</button>
+      <input type="file" accept=".json,.txt,application/json,text/plain" hidden></div>
+    <textarea spellcheck="false" placeholder="aquí aparece el respaldo, o pega uno"></textarea>
+    <p class="note" data-n></p>`);
+  const f = el.elements, ta = el.querySelector('textarea'), note = el.querySelector('[data-n]'), ok = el.querySelector('[data-a="ok"]'), fileIn = el.querySelector('input[type=file]');
+  let pending = null;
+  const tell = (t, e) => { note.textContent = t; note.classList.toggle('err', !!e); };
+  el.onsubmit = (e) => {
+    e.preventDefault();
+    const n = (x, max, def) => { const v = Math.round(Number(x)); return Number.isFinite(v) && v >= 0 && v <= max ? v : def; };
+    S.prefs = { warn: n(f.warn.value, 31, 3), warnA: n(f.warnA.value, 60, 14), warnT: n(f.warnT.value, 31, 3), crt: f.crt.checked };
+    W.dataset.crt = S.prefs.crt ? 'on' : 'off';
+    closeDlg(); say('AJUSTES GUARDADOS.'); persist();
+  };
+  function preview(text) {
+    pending = null; ok.hidden = true;
+    let d;
+    try { d = JSON.parse(text); } catch { tell('NO ES UN RESPALDO VÁLIDO (JSON ILEGIBLE).', true); return; }
+    if (d && d.fmt === 'suscripciones' && d.data) d = d.data;
+    else if (d && d.fmt === 'mosaic-store' && d.data) d = d.data;
+    const c = clean(d);
+    if (!c) { tell('NO PARECE UN RESPALDO DE SUSCRIPCIONES.', true); return; }
+    pending = c; ok.hidden = false;
+    tell(`RESPALDO CON ${c.subs.length} SUSCRIPCIONES${c.dropped ? ` (${c.dropped} INVÁLIDAS SE DESCARTAN)` : ''}. REEMPLAZARÁ LAS ${S.subs.length} ACTUALES. TOCA "REEMPLAZAR TODO" PARA CONFIRMAR.`);
+  }
+  el.querySelector('[data-a="exp"]').onclick = () => {
+    ta.value = JSON.stringify({ fmt: 'suscripciones', v: 1, exportado: new Date().toISOString(), data: snapshot() });
+    ta.focus(); ta.select(); tell('SELECCIONADO: COPIA CON CTRL+C Y GUÁRDALO EN UN ARCHIVO DE TEXTO.');
+  };
+  el.querySelector('[data-a="imp"]').onclick = () => { if (!ta.value.trim()) { tell('PEGA PRIMERO UN RESPALDO EN EL CUADRO.', true); return; } preview(ta.value); };
+  el.querySelector('[data-a="file"]').onclick = () => fileIn.click();
+  fileIn.onchange = () => {
+    const file = fileIn.files && fileIn.files[0]; if (!file) return;
+    if (file.size > 2e6) { tell('ARCHIVO DEMASIADO GRANDE (MÁX. 2 MB).', true); return; }
+    file.text().then((txt) => { ta.value = txt; preview(txt); }, () => tell('NO SE PUDO LEER EL ARCHIVO.', true));
+    fileIn.value = '';
+  };
+  ok.onclick = () => {
+    if (!pending) return;
+    applyData({ subs: pending.subs, prefs: pending.prefs, seq: pending.seq });
+    const done = settleTrials();
+    closeDlg(); say(`RESPALDO RESTAURADO: ${S.subs.length} SUSCRIPCIONES.${done.length ? ' PRUEBAS TERMINADAS PASAN A ACTIVAS: ' + done.join(', ').toUpperCase() + '.' : ''}`); persist();
+  };
+}
+
+// ---------- eventos ----------
+W.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.closest('.dlg')) return;
+  if (b.dataset.e) form(S.subs.find((s) => s.id === b.dataset.e));
+  else if (b.dataset.u) {
+    const s = S.subs.find((x) => x.id === b.dataset.u); if (!s) return;
+    s.use = { null: 'si', si: 'poco', poco: 'nada', nada: null }[String(s.use)];
+    persist();
+  } else if (b.dataset.d) { selDay = selDay === +b.dataset.d ? null : +b.dataset.d; renderCal(); }
+});
+$('add').onclick = () => form(null);
+$('cfg').onclick = settings;
+$('offT').onclick = () => { showOff = !showOff; render(); };
+$('pm').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } selDay = null; renderCal(); };
+$('nm').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } selDay = null; renderCal(); };
+$('title').onclick = () => boot(['&gt; REINICIO DE INTERFAZ ......... OK', '&gt; LISTO_']);
+
+// ---------- arranque: pantalla de terminal y luego los bloques se encienden en orden (~5 s) ----------
+const timers = [];
+function boot(lines) {
+  timers.forEach(clearTimeout); timers.length = 0;
+  const blocks = [...W.querySelectorAll('[data-b]')].sort((a, b) => a.dataset.b - b.dataset.b);
+  const bt = $('boot');
+  const finish = () => { timers.forEach(clearTimeout); timers.length = 0; bt.classList.add('gone'); blocks.forEach((b) => b.classList.remove('pre', 'b-in')); };
+  if (reduce) { finish(); return; }
+  blocks.forEach((b) => { b.classList.remove('b-in'); b.classList.add('pre'); });
+  bt.innerHTML = lines.map((l) => `<p>${l}</p>`).join('') + '<div class="bar"><i></i></div>';
+  bt.classList.remove('gone', 'run'); void bt.offsetWidth; bt.classList.add('run');
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  [...bt.querySelectorAll('p')].forEach((p, i) => at(60 + i * 300, () => p.classList.add('in')));
+  const T = 60 + lines.length * 300 + 350;
+  at(T, () => bt.classList.add('gone'));
+  const groups = [...new Set(blocks.map((b) => b.dataset.b))];
+  groups.forEach((g, i) => at(T + 150 + i * 380, () => blocks.filter((b) => b.dataset.b === g).forEach((b) => { b.classList.remove('pre'); b.classList.add('b-in'); })));
+  at(T + 150 + groups.length * 380 + 500, () => blocks.forEach((b) => b.classList.remove('b-in')));
+  bt.onclick = finish;
+}
+
+// ---------- reloj y cambio de día ----------
+let dayKey = key(today());
+setInterval(() => {
+  const d = new Date();
+  $('clock').textContent = d.toLocaleTimeString('es-CL') + ' · T+' + Math.floor(performance.now() / 1000) + ' S';
+  if (key(today()) !== dayKey) {
+    dayKey = key(today());
+    const done = settleTrials();
+    if (done.length) { say('PRUEBAS TERMINADAS PASAN A ACTIVAS: ' + done.join(', ').toUpperCase() + '. SI LAS CANCELASTE, MÁRCALAS CANCELADAS.'); persist(); } else render();
+  }
+}, 1000);
+setInterval(() => { $('junk').textContent = 'BUS TARIFARIO ' + (12.8 + Math.random() * .16).toFixed(2) + ' HZ · OK'; }, 2300);
+
+// ---------- inicio ----------
+render();
+boot(['KESTREL SYSTEMS · TERMINAL DE CARGOS RECURRENTES', '&gt; ENLACE CON MOSAIC ..................... ...', '&gt; LEYENDO LIBRO DE CARGOS .............. OK', '&gt; CALCULANDO PRÓXIMOS COBROS ........... OK']);
+store.load().then((d) => {
+  const c = applyData(d);
+  const done = settleTrials();
+  render();
+  const line = $('boot').querySelectorAll('p')[1];
+  if (line) line.textContent = `> ENLACE CON MOSAIC ..................... ${store.canSave() ? S.subs.length + ' LÍNEAS' : 'FALLÓ'}`;
+  if (!store.canSave()) say(store.status === 'sin-puente' ? 'SIN PUENTE CON MOSAIC: LOS CAMBIOS NO SE GUARDARÁN.' : 'NO SE PUEDE GUARDAR: ' + (ERR[store.detail] || store.detail), true);
+  else if (done.length) { say('PRUEBAS TERMINADAS PASAN A ACTIVAS: ' + done.join(', ').toUpperCase() + '. SI LAS CANCELASTE, MÁRCALAS CANCELADAS.'); persist(); }
+  else if (c.dropped) say(c.dropped + ' REGISTROS INVÁLIDOS SE IGNORARON.', true);
+  else if (!S.subs.length) say('LIBRO VACÍO. TOCA + AÑADIR PARA REGISTRAR TU PRIMERA SUSCRIPCIÓN.');
+});
+})();
+</script>
+</body></html>

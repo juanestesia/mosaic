@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo B · Contador de consumo</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== B · Contador de consumo: columna ámbar con la lista + pantalla cian con un medidor que corre en vivo ===== */
+.wa {
+  --ph: #f2a54a; --ph2: rgba(242,165,74,.62); --ph3: rgba(242,165,74,.22); --ph4: rgba(242,165,74,.07);
+  --glow: rgba(242,165,74,.45); --cy: #86e0d6; --cy2: rgba(134,224,214,.55); --cy3: rgba(134,224,214,.18);
+  --white: #f4efe6; --warn: #ffe45c; --hot: #ff5a48; --ok: #86e0d6; --bg0: #07090a;
+  width: 920px; padding: 18px 22px 14px; border-radius: 6px;
+  background: radial-gradient(140% 100% at 50% 40%, #101a1c 0%, #0a1012 65%, #040607 100%);
+}
+.cols { display: grid; grid-template-columns: 310px 1fr; gap: 26px; }
+.kv { margin: 0 0 10px; }
+.kv div { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; line-height: 1.5; }
+.kv dt { color: var(--ph); } .kv dd { margin: 0; color: var(--white); text-align: right; }
+.kv small { grid-column: 1 / -1; font-size: 8px; color: var(--ph2); opacity: .85; margin-bottom: 3px; }
+.sec { color: var(--cy); text-shadow: 0 0 6px rgba(134,224,214,.5); margin-top: 12px; }
+.sec small { color: var(--cy2); font-size: 8.5px; letter-spacing: .1em; }
+.grp { font-size: 8px; letter-spacing: .2em; color: var(--ph2); margin: 8px 0 2px; display: flex; justify-content: space-between; }
+.row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed var(--ph3); }
+.row .nm { background: none; border: 0; padding: 0; color: var(--white); cursor: pointer; text-shadow: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .nm:hover { color: var(--ph); }
+.row .nm small { color: var(--ph2); font-size: 8px; margin-left: 6px; }
+.row .am { color: var(--ph); text-align: right; }
+.row.off { opacity: .45; }
+.row .tr { color: var(--warn); font-size: 7.5px; border: 1px solid var(--warn); padding: 0 3px; margin-left: 6px; }
+.waste { border: 1px solid var(--hot); padding: 6px 8px; margin-top: 12px; color: var(--hot); font-size: 9px; box-shadow: inset 0 0 12px rgba(255,90,72,.12); }
+.waste b { display: block; font-family: var(--num); font-size: 20px; font-weight: 400; color: var(--hot); text-shadow: 0 0 10px rgba(255,90,72,.6); }
+.waste small { color: var(--white); opacity: .8; }
+/* derecha */
+.right { position: relative; }
+.right::before, .right::after { content: ''; position: absolute; top: 0; bottom: 0; width: 10px; border: 1px solid var(--cy2); }
+.right::before { left: -12px; border-right: 0; } .right::after { right: -12px; border-left: 0; }
+.pl { font-size: 9.5px; letter-spacing: .2em; color: var(--cy2); text-align: center; }
+.meter { display: flex; justify-content: center; align-items: baseline; gap: 2px; margin: 4px 0 0; font-size: 62px; line-height: 1; color: var(--ph);
+  text-shadow: 0 0 18px rgba(242,165,74,.6), 1.4px 0 rgba(255,70,70,.35), -1.4px 0 rgba(70,140,255,.35); }
+.meter .d { display: inline-block; width: .62em; text-align: center; }
+.meter .sm { font-size: 26px; color: var(--ph2); } .meter .cur { font-size: 26px; color: var(--ph2); margin-right: 8px; }
+.subl { display: flex; justify-content: center; gap: 18px; font-size: 11px; margin: 6px 0 12px; color: var(--white); flex-wrap: wrap; }
+.subl small { color: var(--cy2); font-size: 8.5px; letter-spacing: .14em; margin-right: 6px; }
+.scr { border: 1px solid var(--cy3); padding: 8px 10px 6px; margin-bottom: 10px; }
+.scr header { display: flex; justify-content: space-between; font-size: 9.5px; letter-spacing: .16em; color: var(--cy); margin-bottom: 3px; }
+.scr .hint { color: var(--cy2); }
+.tl { position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 6px; }
+.tl .y { position: relative; height: 92px; border-right: 1px solid var(--cy3); font-size: 7.5px; color: var(--cy2); }
+.tl .y span { position: absolute; right: 4px; transform: translateY(50%); }
+.bars { position: relative; display: grid; gap: 2px; height: 92px; }
+.bars .c { display: flex; flex-direction: column-reverse; gap: 2px; cursor: pointer; }
+.bars .c i { flex: 1; background: rgba(134,224,214,.05); }
+.bars .c i.on { background: var(--cy); box-shadow: 0 0 6px var(--cy); }
+.bars .c.past i.on { background: var(--cy2); box-shadow: none; }
+.bars .c.al i.on { background: var(--hot); box-shadow: 0 0 6px var(--hot); }
+.bars .c.sel i.on { background: var(--white); }
+.bars .now { position: absolute; top: -6px; bottom: -14px; width: 0; border-left: 1px dashed var(--white); pointer-events: none; }
+.bars .now span { position: absolute; top: -10px; left: -14px; font-size: 7.5px; color: var(--white); letter-spacing: .1em; }
+.x { display: grid; gap: 2px; margin-left: 46px; font-size: 7px; color: var(--cy2); margin-top: 3px; }
+.x span { text-align: center; }
+.read { font-size: 9.5px; color: var(--cy2); margin-top: 6px; min-height: 14px; }
+.read b { color: var(--white); font-weight: 500; }
+/* próxima transmisión */
+.tx { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; border: 1px solid var(--cy2); padding: 8px 10px; }
+.tx.al { border-color: var(--hot); box-shadow: 0 0 18px rgba(255,90,72,.25), inset 0 0 16px rgba(255,90,72,.1); }
+.tx .cdn { font-family: var(--num); font-size: 26px; color: var(--white); }
+.tx.al .cdn { color: var(--hot); text-shadow: 0 0 10px rgba(255,90,72,.6); }
+.tx .who b { display: block; color: var(--white); font-size: 13px; font-weight: 400; }
+.tx .who small { color: var(--cy2); font-size: 8.5px; letter-spacing: .08em; }
+.tx .amt { font-family: var(--num); font-size: 18px; color: var(--ph); }
+.tx .lab { grid-column: 1 / -1; font-size: 8px; letter-spacing: .2em; color: var(--cy); margin-bottom: -8px; }
+.tx.al .lab { color: var(--hot); }
+.q { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.q div { border: 1px solid var(--cy3); padding: 4px 6px; font-size: 9px; min-width: 0; }
+.q div.al { border-color: var(--hot); }
+.q b { display: block; color: var(--white); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q small { display: block; font-size: 7.5px; color: var(--cy2); letter-spacing: .08em; }
+.q .num { color: var(--ph); }
+.junk { display: flex; justify-content: space-between; font-size: 7.5px; color: var(--cy3); letter-spacing: .16em; margin-top: 10px; }
+</style></head>
+<body>
+<nav class="pv"><b>Subscription Tracker · prototipos</b>
+  <a href="A-terminal.html">A · Terminal de cargos</a><a href="B-contador.html" aria-current="page">B · Contador de consumo</a><a href="C-reloj.html">C · Reloj del mes</a>
+  <span class="sp"></span><button id="rb">Repetir arranque</button><button id="crt">Tubo on/off</button><small>datos sintéticos · no guarda</small></nav>
+<div class="stage">
+<div class="wa" id="wa">
+  <div class="grain"></div><div class="sweep"></div><div class="boot"></div>
+  <div class="head" data-b="1">
+    <div><div class="title striped">MEDIDOR DE SUSCRIPCIONES</div></div>
+    <div class="btns"><button class="pri" id="add">+ AÑADIR</button></div>
+  </div>
+  <div class="uline" data-b="1"></div>
+  <div class="cols">
+    <div class="left">
+      <dl class="kv" id="kv" data-b="2"></dl>
+      <div data-b="4"><div class="sec">LÍNEAS CONECTADAS <small id="cnt"></small></div>
+        <p class="hint">Agrupadas por categoría, monto mensual equivalente. Toca el nombre para editar y la marca para decir si la usas.</p>
+        <div id="list"></div></div>
+      <div class="waste" id="waste" data-b="6"></div>
+    </div>
+    <div class="right">
+      <div data-b="2"><div class="pl">CONSUMO ACUMULADO DEL MES EN CURSO</div>
+        <div class="meter num" id="meter"></div>
+        <div class="subl" id="subl"></div></div>
+      <div class="scr" data-b="3"><header><span id="tlT">COBROS DEL MES</span><span class="btns"><button id="pm">‹</button><button id="nm">›</button></span></header>
+        <p class="hint">Cada columna es un día del mes; la altura es cuánto se cobra ese día (CLP). Rojo = cobro dentro del aviso. Toca una columna.</p>
+        <div class="tl"><div class="y" id="ty"></div><div class="bars" id="bars"></div></div><div class="x" id="tx"></div>
+        <div class="read" id="read"></div></div>
+      <div data-b="5"><div class="tx" id="tx1"></div><div class="q" id="q"></div></div>
+      <div class="junk" data-b="7"><span>LÍNEA 04 · 220 V · 50 HZ</span><span id="jk"></span><span>ROTOR CALIBRADO · CLASE 2</span></div>
+    </div>
+  </div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const { esc, clp } = SUB;
+let calY = SUB.today().getFullYear(), calM = SUB.today().getMonth(), selDay = null;
+
+function render() {
+  const T = SUB.totals(), t = SUB.today();
+  $('kv').innerHTML = `
+    <div><dt>TOTAL MENSUAL</dt><dd class="num">${clp(T.month)}</dd><small>${T.n} líneas activas · anuales ÷ 12</small></div>
+    <div><dt>AL AÑO</dt><dd class="num">${clp(T.year)}</dd><small>proyección si nada cambia</small></div>
+    <div><dt>GASTADO ${t.getFullYear()}</dt><dd class="num">${clp(T.ytd)}</dd><small>cobros reales del 1-ENE a hoy</small></div>
+    <div><dt>EN PRUEBA</dt><dd class="num">${clp(T.trial)}</dd><small>lo que se sumará al mes si no cancelas las pruebas</small></div>`;
+  // lista por categoría
+  const groups = {};
+  for (const s of SUB.sorted()) (groups[s.state === 'activa' || s.state === 'prueba' ? s.cat : 'DESCONECTADAS'] ||= []).push(s);
+  $('cnt').textContent = SUB.S.subs.length + ' EN TOTAL';
+  $('list').innerHTML = Object.entries(groups).sort((a, b) => (a[0] === 'DESCONECTADAS') - (b[0] === 'DESCONECTADAS')).map(([g, L]) => `
+    <div class="grp"><span>${esc(g)}</span><span>${g === 'DESCONECTADAS' ? '' : clp(L.filter((s) => s.state === 'activa').reduce((x, s) => x + SUB.monthly(s), 0)) + ' / MES'}</span></div>
+    ${L.map((s) => { const off = s.state === 'pausada' || s.state === 'cancelada'; return `<div class="row${off ? ' off' : ''}">
+      <button class="nm" data-e="${s.id}">${esc(s.name)}${s.state === 'prueba' ? '<span class="tr">PRUEBA</span>' : ''}<small>${off ? SUB.ST[s.state] : SUB.CYC[s.cycle][0]}</small></button>
+      <span class="am num">${clp(off ? SUB.amount(s) : SUB.monthly(s))}</span>
+      ${off ? '<span></span>' : `<button class="use ${s.use || ''}" data-u="${s.id}">${s.use ? SUB.USE[s.use] : '¿USO?'}</button>`}</div>`; }).join('')}`).join('');
+  const W = SUB.S.subs.filter((s) => s.state === 'activa' && s.use === 'nada');
+  $('waste').innerHTML = `FUGA DETECTADA · LÍNEAS QUE NO USAS<b>${clp(T.waste)} / MES</b><small>${clp(T.waste * 12)} al año en ${W.map((s) => esc(s.name)).join(', ') || 'nada'}. "Poco": ${clp(T.low)} / mes.</small>`;
+  $('subl').innerHTML = `<span><small>POR DÍA</small>${clp(T.perDay)}</span><span><small>POR HORA</small>${SUB.clp2(T.perDay / 24)}</span><span><small>POR SEGUNDO</small>${'$' + (T.perSec).toFixed(4).replace('.', ',')}</span>`;
+  renderTl();
+  // próximo
+  const U = SUB.upcoming(31), lbl = { cobro: 'PRÓXIMO COBRO', anual: 'COBRO ANUAL SE ACERCA', prueba: 'PRUEBA GRATIS TERMINA · CANCELA O PAGA' };
+  const f = U[0];
+  $('tx1').className = 'tx' + (f && f.alert ? ' al' : '');
+  $('tx1').innerHTML = f ? `<span class="lab">${f.alert ? '▲ ' : ''}${lbl[f.kind]}</span><span class="cdn" id="cdn"></span>
+    <span class="who"><b>${esc(f.s.name)}</b><small>${SUB.fdate(f.d)} · ${esc(f.s.pay)}</small></span><span class="amt">${clp(f.amount)}</span>` : '<span class="lab">SIN COBROS EN 31 DÍAS</span>';
+  $('q').innerHTML = U.slice(1, 6).map((u) => `<div class="${u.alert ? 'al' : ''}"><small>${SUB.fin(u.n)}${u.kind !== 'cobro' ? ' · ' + (u.kind === 'anual' ? 'ANUAL' : 'FIN PRUEBA') : ''}</small><b>${esc(u.s.name)}</b><span class="num">${clp(u.amount)}</span></div>`).join('');
+}
+
+function renderTl() {
+  const t = SUB.today(), map = SUB.monthMap(calY, calM), n = SUB.dim(calY, calM), SEG = 14;
+  const sums = Array.from({ length: n }, (_, i) => (map[i + 1] || []).reduce((x, c) => x + c.amount, 0));
+  const top = Math.max(10000, Math.ceil(Math.max(...sums) / 10000) * 10000);
+  $('tlT').textContent = 'COBROS DE ' + SUB.MES[calM] + ' ' + calY;
+  $('ty').innerHTML = [0, .5, 1].map((k) => `<span style="bottom:${k * 100}%">${clp(top * k)}</span>`).join('');
+  const cols = `repeat(${n}, 1fr)`;
+  $('bars').style.gridTemplateColumns = cols; $('tx').style.gridTemplateColumns = cols;
+  let h = '';
+  for (let d = 1; d <= n; d++) {
+    const lv = sums[d - 1] ? Math.max(1, Math.round(sums[d - 1] / top * SEG)) : 0, dd = SUB.diff(t, new Date(calY, calM, d));
+    const al = sums[d - 1] && (map[d] || []).some((c) => { const u = SUB.upcoming(31).find((x) => x.s === c.s && x.n === dd); return u && u.alert; });
+    h += `<div class="c${dd < 0 ? ' past' : ''}${al ? ' al' : ''}${selDay === d ? ' sel' : ''}" data-d="${d}">${Array.from({ length: SEG }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`;
+  }
+  const isCur = calY === t.getFullYear() && calM === t.getMonth();
+  if (isCur) h += `<div class="now" style="left:${((t.getDate() - .5) / n) * 100}%"><span>HOY</span></div>`;
+  $('bars').innerHTML = h;
+  $('tx').innerHTML = Array.from({ length: n }, (_, i) => `<span>${(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</span>`).join('');
+  const L = selDay && map[selDay], all = Object.values(map).flat();
+  $('read').innerHTML = L ? `<b>${String(selDay).padStart(2, '0')}-${SUB.MES[calM]}</b> · ${L.map((c) => `${esc(c.s.name)} <b>${clp(c.amount)}</b>`).join(' · ')}`
+    : `Eje X: día del mes · Eje Y: CLP cobrados ese día. Total del mes: <b>${clp(all.reduce((x, c) => x + c.amount, 0))}</b> en ${all.length} cargos.`;
+}
+
+// medidor: lo que "llevas gastado" este mes, prorrateando el total mensual segundo a segundo
+function tick() {
+  const T = SUB.totals(), now = new Date(), a = new Date(now.getFullYear(), now.getMonth(), 1), b = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const v = T.month * (now - a) / (b - a);
+  const s = SUB.nf.format(Math.floor(v)), dec = String(Math.floor((v % 1) * 100)).padStart(2, '0');
+  $('meter').innerHTML = `<span class="cur">$</span>${[...s].map((c) => c === '.' ? '.' : `<span class="d">${c}</span>`).join('')}<span class="sm">,${dec}</span>`;
+  const f = SUB.upcoming(31)[0], el = $('cdn');
+  if (f && el) { const ms = f.d - now; const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
+    el.textContent = ms <= 0 ? 'HOY' : `${d}D ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`; }
+  $('jk').textContent = 'GIRO ' + Math.floor(performance.now() / 137) % 1000 + ' RPM';
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button, .c[data-d]'); if (!b) return;
+  if (b.dataset.e) SUB.form($('wa'), SUB.S.subs.find((s) => s.id === b.dataset.e));
+  else if (b.dataset.u) SUB.cycleUse(b.dataset.u);
+  else if (b.dataset.d) { selDay = selDay === +b.dataset.d ? null : +b.dataset.d; renderTl(); }
+});
+$('add').onclick = () => SUB.form($('wa'), null);
+$('pm').onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } selDay = null; renderTl(); };
+$('nm').onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } selDay = null; renderTl(); };
+$('crt').onclick = () => { const w = $('wa'); w.dataset.crt = w.dataset.crt === 'off' ? 'on' : 'off'; };
+SUB.onChange = () => { render(); tick(); };
+const BOOT = ['KESTREL SYSTEMS · MEDIDOR TARIFARIO SERIE 9', '> ENLACE CON MOSAIC ..................... ...', '> CONTANDO LÍNEAS CONECTADAS .......... OK', '> ARRANCANDO ROTOR ..................... OK'];
+render(); tick(); setInterval(tick, SUB.reduce ? 1000 : 100);
+SUB.boot($('wa'), BOOT);
+$('rb').onclick = () => SUB.boot($('wa'), BOOT);
+</script>
+</body></html>
