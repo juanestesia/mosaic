@@ -5,7 +5,15 @@
 El AGENTS.md importado arriba es del autor original (alemán): describe la arquitectura de Mosaic y remite a KONZEPT.md. Se aplica salvo donde este archivo lo reemplaza.
 
 ## Objetivo del fork
-Único cambio funcional: un puente de almacenamiento para que los widgets HTML guarden datos persistentes dentro de Mosaic, sin conectores externos (Python/BAT/VBS). Todo lo demás debe quedar idéntico a upstream para poder integrar sus versiones nuevas.
+Cambios funcionales respecto de upstream (todo lo demás debe quedar idéntico para poder integrar sus versiones nuevas):
+1. Puente de almacenamiento para que los widgets HTML guarden datos persistentes dentro de Mosaic, sin conectores externos (Python/BAT/VBS). Contrato abajo.
+2. Navegación del tablero infinito (`src/components/board/InfiniteCanvas.tsx`, commit 92207b1; probado en Mosaic real en Windows):
+   - Rueda (mouse o dos dedos en panel táctil): siempre zoom hacia el puntero. Sobre contenido con barra de desplazamiento dentro de un widget, la rueda desplaza ese contenido (igual que upstream).
+   - Espacio + rueda: desplaza la vista (atajo para panel táctil). Ctrl + rueda y pellizcar: zoom.
+   - Botón derecho mantenido y arrastrar (solo desde el fondo vacío): desplaza. Se activa tras 4 px de movimiento; un clic derecho quieto conserva los menús contextuales y tras arrastrar se descarta el `contextmenu`.
+   - Sin cambios: botón central y Espacio + arrastrar desplazan, flechas desplazan, Ctrl +/- hace zoom.
+   - Se descartó detectar mouse vs. panel táctil: la heurística (`wheelDeltaY` múltiplo de 120) falló con el mouse del usuario en Mosaic real.
+   - Al integrar upstream, revisar `handleWheel` y los manejadores de puntero de ese archivo.
 
 ## Reglas que reemplazan al AGENTS.md upstream
 - La "Release-Regel" del autor NO aplica. No crear releases, tags, PRs a upstream ni ejecutar workflows sin aprobación explícita.
