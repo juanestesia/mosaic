@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo B · Tablillas grabadas</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== B · Tablillas grabadas: ámbar, frase cincelada en una tablilla, paisaje vectorial ===== */
+.wa {
+  --ph: #ffb347; --ph2: rgba(255,179,71,.6); --ph3: rgba(255,179,71,.2); --ph4: rgba(255,179,71,.07);
+  --glow: rgba(255,160,50,.5); --white: #fff3df; --hot: #ff5a4a; --bg0: #0a0602; --dlgbg: rgba(12,7,2,.96);
+  padding: 18px 20px 14px; border: 1px solid var(--ph3); border-radius: 14px;
+  background: radial-gradient(130% 90% at 50% 30%, #24150a 0%, #120a04 65%, #070401 100%);
+}
+.sub { font-size: 9px; letter-spacing: .2em; color: var(--ph2); margin-top: 2px; }
+.deco { font-size: 8px; color: var(--ph2); letter-spacing: .12em; text-align: right; line-height: 1.5; opacity: .8; }
+.rule2 { height: 6px; margin: 8px 0 14px; border-top: 1px solid var(--ph2); border-bottom: 1px solid var(--ph3); }
+/* tablilla */
+.tab { position: relative; margin: 0 auto; max-width: 640px; padding: 22px 34px 24px; cursor: pointer; text-align: center;
+  border: 2px solid var(--ph2); border-radius: 50% 50% 8px 8px / 64px 64px 8px 8px;
+  background: radial-gradient(120% 80% at 50% 0%, #2a190b 0%, #160d05 70%), #140c05;
+  box-shadow: inset 0 0 34px rgba(0,0,0,.75), inset 0 0 0 7px rgba(255,179,71,.05), 0 0 22px rgba(255,160,50,.12); }
+.tab::before { content: ''; position: absolute; inset: 7px; border: 1px solid var(--ph3); border-radius: inherit; pointer-events: none; }
+.tab.thud { animation: thud 260ms var(--ease-out); }
+@keyframes thud { 0% { transform: translateY(0); } 30% { transform: translateY(1.5px); } 100% { transform: translateY(0); } }
+.rn { font-family: var(--num); font-size: 13px; letter-spacing: .4em; color: var(--ph2); margin-bottom: 10px; }
+#ph .tx { min-height: 118px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 .42em;
+  font-family: var(--num); line-height: 1.18; letter-spacing: .05em; text-transform: uppercase; color: var(--ph);
+  text-shadow: 0 -1px 0 rgba(0,0,0,.95), 0 1px 0 rgba(255,225,180,.35), 0 0 12px var(--glow); }
+#ph .w { white-space: nowrap; }
+#ph .c { display: inline-block; }
+#ph .c.chip { animation: chip 300ms var(--ease-out) both; }
+@keyframes chip { 0% { opacity: 0; transform: translateY(-2px) scale(1.15); color: #fff; text-shadow: 0 0 16px #fff; } 40% { opacity: 1; color: #fff; } 100% { transform: none; } }
+#ph .emp { font-size: 13px; color: var(--ph2); }
+.dust { position: absolute; width: 2px; height: 2px; background: var(--white); pointer-events: none; border-radius: 50%; }
+.under { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.ctl { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: .14em; color: var(--ph2); }
+.ctl .num { font-size: 14px; color: var(--white); min-width: 64px; text-align: center; }
+.ctl .bt { min-height: 26px; padding: 2px 8px; }
+#meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 8.5px; letter-spacing: .14em; color: var(--ph2); }
+#meta span:first-child { color: var(--white); }
+#meta .src { flex-basis: 100%; text-align: center; letter-spacing: .08em; }
+#mark { min-height: 44px; padding: 6px 22px; font-size: 12px; letter-spacing: .16em; color: var(--bg0); background: var(--ph); border-color: var(--ph); text-shadow: none; box-shadow: 0 0 14px var(--glow); }
+#mark.on { background: transparent; color: var(--ph); text-shadow: inherit; box-shadow: inset 0 0 12px var(--ph4); }
+#mark small { display: block; font-size: 7.5px; letter-spacing: .1em; opacity: .7; }
+.strip { width: 100%; max-width: 640px; padding: 8px 12px; border: 1px solid var(--ph3); background: rgba(0,0,0,.28); box-shadow: inset 0 0 18px rgba(0,0,0,.6); }
+.strip .sec { justify-content: center; }
+#tally { display: flex; justify-content: center; }
+#tally svg { display: block; max-width: 100%; height: auto; }
+#tally .none, .dlg .none { font-size: 9px; color: var(--ph2); padding: 6px 0; }
+.gv { stroke: rgba(0,0,0,.85); stroke-linecap: round; fill: none; }
+.ed { stroke: var(--ph); stroke-linecap: round; fill: none; filter: drop-shadow(0 0 2px var(--glow)); }
+.ed.nw { stroke-dasharray: 40; animation: carve 520ms var(--ease-out) both; }
+@keyframes carve { from { stroke-dashoffset: 40; stroke: #fff; } to { stroke-dashoffset: 0; } }
+/* paisaje */
+.land { margin-top: 12px; border: 1px solid var(--ph3); padding: 9px 12px; }
+.garden .gr { stroke: var(--ph3); stroke-width: 1; fill: none; }
+.garden .mt { stroke: var(--ph2); fill: rgba(10,6,2,.9); stroke-width: 1.2; }
+.garden .sun { fill: var(--ph); opacity: .85; }
+.garden .so { fill: none; stroke: var(--ph3); }
+.garden .so.on { stroke: var(--ph); fill: var(--ph3); }
+.garden .so.on2 { stroke: var(--white); fill: var(--ph); }
+.garden .so.td { stroke: var(--white); fill: none; animation: blink 1.2s steps(2) infinite; }
+.garden .br { stroke: var(--ph); fill: none; stroke-linecap: round; }
+.garden .lf { stroke: var(--ph); fill: rgba(255,179,71,.12); }
+.garden .fl { fill: var(--white); }
+.garden .pl { filter: drop-shadow(0 0 3px rgba(255,160,50,.45)); }
+.garden .pl.wl { opacity: .3; filter: none; }
+.garden .pl.wl .br, .garden .pl.wl .lf { stroke-dasharray: 2 2; }
+.garden .pl.cur { filter: drop-shadow(0 0 7px var(--ph)); }
+.garden .pl.cur .br { stroke: var(--white); }
+.garden .pl .hit { fill: transparent; }
+.garden .lb text { font: 9px 'Cascadia Mono', Consolas, monospace; fill: var(--white); letter-spacing: .06em; }
+.garden .lbg { fill: rgba(10,6,2,.9); stroke: var(--ph3); }
+.garden .ax { font: 8px 'Cascadia Mono', Consolas, monospace; fill: var(--ph2); letter-spacing: .12em; }
+.garden .arr { fill: var(--white); animation: blink 1s steps(2) infinite; }
+.garden .pl.gw { animation: growB 1s var(--ease-out); }
+@keyframes growB { 0%, 40% { filter: drop-shadow(0 0 16px #fff); } }
+.foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { #ph .c.chip, .ed.nw, .tab.thud, .garden .so.td, .garden .arr, .garden .pl.gw { animation: none !important; } }
+</style></head>
+<body>
+<nav class="pv"><b>Frases · prototipos</b>
+  <a href="A-invernadero.html">A · Invernadero</a><a href="B-tablillas.html" aria-current="page">B · Tablillas</a><a href="B2-isla.html">B2 · Isla</a><a href="C-laboratorio.html">C · Laboratorio</a>
+  <span class="sp"></span><button id="demo" aria-pressed="false">Demo: cambiar cada 10 s</button><button id="reboot">Ver arranque</button><button id="reset">Reiniciar datos</button>
+  <small>Datos sintéticos en memoria</small></nav>
+<div class="stage">
+<div class="wa" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div><div class="boot"></div>
+
+  <div class="head" data-b="1">
+    <div><div class="title striped">LAS TABLILLAS</div><div class="sub">LO QUE ELEGISTE GRABAR EN TI</div></div>
+    <div><div class="sync"><i></i>EN MEMORIA · PROTOTIPO</div>
+      <div class="deco">CANTERA Nº 3 · DUREZA 6,5 MOHS<br>FILO DEL CINCEL 92% · POLVO 0,04 MG</div></div>
+  </div>
+  <div class="rule2" data-b="1"></div>
+
+  <section data-b="2">
+    <div class="tab" id="ph" title="Ver ficha de la frase"></div>
+    <div class="under">
+      <div class="ctl"><button class="bt" id="prev" aria-label="Frase anterior">‹</button><span>PRÓXIMA TABLILLA EN</span><span class="num" id="cd">--:--</span>
+        <button class="bt" id="pause">Ⅱ PAUSA</button><button class="bt" id="next" aria-label="Frase siguiente">›</button></div>
+      <p class="hint" style="margin:0">Cambia sola cada <span id="every">1 H</span>. Salen más seguido las que tienen menos marcas o no marcaste hoy. Toca la tablilla para ver su ficha.</p>
+      <div id="meta"></div>
+      <button class="bt" id="mark">LA TUVE EN MENTE HOY</button>
+      <div class="strip"><div class="sec"><span>MARCAS TALLADAS · <b>UNA POR CADA DÍA QUE LA TUVISTE EN MENTE</b></span></div><div id="tally"></div></div>
+    </div>
+  </section>
+
+  <section class="land" data-b="3">
+    <div class="sec"><span>EL CAMINO · DEL HORIZONTE A TUS PIES</span><span class="btns"><button class="bt" id="add">+ FRASE</button><button class="bt" id="cfg">AJUSTES</button></span></div>
+    <p class="hint">El camino va de la primera frase (horizonte) a hoy (abajo). Cada piedra es un día: llena si recordaste alguna frase. Cada árbol es una frase, en orden de cuando la aprendiste (la más antigua al fondo), y se ramifica con sus marcas (brote 1 · planta 5 · arbusto 12 · árbol 21 · en flor 35). Sin marcar 4 días se apaga, nunca muere.</p>
+    <svg class="garden" id="garden" viewBox="0 0 760 270" aria-label="Paisaje de frases"></svg>
+  </section>
+
+  <div class="foot" data-b="4"><div class="stats" id="stats"></div><div class="msg" id="msg"></div></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+'use strict';
+(() => {
+  const { esc, fit, stage, wilted, count, rng, hash } = FR;
+  const msg = (t) => { const m = document.getElementById('msg'); m.textContent = t; clearTimeout(msg.t); msg.t = setTimeout(() => { m.textContent = ''; }, 4000); };
+  const roman = (n) => { const v = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; v.forEach(([a, r]) => { while (n >= a) { s += r; n -= a; } }); return s; };
+
+  // frase cincelada letra por letra (palabras sin cortar)
+  function phrase(el, f, how, idx) {
+    const size = Math.round(40 * fit(f.txt.length)), anim = !(how === 'none' || how === 'init' || FR.reduce);
+    const per = Math.min(32, 1500 / f.txt.length); let k = 0;
+    const words = f.txt.split(' ').map((w) => `<span class="w">${[...w].map((c) => `<span class="c${anim ? ' chip' : ''}" style="${anim ? `animation-delay:${Math.round(k++ * per)}ms` : ''}">${FR.accOne(c)}</span>`).join('')}</span>`);
+    el.innerHTML = `<div class="rn">· ${roman(idx)} ·</div><div class="tx" style="font-size:${size}px">${words.join('')}</div>`;
+    if (anim) { el.classList.remove('thud'); void el.offsetWidth; el.classList.add('thud'); dust(el, k * per); }
+  }
+  // polvo de piedra mientras se cincela
+  function dust(el, dur) {
+    const r = el.getBoundingClientRect(), n = 14;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i'); d.className = 'dust';
+      d.style.left = (40 + Math.random() * (r.width - 80)) + 'px'; d.style.top = (60 + Math.random() * (r.height - 90)) + 'px';
+      el.appendChild(d);
+      d.animate([{ opacity: 0, transform: 'translate(0,0)' }, { opacity: 0.9, offset: 0.15 }, { opacity: 0, transform: `translate(${(Math.random() - 0.5) * 30}px, ${10 + Math.random() * 26}px)` }],
+        { duration: 700, delay: Math.random() * dur, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' }).onfinish = () => d.remove();
+    }
+  }
+
+  // marcas talladas a mano: surco oscuro + borde iluminado, ligeramente torcidas
+  function tally(el, n, added) {
+    if (!n) { el.innerHTML = '<div class="none">SIN MARCAS TODAVÍA. MARCA HOY PARA TALLAR LA PRIMERA.</div>'; return; }
+    const per = 18, gw = 34, gh = 32, groups = Math.ceil(n / 5), rows = Math.ceil(groups / per);
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const g = Math.floor(i / 5), j = i % 5, r = rng(i * 7919 + 13);
+      const x0 = (g % per) * gw + 6, y0 = Math.floor(g / per) * gh + 5, nw = added && i === n - 1 ? ' nw' : '';
+      let x1, y1, x2, y2;
+      if (j < 4) { x1 = x0 + j * 6 + (r() - 0.5) * 2; y1 = y0 + r() * 2; x2 = x0 + j * 6 + (r() - 0.5) * 3; y2 = y0 + 20 + r() * 2; }
+      else { x1 = x0 - 4; y1 = y0 + 18 + r() * 2; x2 = x0 + 24; y2 = y0 + 3 + r() * 2; }
+      const d = `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      s += `<path class="gv" d="${d}" stroke-width="3.2" transform="translate(.8 .8)"/><path class="ed${nw}" d="${d}" stroke-width="1.7"/>`;
+    }
+    const w = Math.min(groups, per) * gw + 8;
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${rows * gh + 4}" style="width:${w}px" aria-label="${n} marcas">${s}</svg>`;
+  }
+
+  // paisaje vectorial en perspectiva: horizonte = pasado, abajo = hoy
+  function garden(svg, { frases, cur, span, byDay }) {
+    const W = 760, HY = 78, BY = 252, VX = 380;
+    const ease = (t) => Math.pow(t, 1.7);
+    const at = (t, lat) => { const e = ease(t), sc = 0.12 + 0.88 * e; return { x: VX + Math.sin(t * 4.2 + 0.4) * 150 * e + lat * sc, y: HY + 4 + (BY - HY - 4) * e, sc }; };
+    let s = '';
+    // sol rayado estilo 84
+    s += `<defs><clipPath id="sunc"><rect x="0" y="0" width="${W}" height="${HY}"/></clipPath><mask id="sunm"><rect x="300" y="20" width="160" height="${HY}" fill="#fff"/>`;
+    for (let i = 0; i < 7; i++) s += `<rect x="300" y="${HY - 6 - i * 8 + 3}" width="160" height="${Math.max(0.6, 3.2 - i * 0.45)}" fill="#000"/>`;
+    s += `</mask></defs><circle class="sun" cx="${VX}" cy="${HY}" r="48" clip-path="url(#sunc)" mask="url(#sunm)"/>`;
+    // montañas
+    const r = rng(42); let mp = `M0 ${HY}`;
+    for (let x = 0; x <= W; x += 38) mp += ` L${x} ${HY - 6 - r() * (Math.abs(x - VX) < 70 ? 6 : 26)}`;
+    s += `<path class="mt" d="${mp} L${W} ${HY} Z"/>`;
+    // suelo en rejilla
+    for (let x = -800; x <= W + 800; x += 70) s += `<line class="gr" x1="${VX}" y1="${HY}" x2="${x}" y2="${BY + 18}"/>`;
+    for (let t = 0.12; t <= 1.05; t += 0.12) { const y = HY + (BY + 18 - HY) * ease(t); s += `<line class="gr" x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}"/>`; }
+    s += `<line class="gr" x1="0" y1="${HY}" x2="${W}" y2="${HY}" style="stroke:var(--ph2)"/>`;
+    // camino: una piedra por día
+    const tk = FR.tkey(), N = span.n;
+    span.keys.forEach((k, i) => {
+      const c = byDay.get(k) || 0, p = at(N === 1 ? 1 : i / (N - 1), 0);
+      s += `<ellipse class="so${k === tk ? (c ? ' on2' : ' td') : c >= 3 ? ' on2' : c ? ' on' : ''}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" rx="${(1 + 7 * p.sc).toFixed(1)}" ry="${(0.6 + 2.4 * p.sc).toFixed(1)}" stroke-width="${(0.4 + 0.8 * p.sc).toFixed(2)}"/>`;
+    });
+    // árboles: lejos primero
+    // en orden de fecha, repartidos a lo largo del camino para que no se amontonen en el horizonte
+    const M = frases.length, items = frases.map((f, i) => ({ f, t: Math.pow(M === 1 ? 0.9 : 0.22 + 0.74 * i / (M - 1), 1 / 1.7), side: i % 2 ? 1 : -1 }));
+    items.forEach(({ f, t, side }) => {
+      const p = at(t, side * 110), st = stage(count(f)), rr = rng(hash(f.id + f.txt)), isCur = cur && cur.id === f.id;
+      let body = '', top = 0;
+      const sc = Math.max(0.5, p.sc);
+      if (st === 0) { body += `<path class="br" d="M${-6 * sc} 0 Q0 ${-5 * sc} ${6 * sc} 0"/><circle class="fl" cx="0" cy="${-4 * sc}" r="${1.4 * sc}"/>`; top = -8 * sc; }
+      else {
+        const depth = st, L0 = [0, 12, 18, 22, 26, 28][st] * sc * 1.25;
+        const br = (x, y, len, a, d) => {
+          const x2 = x + Math.sin(a) * len, y2 = y - Math.cos(a) * len; top = Math.min(top, y2);
+          body += `<line class="br" x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-width="${Math.max(0.6, d * 0.45 * sc).toFixed(2)}"/>`;
+          if (d > 1) { const sp = 0.38 + rr() * 0.22; br(x2, y2, len * (0.68 + rr() * 0.1), a - sp, d - 1); br(x2, y2, len * (0.68 + rr() * 0.1), a + sp, d - 1); }
+          else if (st >= 3) body += st === 5 && rr() < 0.5 ? `<circle class="fl" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="${(1.6 * sc).toFixed(1)}"/>` : `<circle class="lf" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="${(2.4 * sc).toFixed(1)}" stroke-width=".7"/>`;
+          else body += `<path class="lf" d="M${x2.toFixed(1)} ${y2.toFixed(1)} l${3 * sc} ${-3 * sc} l${-3 * sc} ${-2 * sc} z" stroke-width=".7"/>`;
+        };
+        br(0, 0, L0, (rr() - 0.5) * 0.12, depth);
+      }
+      const lb = f.txt.length > 26 ? f.txt.slice(0, 25) + '…' : f.txt, lw = lb.length * 5.6 + 10;
+      let lx = -lw / 2; if (p.x + lx < 4) lx = 4 - p.x; if (p.x + lx + lw > W - 4) lx = W - 4 - p.x - lw;
+      s += `<g class="pl${isCur ? ' cur' : ''}${wilted(f) ? ' wl' : ''}" data-id="${f.id}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
+        <title>${esc(f.txt)}</title><rect class="hit" x="-26" y="${top - 6}" width="52" height="${-top + 10}"/>${body}
+        ${isCur ? `<path class="arr" d="M-4 ${top - 9}h8l-4 5z"/>` : ''}
+        <g class="lb"><rect class="lbg" x="${lx}" y="${top - 28}" width="${lw}" height="14"/><text x="${lx + 5}" y="${top - 18}">${esc(lb)}</text></g></g>`;
+    });
+    s += `<text class="ax" x="${VX}" y="${HY - 54}" text-anchor="middle">HACE ${N - 1} DÍAS · ${FR.fshort(span.keys[0])}</text>`;
+    s += `<text class="ax" x="8" y="${BY + 14}">HOY · AQUÍ ESTÁS ↓</text>`;
+    svg.innerHTML = s;
+  }
+
+  FR.start({
+    phrase, tally, garden,
+    boot: ['CANTERA MENTAL · ENCENDIDO', 'AFILANDO CINCEL ........................... 92%', 'MIDIENDO DUREZA DE LA PIEDRA .............. OK', 'CONTANDO MARCAS TALLADAS .................. OK', 'NIVELANDO EL CAMINO AL HORIZONTE .......... OK', 'LEVANTANDO LAS TABLILLAS'],
+    onMark: (f, added) => msg(added ? `+1 MARCA TALLADA · ${count(f)} DÍAS EN MENTE` : 'MARCA DE HOY BORRADA'),
+    grow: (f, name) => { msg('LA FRASE CRECIÓ · AHORA ES ' + name); const g = document.querySelector(`.garden .pl[data-id="${f.id}"]`); if (g) g.classList.add('gw'); },
+    planted: () => msg('SEMILLA PLANTADA JUNTO AL CAMINO'),
+  });
+})();
+</script>
+</body></html>

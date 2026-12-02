@@ -1,0 +1,1737 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frases · La isla</title>
+<style>
+/* Frases V1 (diseño B2 · La isla). Frases para tener en mente: la frase rota en grande en una tablilla,
+   cada día que la recuerdas suma un palito y la isla crece con tu cuidado.
+   Guarda con el puente de Mosaic vía mosaic-store. La fuente Aeruno NO va en este archivo
+   (licencia de uso personal): widgets/_tools/incrustar-fuente.mjs genera una copia local con la
+   fuente incrustada en el marcador de abajo. */
+/* @fuente-aeruno */
+:root { color-scheme: dark; }
+html, body { margin: 0; min-height: 100%; background: transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-thumb { background: rgba(255,179,71,.25); }
+/* ===== capas comunes del widget ===== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.wa {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --num: 'Aeruno', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  position: relative; overflow: hidden; isolation: isolate; width: 100%; min-height: 100%;
+  font: 11.5px/1.45 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .06em;
+  color: var(--ph); filter: saturate(.85) contrast(1.06) brightness(1.02);
+  text-shadow: 0 0 6px var(--glow), .7px 0 rgba(255,70,70,.22), -.7px 0 rgba(70,140,255,.22);
+}
+.wa::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.26) 0 1px, transparent 1px 3px); }
+.wa::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.grain { position: absolute; inset: -50%; z-index: 4; pointer-events: none; opacity: .07; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite; }
+@keyframes grain { 0% { transform: translate(0,0); } 33% { transform: translate(-4%,3%); } 66% { transform: translate(3%,-5%); } 100% { transform: translate(0,0); } }
+.sweep { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--ph4), transparent) no-repeat;
+  background-size: 100% 90px; animation: sweep 7s linear infinite; }
+@keyframes sweep { from { background-position: 0 -90px; } to { background-position: 0 calc(100% + 90px); } }
+.wa[data-crt="off"]::before, .wa[data-crt="off"]::after, .wa[data-crt="off"] .grain, .wa[data-crt="off"] .sweep { display: none; }
+.wa[data-crt="off"] { filter: none; text-shadow: 0 0 4px var(--glow); }
+
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: .03em; }
+.ac { position: relative; display: inline-block; }
+.ac::after { content: attr(data-m); position: absolute; left: 50%; top: -.42em; transform: translateX(-50%); font-family: 'Cascadia Mono', Consolas, monospace; font-size: .62em; line-height: 1; font-weight: 700; }
+.dim { color: var(--ph2); } .wht { color: var(--white); }
+:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+button, input, select, textarea { font: inherit; letter-spacing: inherit; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.title { font-family: var(--num); font-size: 20px; letter-spacing: .16em; }
+/* título rayado estilo "84": franjas horizontales que cortan las letras */
+.striped { background: repeating-linear-gradient(to bottom, var(--ph) 0 2px, transparent 2px 4px); -webkit-background-clip: text; background-clip: text; color: transparent !important; text-shadow: none; filter: drop-shadow(0 0 6px var(--glow)); }
+.sync { display: flex; gap: 7px; align-items: center; font-size: 10px; color: var(--ph2); white-space: nowrap; }
+.sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 8px var(--ph); flex: none; }
+.sec { letter-spacing: .16em; margin: 0 0 2px; font-size: 10.5px; display: flex; justify-content: space-between; gap: 8px; color: var(--ph2); }
+.sec b { color: var(--ph); font-weight: 400; }
+.hint { font-size: 8.5px; color: var(--ph2); margin: 0 0 7px; line-height: 1.35; letter-spacing: .04em; opacity: .85; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bt { min-height: 28px; background: transparent; color: var(--ph); border: 1px solid var(--ph3); padding: 3px 10px; cursor: pointer; text-shadow: inherit;
+  transition: transform 140ms var(--ease-out), border-color 140ms, background-color 160ms, color 160ms; letter-spacing: .1em; }
+.bt:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .bt:hover { border-color: var(--ph); } }
+.bt.pri { color: var(--bg0); background: var(--ph); border-color: var(--ph); text-shadow: none; box-shadow: 0 0 10px var(--glow); }
+.bt.del { color: var(--hot); border-color: var(--hot); }
+.bt:disabled { opacity: .4; cursor: default; }
+button.x { background: transparent; border: 0; color: var(--ph2); cursor: pointer; padding: 0 6px; font-size: 15px; text-shadow: inherit; min-height: 24px; }
+@keyframes blink { 50% { opacity: .3; } }
+.blink { animation: blink 1s steps(2) infinite; }
+.msg { min-height: 14px; font-size: 9.5px; color: var(--ph2); letter-spacing: .08em; }
+
+/* jardín: elementos clicables */
+.garden { display: block; width: 100%; height: auto; overflow: visible; }
+.garden .pl { cursor: pointer; }
+.garden .pl .lb { opacity: 0; transition: opacity 160ms; pointer-events: none; }
+.garden .pl.cur .lb, .garden .pl:focus-visible .lb { opacity: 1; }
+@media (hover: hover) and (pointer: fine) { .garden .pl:hover .lb { opacity: 1; } }
+.garden .pl:focus { outline: none; }
+
+/* estadísticas */
+.stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 9px; letter-spacing: .14em; color: var(--ph2); }
+.stats b { font-family: var(--num); font-weight: 400; font-size: 15px; color: var(--white); margin-right: 5px; letter-spacing: .03em; }
+
+/* formularios */
+.dlg { position: absolute; z-index: 9; left: 50%; top: 40px; width: min(540px, calc(100% - 32px)); transform: translateX(-50%);
+  background: var(--dlgbg, rgba(3,6,7,.95)); border: 1px solid var(--ph2); padding: 10px 12px 12px; font-size: 10px; box-shadow: 0 0 40px rgba(0,0,0,.8), 0 0 18px var(--glow);
+  animation: popin 260ms var(--ease-out) both; }
+.dlg header { display: flex; justify-content: space-between; align-items: center; letter-spacing: .16em; color: var(--white); margin-bottom: 8px; border-bottom: 1px solid var(--ph3); padding-bottom: 5px; }
+.fg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.fg label { display: flex; flex-direction: column; gap: 3px; font-size: 8.5px; letter-spacing: .14em; color: var(--ph2); }
+.fg .w2 { grid-column: 1 / -1; }
+.fg small { font-size: 7.5px; letter-spacing: .04em; opacity: .75; }
+.fg input, .fg select, .fg textarea { background: rgba(0,0,0,.45); border: 1px solid var(--ph3); color: var(--white); padding: 5px 7px; font-size: 11.5px; text-shadow: none; outline: 0; }
+.fg textarea { resize: vertical; min-height: 64px; line-height: 1.4; }
+.fg input:focus, .fg select:focus, .fg textarea:focus { border-color: var(--ph); }
+.fg select option { background: #0b0f10; }
+.dlg .err { color: var(--hot); min-height: 14px; margin: 6px 0 4px; font-size: 9px; letter-spacing: .1em; }
+.dlg .big { font-size: 15px; line-height: 1.35; color: var(--white); margin: 2px 0 8px; letter-spacing: .03em; }
+.dlg .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 9.5px; margin-bottom: 8px; }
+.dlg .kv span:nth-child(odd) { color: var(--ph2); letter-spacing: .14em; font-size: 8.5px; }
+.dlg .kv span:nth-child(even) { color: var(--white); }
+.dlg .tl { margin: 4px 0 10px; }
+.dlg.out { animation: popout 200ms cubic-bezier(.5,0,.9,.4) forwards; pointer-events: none; }
+@keyframes popin { from { opacity: 0; transform: translate(-50%, 6px) scale(.98); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes popout { 100% { opacity: 0; transform: translate(-50%, 5px) scale(.97); } }
+
+/* arranque */
+.boot { position: absolute; inset: 0; z-index: 8; background: var(--bg0); padding: 22px; font-size: 11.5px; transition: opacity 420ms var(--ease-out); cursor: pointer; }
+.boot.gone { opacity: 0; pointer-events: none; }
+.boot p { margin: 0 0 4px; opacity: 0; } .boot p.in { opacity: 1; }
+.boot .bar { width: 180px; height: 8px; border: 1px solid var(--ph2); margin-top: 10px; padding: 1px; }
+.boot .bar i { display: block; height: 100%; background: var(--ph); box-shadow: 0 0 8px var(--ph); transform-origin: left; transform: scaleX(0); }
+.boot.run .bar i { transform: scaleX(1); transition: transform 1500ms cubic-bezier(.6,.05,.4,1); }
+.pre { opacity: 0; }
+.b-in { animation: b-flick 460ms linear both; }
+@keyframes b-flick { 0% { opacity: 0; } 20% { opacity: .9; } 32% { opacity: .1; } 55% { opacity: 1; } 70% { opacity: .35; } 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .sweep, .b-in, .dlg, .blink, .dlg.out { animation: none !important; }
+  .boot { transition: none; }
+}
+/* ===== B2 · La isla: tablilla de B + isla con casa, jardín y habitantes ===== */
+.wa {
+  --ph: #ffb347; --ph2: rgba(255,179,71,.6); --ph3: rgba(255,179,71,.2); --ph4: rgba(255,179,71,.07);
+  --glow: rgba(255,160,50,.5); --white: #fff3df; --hot: #ff5a4a; --bg0: #0a0602; --dlgbg: rgba(12,7,2,.96);
+  padding: 18px 20px 14px; border: 1px solid var(--ph3); border-radius: 14px;
+  background: radial-gradient(130% 90% at 50% 30%, #24150a 0%, #120a04 65%, #070401 100%);
+}
+.sub { font-size: 9px; letter-spacing: .2em; color: var(--ph2); margin-top: 2px; }
+.deco { font-size: 8px; color: var(--ph2); letter-spacing: .12em; text-align: right; line-height: 1.5; opacity: .8; }
+.rule2 { height: 6px; margin: 8px 0 14px; border-top: 1px solid var(--ph2); border-bottom: 1px solid var(--ph3); }
+/* tablilla */
+.tab { position: relative; margin: 0 auto; max-width: 640px; padding: 22px 34px 24px; cursor: pointer; text-align: center;
+  border: 2px solid var(--ph2); border-radius: 50% 50% 8px 8px / 64px 64px 8px 8px;
+  background: radial-gradient(120% 80% at 50% 0%, #2a190b 0%, #160d05 70%), #140c05;
+  box-shadow: inset 0 0 34px rgba(0,0,0,.75), inset 0 0 0 7px rgba(255,179,71,.05), 0 0 22px rgba(255,160,50,.12); }
+.tab::before { content: ''; position: absolute; inset: 7px; border: 1px solid var(--ph3); border-radius: inherit; pointer-events: none; }
+.tab.thud { animation: thud 260ms var(--ease-out); }
+@keyframes thud { 0% { transform: translateY(0); } 30% { transform: translateY(1.5px); } 100% { transform: translateY(0); } }
+.rn { font-family: var(--num); font-size: 13px; letter-spacing: .4em; color: var(--ph2); margin-bottom: 10px; }
+#ph .tx { min-height: 118px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 .42em;
+  font-family: var(--num); line-height: 1.18; letter-spacing: .05em; text-transform: uppercase; color: var(--ph);
+  text-shadow: 0 -1px 0 rgba(0,0,0,.95), 0 1px 0 rgba(255,225,180,.35), 0 0 12px var(--glow); }
+#ph .w { white-space: nowrap; }
+#ph .c { display: inline-block; }
+#ph .c.chip { animation: chip 300ms var(--ease-out) both; }
+@keyframes chip { 0% { opacity: 0; transform: translateY(-2px) scale(1.15); color: #fff; text-shadow: 0 0 16px #fff; } 40% { opacity: 1; color: #fff; } 100% { transform: none; } }
+#ph .emp { font-size: 13px; color: var(--ph2); }
+.dust { position: absolute; width: 2px; height: 2px; background: var(--white); pointer-events: none; border-radius: 50%; }
+.under { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.ctl { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: .14em; color: var(--ph2); }
+.ctl .num { font-size: 14px; color: var(--white); min-width: 64px; text-align: center; }
+.ctl .bt { min-height: 26px; padding: 2px 8px; }
+#meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 8.5px; letter-spacing: .14em; color: var(--ph2); }
+#meta span:first-child { color: var(--white); }
+#meta .src { flex-basis: 100%; text-align: center; letter-spacing: .08em; }
+#mark { min-height: 44px; padding: 6px 22px; font-size: 12px; letter-spacing: .16em; color: var(--bg0); background: var(--ph); border-color: var(--ph); text-shadow: none; box-shadow: 0 0 14px var(--glow); }
+#mark.on { background: transparent; color: var(--ph); text-shadow: inherit; box-shadow: inset 0 0 12px var(--ph4); }
+#mark small { display: block; font-size: 7.5px; letter-spacing: .1em; opacity: .7; }
+.strip { width: 100%; max-width: 640px; padding: 8px 12px; border: 1px solid var(--ph3); background: rgba(0,0,0,.28); box-shadow: inset 0 0 18px rgba(0,0,0,.6); }
+.strip .sec { justify-content: center; }
+#tally { display: flex; justify-content: center; }
+#tally svg { display: block; max-width: 100%; height: auto; }
+#tally .none, .dlg .none { font-size: 9px; color: var(--ph2); padding: 6px 0; }
+.gv { stroke: rgba(0,0,0,.85); stroke-linecap: round; fill: none; }
+.ed { stroke: var(--ph); stroke-linecap: round; fill: none; filter: drop-shadow(0 0 2px var(--glow)); }
+.ed.nw { stroke-dasharray: 40; animation: carve 520ms var(--ease-out) both; }
+@keyframes carve { from { stroke-dashoffset: 40; stroke: #fff; } to { stroke-dashoffset: 0; } }
+/* ===== isla ===== */
+.land { margin-top: 12px; border: 1px solid var(--ph3); padding: 9px 12px; }
+.garden .sun { fill: var(--ph); opacity: .85; }
+.garden .hz { stroke: var(--ph2); stroke-width: 1; fill: none; }
+.garden .far { stroke: var(--ph2); fill: rgba(10,6,2,.9); stroke-width: 1; }
+.garden .wv { stroke: var(--ph3); stroke-linecap: round; }
+.garden .foam { fill: none; stroke: var(--ph2); stroke-dasharray: 3 7; }
+.garden .shd { fill: rgba(0,0,0,.55); }
+.garden .clf { fill: #140b04; stroke: var(--ph2); stroke-width: 1; }
+.garden .str { stroke: var(--ph3); stroke-dasharray: 6 5; fill: none; }
+.garden .top { fill: url(#isg); stroke: var(--ph); stroke-width: 1.2; }
+.garden .bch { fill: none; stroke: var(--ph2); stroke-dasharray: 1 4; stroke-linecap: round; }
+.garden .tuf { stroke: var(--ph3); fill: none; stroke-linecap: round; }
+/* casa */
+.garden .hs { stroke: var(--ph); fill: #170e05; stroke-width: 1.2; stroke-linejoin: round; }
+.garden .hs2 { stroke: var(--ph); stroke-width: 1.2; fill: none; stroke-linecap: round; }
+.garden .hl { stroke: var(--ph3); stroke-width: 1; }
+.garden .dash { stroke-dasharray: 3 3; }
+.garden .win { fill: #0c0703; stroke: var(--ph); stroke-width: 1; }
+.garden .win.on { fill: var(--ph); filter: drop-shadow(0 0 5px var(--ph)); }
+.garden .smk { fill: none; stroke: var(--ph2); }
+.garden .lamp { fill: var(--white); filter: drop-shadow(0 0 6px var(--ph)); }
+.garden .beam { fill: var(--ph); opacity: .14; }
+.garden .scf { stroke: var(--ph2); stroke-width: 1; stroke-linecap: round; }
+.garden .sgn { font: 6px 'Cascadia Mono', Consolas, monospace; fill: var(--ph); letter-spacing: .08em; }
+.garden .house.up { animation: lvup 1.4s var(--ease-out); }
+@keyframes lvup { 0%, 30% { filter: drop-shadow(0 0 14px #fff); } }
+/* muelle */
+.garden .pk { stroke: var(--ph3); stroke-width: 3; stroke-linecap: round; }
+.garden .pk.on { stroke: var(--ph); }
+.garden .pk.on2 { stroke: var(--white); }
+.garden .pk.td { stroke: var(--white); animation: blink 1.2s steps(2) infinite; }
+.garden .post { stroke: var(--ph2); stroke-width: 1.4; }
+/* plantas (igual que B) */
+.garden .br { stroke: var(--ph); fill: none; stroke-linecap: round; }
+.garden .lf { stroke: var(--ph); fill: rgba(255,179,71,.12); }
+.garden .fl { fill: var(--white); }
+.garden .pl { filter: drop-shadow(0 0 3px rgba(255,160,50,.45)); }
+.garden .pl.wl { opacity: .3; filter: none; }
+.garden .pl.wl .br, .garden .pl.wl .lf { stroke-dasharray: 2 2; }
+.garden .pl.cur { filter: drop-shadow(0 0 7px var(--ph)); }
+.garden .pl.cur .br { stroke: var(--white); }
+.garden .pl .hit { fill: transparent; }
+.garden .lb text { font: 9px 'Cascadia Mono', Consolas, monospace; fill: var(--white); letter-spacing: .06em; }
+.garden .lbg { fill: rgba(10,6,2,.9); stroke: var(--ph3); }
+.garden .ax { font: 8px 'Cascadia Mono', Consolas, monospace; fill: var(--ph2); letter-spacing: .12em; }
+.garden .arr { fill: var(--white); animation: blink 1s steps(2) infinite; }
+.garden .pl.gw { animation: growB 1s var(--ease-out); }
+@keyframes growB { 0%, 40% { filter: drop-shadow(0 0 16px #fff); } }
+/* árboles y flora: copas con contorno unido (contornos debajo, rellenos encima) */
+.garden .co { fill: none; stroke: var(--ph); stroke-width: 2.2; }
+.garden .cf { fill: #2b1806; }
+.garden .chl { fill: #4b2c0c; }
+.garden .trk { fill: #2b1806; stroke: var(--ph); stroke-width: 1; stroke-linejoin: round; }
+.garden .fr { fill: #ff8a6b; }
+.garden .frh { fill: #ffd2c2; }
+.garden .bl { fill: var(--white); }
+.garden .blc { fill: var(--ph); }
+.garden .lf2 { fill: #5a3510; stroke: var(--ph); stroke-width: .7; }
+.garden .stem { stroke: var(--ph); stroke-width: .8; fill: none; stroke-linecap: round; }
+.garden .tuf2 { stroke: var(--ph2); stroke-width: .8; fill: none; stroke-linecap: round; }
+.garden .pt-w { fill: var(--white); } .garden .pt-c { fill: #ff8a6b; } .garden .pt-y { fill: #ffe08a; } .garden .pc { fill: var(--ph); }
+.garden .msh { fill: var(--white); }
+.garden .soil { fill: #2b1806; stroke: var(--ph2); stroke-width: .8; }
+.garden .fo { pointer-events: none; }
+.garden .fo.wl { opacity: .3; }
+.garden .petal { fill: var(--white); opacity: 0; animation: petal 7s linear infinite; }
+@keyframes petal { 0% { opacity: 0; transform: translate(0, 0); } 8% { opacity: .9; } 100% { opacity: 0; transform: translate(12px, 38px); } }
+.garden .bf path { fill: var(--white); animation: bfw .16s ease-in-out infinite alternate; transform-origin: 0 0; }
+.garden .bf.c path { fill: #ff8a6b; }
+@keyframes bfw { to { transform: scaleX(.2); } }
+/* río, cascada y puente */
+.garden .rbank, .garden .rwat { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.garden .rbank { stroke: var(--ph); }
+.garden .rwat { stroke: #120a03; }
+.garden .rflow { fill: none; stroke: var(--ph2); stroke-width: 1; stroke-dasharray: 3 10; stroke-linecap: round; animation: flow 1.8s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -13; } }
+.garden .pond { fill: #120a03; stroke: var(--ph); stroke-width: 1.2; }
+.garden .wfall { stroke: var(--ph2); stroke-width: 1.2; stroke-dasharray: 2 3; animation: flow .7s linear infinite; }
+.garden .bdk { fill: #2b1806; stroke: var(--ph); stroke-width: 1; stroke-linejoin: round; }
+.garden .brl { stroke: var(--ph); stroke-width: 1; fill: none; stroke-linecap: round; }
+.garden .brl.far { stroke: var(--ph2); }
+/* puente */
+.garden .stone { fill: #241508; stroke: var(--ph2); stroke-width: .8; stroke-linejoin: round; }
+.garden .bdtop { fill: #4b2c0c; stroke: var(--ph); stroke-width: .8; }
+.garden .bplank { stroke: #2b1806; stroke-width: .8; }
+.garden .bshadow { fill: none; stroke: var(--ph3); stroke-dasharray: 2 2; }
+/* muelle */
+.garden .pile { stroke: var(--ph2); stroke-width: 1.8; stroke-linecap: round; }
+.garden .rip { fill: none; stroke: var(--ph3); }
+.garden .dkside { fill: #140b04; stroke: var(--ph2); stroke-width: .8; stroke-linejoin: round; }
+.garden .pk2 { fill: #1d1206; stroke: var(--ph3); stroke-width: .6; }
+.garden .pk2.on { fill: rgba(255,179,71,.3); stroke: var(--ph); }
+.garden .pk2.on2 { fill: rgba(255,179,71,.6); stroke: var(--white); }
+.garden .pk2.td { stroke: var(--white); animation: blink 1.2s steps(2) infinite; }
+.garden .lantern { fill: #1d1206; stroke: var(--ph); stroke-width: .8; }
+.garden .lantern.on { fill: var(--white); filter: drop-shadow(0 0 5px var(--ph)); }
+.garden .bob2 { animation: bob2 3.2s ease-in-out infinite; }
+@keyframes bob2 { 50% { transform: translateY(1px) rotate(1.5deg); } }
+.garden .rope { fill: none; stroke: var(--ph2); stroke-width: .5; }
+/* casa: detalles cuando el jardín va bien */
+.garden .bulb { fill: var(--white); animation: twinkle 1.6s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .35; } to { opacity: 1; } }
+.garden .flag { fill: var(--ph); transform-origin: 0 0; animation: flagw 1.4s ease-in-out infinite alternate; }
+@keyframes flagw { to { transform: skewY(-10deg) scaleX(.85); } }
+.garden .steam { fill: none; stroke: var(--ph2); stroke-width: .7; stroke-linecap: round; animation: steam 2.6s ease-out infinite; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-7px); } }
+.garden .fire { fill: #ff8a6b; animation: twinkle .4s ease-in-out infinite alternate; }
+.garden .crop { fill: #5a3510; stroke: var(--ph); stroke-width: .6; }
+.garden .soilrow { fill: #241508; stroke: var(--ph3); stroke-width: .6; }
+.garden .bar { stroke: var(--white); stroke-width: 1.1; stroke-linecap: round; }
+/* gimnasio: press de banca y saco de boxeo */
+.garden .gym .presser { opacity: 0; } .garden .gym.busy .presser { opacity: 1; } .garden .gym.busy .rest { opacity: 0; }
+.garden .gym.busy .pbar { animation: press 1.8s ease-in-out infinite; }
+@keyframes press { 50% { transform: translateY(4.6px); } }
+.garden .gym .parms { transform-origin: 0 -3.8px; }
+.garden .gym.busy .parms { animation: parm 1.8s ease-in-out infinite; }
+@keyframes parm { 50% { transform: scaleY(.38); } }
+.garden .gym .bagg { transform-origin: 11px -16px; }
+.garden .gym.punch .bagg { animation: swing .7s ease-in-out infinite alternate; }
+@keyframes swing { from { transform: rotate(-4deg); } to { transform: rotate(10deg); } }
+.garden .gym .lg { fill: #c27a26; } .garden .gym .bd, .garden .gym .am { fill: var(--ph); } .garden .gym .hd { fill: var(--white); } .garden .gym .ey { fill: #1a0f05; }
+/* globos de diálogo */
+.garden .say { pointer-events: none; transition: opacity 160ms ease; }
+.garden .say.out { opacity: 0; }
+.garden .say .sb { animation: sayin 240ms var(--ease-out) both; transform-origin: 0 0; }
+@keyframes sayin { from { opacity: 0; transform: translateY(2px) scale(.96); } }
+.garden .say rect, .garden .say path { fill: var(--white); }
+.garden .say text { font: 6.2px 'Cascadia Mono', Consolas, monospace; fill: #1a0f05; letter-spacing: 0; }
+/* árboles: balanceo suave y continuo desde la base (origen local = pie de la planta) */
+.garden .pl .sw { animation: sway 4s ease-in-out infinite alternate; transform-origin: 0 0; }
+@keyframes sway { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
+.garden .pl.wl .sw { animation: none; transform: rotate(6deg); }
+.garden .pl.perk { animation: perk 1.4s var(--ease-out); }
+@keyframes perk { 0% { filter: drop-shadow(0 0 9px #fff); } 100% { filter: drop-shadow(0 0 3px rgba(255,160,50,.45)); } }
+.garden .wet { fill: var(--ph); opacity: 0; animation: dry 9s linear forwards; }
+@keyframes dry { 0% { opacity: 0; } 6% { opacity: .32; } 100% { opacity: 0; } }
+.garden .logs { fill: #170e05; stroke: var(--ph); stroke-width: .9; }
+/* gaviotas */
+.garden .gull path { fill: none; stroke: var(--white); stroke-width: 1; stroke-linecap: round; animation: flap .5s ease-in-out infinite alternate; transform-origin: 0 0; }
+@keyframes flap { to { transform: scaleY(-.5); } }
+/* habitantes: cabeza grande, cuerpo redondo, piernas que dan pasos */
+.garden .npc { pointer-events: none; transition: opacity 450ms ease; }
+.garden .npc .nsh { fill: rgba(0,0,0,.5); }
+.garden .npc .bd, .garden .npc .am { fill: var(--ph); }
+.garden .npc .lg { fill: #c27a26; }
+.garden .npc .hd { fill: var(--white); }
+.garden .npc .ey { fill: #1a0f05; transform-origin: 2.1px -12.4px; animation: eyeb 4.6s infinite; }
+@keyframes eyeb { 0%, 93%, 100% { transform: none; } 95.5% { transform: scaleY(.1); } }
+.garden .npc .ck { fill: #ff9a76; opacity: .6; }
+.garden .npc .hat { fill: var(--ph); stroke: #1a0f05; stroke-width: .35; }
+.garden .npc .hair { fill: var(--ph); }
+.garden .npc .tool { fill: var(--white); stroke: #1a0f05; stroke-width: .3; }
+.garden .npc .stick { stroke: var(--white); stroke-width: .7; stroke-linecap: round; fill: none; }
+.garden .npc .line { stroke: var(--ph2); stroke-width: .3; stroke-dasharray: .8 .8; }
+.garden .npc .nb { transition: transform 220ms var(--ease-out); }
+.garden .npc .l1 { transform-origin: -1.25px -4px; } .garden .npc .l2 { transform-origin: 1.25px -4px; }
+.garden .npc.walk .l1, .garden .npc.climb .l1 { animation: stride .36s ease-in-out infinite alternate; }
+.garden .npc.walk .l2, .garden .npc.climb .l2 { animation: stride .36s ease-in-out infinite alternate-reverse; }
+@keyframes stride { from { transform: rotate(30deg); } to { transform: rotate(-30deg); } }
+.garden .npc.walk .nb { animation: hop .18s ease-in-out infinite alternate; }
+@keyframes hop { to { transform: translateY(-.8px); } }
+.garden .npc .arm { transform-origin: 2px -8.4px; transition: transform 240ms var(--ease-out); }
+.garden .npc .pour, .garden .npc .drops, .garden .npc .plank { opacity: 0; transition: opacity 160ms ease; }
+.garden .npc.water .arm { transform: rotate(-58deg); }
+.garden .npc.water .hold { opacity: 0; }
+.garden .npc.water .pour, .garden .npc.water .drops { opacity: 1; }
+.garden .npc .drops circle { fill: #d6efff; animation: drip .55s linear infinite; }
+.garden .npc .drops circle:nth-child(2) { animation-delay: -.18s; } .garden .npc .drops circle:nth-child(3) { animation-delay: -.36s; }
+@keyframes drip { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(.8px, 6px); opacity: 0; } }
+.garden .npc.hammer .arm { animation: ham .5s cubic-bezier(.5, 0, .2, 1) infinite; }
+@keyframes ham { 0%, 100% { transform: rotate(-150deg); } 40% { transform: rotate(-55deg); } }
+.garden .npc.sweep .arm { animation: swp .55s ease-in-out infinite alternate; }
+@keyframes swp { from { transform: rotate(-8deg); } to { transform: rotate(-42deg); } }
+.garden .npc.climb .arm { transform: rotate(-165deg); }
+.garden .npc.look .nb { transform: translateY(1.8px) scaleY(.86); }
+.garden .npc.look .arm { transform: rotate(-40deg); }
+.garden .npc.refill .arm { transform: rotate(-30deg); }
+.garden .npc.carry .plank { opacity: 1; }
+.garden .npc.carry .arm { transform: rotate(-150deg); }
+.garden .npc.sit .l1, .garden .npc.sit .l2 { transform: rotate(-82deg); }
+.garden .npc.sit .nb { transform: translateY(2.8px); }
+.garden .npc .rodg { transform-origin: 3px -6px; }
+.garden .npc.catch .rodg { animation: jerk 1.1s var(--ease-out); }
+.garden .npc.sleep .nb { transform: translateY(2.8px) rotate(10deg); }
+.garden .npc.sleep .ey { animation: none; transform: scaleY(.12); }
+.garden .npc.sleep .rodg { transform: rotate(30deg); }
+.garden .npc .zz { opacity: 0; } .garden .npc.sleep .zz { opacity: 1; }
+.garden .npc .zz text { font: 4.2px 'Cascadia Mono', monospace; fill: var(--white); animation: zz 2.4s ease-out infinite; }
+@keyframes zz { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -8px); } }
+.garden .npc .chef { fill: var(--white); stroke: #1a0f05; stroke-width: .3; }
+.garden .npc.cook .arm { animation: stir .5s ease-in-out infinite alternate; }
+@keyframes stir { from { transform: rotate(-35deg); } to { transform: rotate(-75deg); } }
+.garden .npc.punch .arm { animation: punchA .38s var(--ease-out) infinite; }
+@keyframes punchA { 0%, 100% { transform: rotate(-40deg); } 35% { transform: rotate(-95deg); } }
+@keyframes jerk { 30% { transform: rotate(-22deg); } 100% { transform: none; } }
+.garden .npc .bob { animation: bobber 2.4s ease-in-out infinite; }
+@keyframes bobber { 50% { transform: translateY(.9px); } }
+.garden .npc.catch .fish { animation: fish 1.1s var(--ease-out); }
+.garden .npc .fish { opacity: 0; fill: var(--white); }
+@keyframes fish { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 60% { opacity: 1; transform: translate(-3px, -8px) rotate(-40deg); } 100% { opacity: 0; transform: translate(-6px, -2px) rotate(-80deg); } }
+/* estado de la casa */
+.casa { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; font-size: 8.5px; letter-spacing: .14em; color: var(--ph2); }
+.casa b { color: var(--white); font-weight: 400; }
+.casa .lv { display: flex; gap: 3px; }
+.casa .lv i { width: 14px; height: 7px; border: 1px solid var(--ph3); }
+.casa .lv i.on { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 6px var(--glow); }
+.casa .lv i.nx { border-color: var(--ph); animation: blink 1.2s steps(2) infinite; }
+.foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { #ph .c.chip, .ed.nw, .tab.thud, .garden .pk.td, .garden .arr, .garden .pl.gw, .garden .house.up, .casa .lv i.nx, .garden .rflow, .garden .wfall, .garden .bf path { animation: none !important; } .garden .petal, .garden .bf { display: none; } .garden .bulb, .garden .flag, .garden .steam, .garden .fire, .garden .bob2, .garden .gym .pbar, .garden .gym .parms, .garden .gym .bagg, .garden .zz text { animation: none !important; } }
+/* guardado y mensajes */
+.sync.busy i { animation: blink .5s steps(2) infinite; }
+.sync.bad { color: var(--hot); } .sync.bad i { background: var(--hot); box-shadow: 0 0 8px var(--hot); }
+.msg.err { color: var(--hot); }
+.dlg h4 { margin: 12px 0 4px; font-weight: 400; letter-spacing: .16em; color: var(--white); font-size: 10px; border-top: 1px solid var(--ph3); padding-top: 8px; }
+.dlg .note { min-height: 14px; font-size: 9px; letter-spacing: .08em; color: var(--ph2); margin: 6px 0 0; }
+.dlg .note.err { color: var(--hot); }
+@media (prefers-reduced-motion: reduce) { .sync.busy i { animation: none !important; } }
+</style></head>
+<body>
+<div class="wa" data-crt="on">
+  <div class="grain"></div><div class="sweep"></div><div class="boot"></div>
+
+  <div class="head" data-b="1">
+    <div><div class="title striped">LA ISLA</div><div class="sub">LO QUE CULTIVAS EN TI</div></div>
+    <div><div class="sync" id="sync"><i></i><span id="st">CARGANDO</span></div>
+      <div class="deco">ISLA Nº 1 · MAREA 0,4 M · VIENTO 3 NUDOS<br><span id="hab">HABITANTES 1</span> · AGUA DULCE 100%</div></div>
+  </div>
+  <div class="rule2" data-b="1"></div>
+
+  <section data-b="2">
+    <div class="tab" id="ph" title="Ver ficha de la frase"></div>
+    <div class="under">
+      <div class="ctl"><button class="bt" id="prev" aria-label="Frase anterior">‹</button><span>PRÓXIMA TABLILLA EN</span><span class="num" id="cd">--:--</span>
+        <button class="bt" id="pause">Ⅱ PAUSA</button><button class="bt" id="next" aria-label="Frase siguiente">›</button></div>
+      <p class="hint" style="margin:0">Cambia sola cada <span id="every">1 H</span>. Salen más seguido las que tienen menos marcas o no marcaste hoy. Toca la tablilla para ver su ficha.</p>
+      <div id="meta"></div>
+      <button class="bt" id="mark">LA TUVE EN MENTE HOY</button>
+      <div class="strip"><div class="sec"><span>MARCAS TALLADAS · <b>UNA POR CADA DÍA QUE LA TUVISTE EN MENTE</b></span></div><div id="tally"></div></div>
+    </div>
+  </section>
+
+  <section class="land" data-b="3">
+    <div class="sec"><span>LA ISLA · TU MENTE VISTA DESDE EL MAR</span><span class="btns"><button class="bt" id="add">+ FRASE</button><button class="bt" id="cfg">AJUSTES</button></span></div>
+    <svg class="garden" id="garden" viewBox="0 0 760 300" aria-label="Isla de frases"></svg>
+    <div class="casa" id="casa"></div>
+  </section>
+
+  <div class="foot" data-b="4"><div class="stats" id="stats"></div><div class="msg" id="msg"></div></div>
+</div>
+<script>
+'use strict';
+/* mosaic-store v1 inicio — fuente: widgets/_lib/mosaic-store.js (no editar copias; actualizar aquí y volver a copiar) */
+// Capa de guardado para widgets HTML de Mosaic sobre el puente postMessage v1
+// (contrato en el CLAUDE.md raíz). Sin dependencias; se copia dentro de cada widget.
+//
+// Uso:
+//   const store = createMosaicStore({ schema: 1, onChange: d => {...}, onStatus: (s, detalle) => {...} })
+//   const datos = await store.load()   // null si no hay datos o si no hay puente (ver store.status)
+//   store.save(datos)                  // con retraso; agrupa cambios seguidos
+//
+// Estados (onStatus): 'cargando' | 'guardado' | 'guardando' | 'sin-puente' | 'error'
+// Detalles de 'error': 'too_large' | 'not_serializable' | 'timeout' | 'unavailable' | 'schema_newer'
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- se usa desde el widget que la incluye
+function createMosaicStore(opts) {
+  opts = opts || {};
+  var FMT = 'mosaic-store';
+  var schema = opts.schema || 1;
+  var debounceMs = opts.debounceMs == null ? 600 : opts.debounceMs;
+  var timeoutMs = opts.timeoutMs || 2000;
+  var retries = opts.retries || 3;
+  var migrate = opts.migrate || null;
+  var onChange = opts.onChange || function () {};
+  var onStatus = opts.onStatus || function () {};
+  var post = opts.post || function (m) { parent.postMessage(m, '*'); };
+  var listen = opts.listen || function (fn) { window.addEventListener('message', function (e) { fn(e.data); }); };
+
+  var seq = 0, waiting = {}, timer = null;
+  var loaded = false, blocked = false, dirty = false, saving = false, pendingData = null;
+  var api = { status: 'cargando', detail: null };
+
+  function setStatus(s, detail) {
+    api.status = s; api.detail = detail || null;
+    try { onStatus(s, api.detail); } catch { /* el widget maneja sus errores */ }
+  }
+
+  function request(op, value) {
+    return new Promise(function (resolve) {
+      var reqId = 'ms' + (++seq);
+      var t = setTimeout(function () { delete waiting[reqId]; resolve({ ok: false, error: 'timeout' }); }, timeoutMs);
+      waiting[reqId] = function (m) { clearTimeout(t); resolve(m); };
+      try {
+        post({ mosaic: 'storage', v: 1, op: op, reqId: reqId, value: value });
+      } catch {
+        clearTimeout(t); delete waiting[reqId];
+        resolve({ ok: false, error: 'not_serializable' });
+      }
+    });
+  }
+
+  // Desempaqueta { fmt, schema, savedAt, data } y migra formatos anteriores.
+  function unwrap(v) {
+    if (v == null) return null;
+    var isEnvelope = typeof v === 'object' && !Array.isArray(v) && v.fmt === FMT;
+    var from = isEnvelope ? v.schema : 0;
+    var data = isEnvelope ? v.data : v;
+    if (from > schema) { blocked = true; setStatus('error', 'schema_newer'); return data; }
+    if (from < schema && migrate) data = migrate(data, from);
+    return data;
+  }
+
+  listen(function (m) {
+    // Las peticiones (llevan op) no son respuestas: si el widget se abre fuera de Mosaic, parent === window y recibiría las suyas.
+    if (!m || m.mosaic !== 'storage' || m.v !== 1 || m.op) return;
+    if (m.event === 'changed') {
+      // Cambios propios sin guardar ganan: se guardarán y reemplazarán a estos.
+      if (!loaded || dirty || saving) return;
+      var d = unwrap(m.value);
+      if (!blocked) setStatus('guardado');
+      try { onChange(d); } catch { /* el widget maneja sus errores */ }
+      return;
+    }
+    var w = waiting[m.reqId];
+    if (w) { delete waiting[m.reqId]; w(m); }
+  });
+
+  api.load = function () {
+    setStatus('cargando');
+    var attempt = 0;
+    function next() {
+      attempt++;
+      return request('get').then(function (r) {
+        if (r.ok) {
+          loaded = true;
+          var data = unwrap(r.value);
+          if (!blocked) setStatus('guardado');
+          return data;
+        }
+        if (r.error === 'timeout' && attempt < retries) return next();
+        // Sin puente o widget no disponible: nunca guardar, para no pisar datos.
+        blocked = true;
+        if (r.error === 'timeout') setStatus('sin-puente'); else setStatus('error', r.error);
+        return null;
+      });
+    }
+    return next();
+  };
+
+  api.save = function (data) {
+    if (!loaded || blocked) return false;
+    pendingData = data; dirty = true;
+    setStatus('guardando');
+    clearTimeout(timer);
+    timer = setTimeout(api.flush, debounceMs);
+    return true;
+  };
+
+  api.flush = function () {
+    clearTimeout(timer); timer = null;
+    if (!dirty || saving || blocked) return Promise.resolve(false);
+    saving = true; dirty = false;
+    var envelope = { fmt: FMT, schema: schema, savedAt: Date.now(), data: pendingData };
+    return request('set', envelope).then(function (r) {
+      saving = false;
+      if (r.ok) {
+        if (dirty) timer = setTimeout(api.flush, debounceMs);
+        else setStatus('guardado');
+        return true;
+      }
+      // too_large / not_serializable: el dato no cambiará solo; se reintenta con el próximo save().
+      // timeout / unavailable: se marca pendiente para el próximo save().
+      if (r.error !== 'too_large' && r.error !== 'not_serializable') dirty = true;
+      setStatus('error', r.error);
+      return false;
+    });
+  };
+
+  api.canSave = function () { return loaded && !blocked; };
+
+  // Intento de guardar al cerrar: el postMessage se envía de inmediato (no garantiza la respuesta).
+  if (!opts.listen && typeof window !== 'undefined') {
+    window.addEventListener('pagehide', function () { if (dirty) api.flush(); });
+  }
+  return api;
+}
+/* mosaic-store v1 fin */
+
+// Motor: rotación de la frase en grande, palitos ("la tuve en mente hoy", uno por día), etapas de
+// crecimiento, formularios, respaldo, arranque y guardado en Mosaic (mosaic-store v1).
+const FR = (() => {
+  const DAY = 864e5;
+  const MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pad = (n) => String(n).padStart(2, '0');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const Q = (s, r = document) => r.querySelector(s);
+  // La fuente Aeruno (versión de prueba) no trae letras con tilde, ñ ni diéresis: se dibuja la letra
+  // base en Aeruno y la marca encima (clase .ac).
+  const MARK = { '́': '´', '̃': '~', '̈': '¨' };
+  const accOne = (c) => { const d = c.normalize('NFD'); return d.length === 2 && MARK[d[1]] ? `<span class="ac" data-m="${MARK[d[1]]}">${esc(d[0])}</span>` : esc(c); };
+  const acc = (s) => [...String(s ?? '')].map(accOne).join('');
+
+  // ---------- fechas locales 'AAAA-MM-DD' ----------
+  const key = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const tkey = () => key(today());
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const diff = (a, b) => Math.round((b - a) / DAY);
+  const fdate = (k) => { const d = parse(k); return pad(d.getDate()) + '-' + MES[d.getMonth()] + '-' + d.getFullYear(); };
+  const fshort = (k) => { const d = parse(k); return pad(d.getDate()) + '-' + MES[d.getMonth()]; };
+
+  // pseudoaleatorio determinista (mismo dibujo en cada carga)
+  function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+  function hash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  // ---------- etapas: cada palito hace crecer la planta ----------
+  const STAGES = [
+    { min: 0, n: 'SEMILLA' }, { min: 1, n: 'BROTE' }, { min: 5, n: 'PLANTA' },
+    { min: 12, n: 'ARBUSTO' }, { min: 21, n: 'ÁRBOL' }, { min: 35, n: 'EN FLOR' },
+  ];
+  const stage = (n) => { let i = 0; STAGES.forEach((s, j) => { if (n >= s.min) i = j; }); return i; };
+  const WILT = 4; // días sin marcar para que la planta pierda brillo (nunca muere)
+
+  // ---------- estado ----------
+  let root, P, S, hist = [], timer = null, boots = [];
+  const fresh = () => ({ frases: [], prefs: { every: 60, crt: 'on' }, rot: null, paused: null, seq: 0 });
+  const byId = (id) => S.frases.find((f) => f.id === id);
+  const cur = () => byId(S.rot && S.rot.id) || null;
+  const count = (f) => f.days.length;
+  const hasToday = (f) => f.days.includes(tkey());
+  const since = (f) => f.days.length ? diff(parse(f.days[f.days.length - 1]), today()) : null;
+  const wilted = (f) => { const s = since(f); return s !== null && s >= WILT; };
+
+  // días con al menos una frase marcada → piedras del camino
+  function byDay() { const m = new Map(); S.frases.forEach((f) => f.days.forEach((d) => m.set(d, (m.get(d) || 0) + 1))); return m; }
+  // eje de tiempo común: desde la frase más antigua (mín. 30 días, máx. 180) hasta hoy
+  function span() {
+    const t = today(); let first = t;
+    S.frases.forEach((f) => { const a = parse(f.added); if (a < first) first = a; });
+    const n = Math.min(180, Math.max(30, diff(first, t) + 1));
+    const start = addDays(t, -(n - 1));
+    const keys = []; for (let i = 0; i < n; i++) keys.push(key(addDays(start, i)));
+    return { n, start, keys, pos: (k) => Math.max(0, Math.min(n - 1, diff(start, parse(k)))) };
+  }
+  function stats() {
+    const t = tkey(), m = byDay();
+    return {
+      total: S.frases.length,
+      hoy: S.frases.filter((f) => f.days.includes(t)).length,
+      piedras: m.size,
+      grabadas: S.frases.filter((f) => stage(count(f)) >= 4).length,
+      palitos: S.frases.reduce((a, f) => a + count(f), 0),
+    };
+  }
+
+  // ---------- guardado (mosaic-store v1) ----------
+  // Se guarda { frases: [{ id, txt, src, added, days[] }], prefs: { every, crt }, rot: { id, at }, paused, seq }.
+  const EVERY = [15, 30, 60, 120, 240];
+  const okDate = (k) => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k) && key(parse(k)) === k;
+  const byAdded = (a, b) => (a.added < b.added ? -1 : a.added > b.added ? 1 : 0);
+  // Devuelve { frases, prefs, rot, paused, seq, dropped } o null si no parece datos de este widget.
+  function clean(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.frases)) return null;
+    const frases = [], ids = new Set();
+    let seq = Number.isInteger(d.seq) && d.seq > 0 ? d.seq : 0, dropped = 0;
+    for (const o of d.frases.slice(0, 500)) {
+      const txt = o && typeof o.txt === 'string' ? o.txt.trim().replace(/\s+/g, ' ').slice(0, 220) : '';
+      if (!txt || !okDate(o.added)) { dropped++; continue; }
+      let id = typeof o.id === 'string' && o.id ? o.id.slice(0, 40) : '';
+      if (!id || ids.has(id)) id = 'f' + (++seq) + Date.now().toString(36);
+      ids.add(id);
+      const days = Array.isArray(o.days) ? [...new Set(o.days.filter(okDate))].sort().slice(-4000) : [];
+      frases.push({ id, txt, src: typeof o.src === 'string' ? o.src.trim().slice(0, 60) : '', added: o.added, days });
+    }
+    frases.sort(byAdded);
+    const p = d.prefs && typeof d.prefs === 'object' ? d.prefs : {};
+    const prefs = { every: EVERY.includes(p.every) ? p.every : 60, crt: p.crt === 'off' ? 'off' : 'on' };
+    const rot = d.rot && ids.has(d.rot.id) && Number.isFinite(d.rot.at) ? { id: d.rot.id, at: Math.min(d.rot.at, Date.now()) } : null;
+    const paused = rot && Number.isFinite(d.paused) && d.paused >= 0 ? Math.min(d.paused, prefs.every * 60000) : null;
+    return { frases, prefs, rot, paused, seq, dropped };
+  }
+  const snapshot = () => ({ frases: S.frases, prefs: S.prefs, rot: S.rot, paused: S.paused, seq: S.seq });
+  function applyData(d) {
+    const c = clean(d) || Object.assign(fresh(), { dropped: 0 });
+    S = { frases: c.frases, prefs: c.prefs, rot: c.rot, paused: c.paused, seq: c.seq }; hist = [];
+    root.dataset.crt = S.prefs.crt;
+    return c;
+  }
+  const STATUS = { 'cargando': 'CARGANDO', 'guardando': 'GUARDANDO', 'guardado': 'GUARDADO EN MOSAIC', 'sin-puente': 'SIN PUENTE · NO SE GUARDA' };
+  const ERR = { too_large: 'DATOS DEMASIADO GRANDES', unavailable: 'WIDGET NO DISPONIBLE', timeout: 'SIN RESPUESTA', schema_newer: 'FORMATO MÁS NUEVO', not_serializable: 'DATO INVÁLIDO' };
+  let store = null;
+  const say = (t, err) => { if (P.msg) P.msg(t, err); };
+  function persist() {
+    if (store && !store.save(snapshot())) say('ESTE CAMBIO NO SE GUARDARÁ: ' + (store.status === 'sin-puente' ? 'SIN PUENTE CON MOSAIC' : store.status === 'cargando' ? 'TODAVÍA CARGANDO' : 'GUARDADO BLOQUEADO'), 'hard');
+  }
+  // si no hay frase en pantalla (primera carga, frase borrada), elige una
+  function ensureRot() { if (!cur() && S.frases.length) { S.rot = { id: pick(null), at: Date.now() }; S.paused = null; return true; } return false; }
+
+  // ---------- rotación ----------
+  // sale más seguido lo que tiene menos palitos y lo que no marcaste hoy
+  function pick(ex) {
+    const t = tkey(); const c = S.frases.filter((f) => f.id !== ex);
+    if (!c.length) return S.frases[0] ? S.frases[0].id : null;
+    const w = c.map((f) => (f.days.includes(t) ? 0.35 : 1) / Math.sqrt(1 + count(f)));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < c.length; i++) { if ((r -= w[i]) <= 0) return c[i].id; }
+    return c[c.length - 1].id;
+  }
+  function setCur(id, how) {
+    const c = cur(); if (c && c.id !== id) { hist.push(c.id); if (hist.length > 40) hist.shift(); }
+    S.rot = { id, at: Date.now() }; if (S.paused !== null) S.paused = 0;
+    renderPhrase(how); renderGarden(); updateCd(); persist();
+  }
+  const advance = (how) => setCur(pick(cur() && cur().id), how);
+  function back() { while (hist.length && !byId(hist[hist.length - 1])) hist.pop(); if (!hist.length) return; const id = hist.pop(); S.rot = { id, at: Date.now() }; if (S.paused !== null) S.paused = 0; renderPhrase('manual'); renderGarden(); updateCd(); persist(); }
+  const every = () => S.prefs.every * 60000;
+  function left() { if (!S.rot) return 0; const el = S.paused !== null ? S.paused : Date.now() - S.rot.at; return Math.max(0, every() - el); }
+  function fmtLeft(ms) { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(x); }
+  function tick() {
+    if (!cur() && S.frases.length) { advance('auto'); return; }
+    if (S.paused === null && S.rot && Date.now() - S.rot.at >= every()) advance('auto');
+    updateCd();
+  }
+  function togglePause() {
+    if (!S.rot) return;
+    if (S.paused === null) S.paused = Date.now() - S.rot.at; else { S.rot.at = Date.now() - S.paused; S.paused = null; }
+    updateCd(); persist();
+  }
+
+  // ---------- render ----------
+  function fit(len) { return len <= 28 ? 1 : len <= 48 ? 0.84 : len <= 72 ? 0.72 : len <= 110 ? 0.6 : 0.5; }
+  function renderPhrase(how) {
+    const f = cur(), el = Q('#ph', root);
+    if (!f) {
+      el.dataset.empty = '1';
+      el.innerHTML = '<span class="emp">AÚN NO HAY FRASES. AGREGA LA PRIMERA CON “+ FRASE”.</span>';
+      Q('#meta', root).innerHTML = ''; renderTally(); return;
+    }
+    delete el.dataset.empty;
+    const idx = S.frases.indexOf(f) + 1;
+    P.phrase(el, f, how || 'init', idx);
+    const n = count(f), st = stage(n), nx = STAGES[st + 1];
+    Q('#meta', root).innerHTML =
+      `<span>FRASE ${idx}/${S.frases.length}</span><span>${STAGES[st].n}</span>` +
+      `<span>${n} ${n === 1 ? 'DÍA' : 'DÍAS'} EN MENTE</span>` +
+      (nx ? `<span>FALTAN ${nx.min - n} PARA ${nx.n}</span>` : '<span>ETAPA MÁXIMA</span>') +
+      `<span class="src">ORIGEN · ${esc(f.src || 'SIN ORIGEN')} · ${fdate(f.added)}</span>`;
+    renderTally();
+  }
+  function renderTally(added) {
+    const f = cur(), el = Q('#tally', root), mk = Q('#mark', root);
+    if (!f) { el.innerHTML = ''; mk.disabled = true; mk.textContent = 'LA TUVE EN MENTE HOY'; return; }
+    mk.disabled = false;
+    const on = hasToday(f);
+    mk.classList.toggle('on', on); mk.setAttribute('aria-pressed', on);
+    mk.innerHTML = on ? '✓ EN MENTE HOY <small>(TOCA PARA DESHACER)</small>' : 'LA TUVE EN MENTE HOY';
+    P.tally(el, count(f), !!added);
+  }
+  function renderGarden() {
+    const svg = Q('#garden', root);
+    P.garden(svg, { frases: S.frases, cur: cur(), span: span(), byDay: byDay() });
+    svg.querySelectorAll('.pl').forEach((g) => { g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); });
+  }
+  function renderStats() {
+    const s = stats(), el = Q('#stats', root); if (!el) return;
+    if (P.stats) { el.innerHTML = P.stats(s); return; }
+    el.innerHTML = `<span><b>${s.total}</b>FRASES</span><span><b>${s.hoy}</b>EN MENTE HOY</span>` +
+      `<span><b>${s.palitos}</b>PALITOS</span><span><b>${s.piedras}</b>PIEDRAS DEL CAMINO</span><span><b>${s.grabadas}</b>ÁRBOLES</span>`;
+  }
+  function updateCd() {
+    const el = Q('#cd', root); if (!el) return;
+    if (!S.frases.length) { el.textContent = '--:--'; return; }
+    el.textContent = S.paused !== null ? 'PAUSA ' + fmtLeft(left()) : fmtLeft(left());
+    const pb = Q('#pause', root); if (pb) { pb.textContent = S.paused !== null ? '▶ SEGUIR' : 'Ⅱ PAUSA'; pb.setAttribute('aria-pressed', S.paused !== null); }
+    const lb = Q('#every', root); if (lb) lb.textContent = S.prefs.every >= 60 ? (S.prefs.every / 60) + ' H' : S.prefs.every < 1 ? Math.round(S.prefs.every * 60) + ' S' : S.prefs.every + ' MIN';
+  }
+  function renderAll(how) { renderPhrase(how); renderGarden(); renderStats(); updateCd(); }
+
+  function toggleMark(f) {
+    f = f || cur(); if (!f) return;
+    const t = tkey(), i = f.days.indexOf(t), added = i < 0;
+    if (added) { f.days.push(t); f.days.sort(); } else f.days.splice(i, 1);
+    if (f === cur()) { renderMetaOnly(); renderTally(added); }
+    renderGarden(); renderStats();
+    const n = count(f), st = stage(n);
+    if (added && STAGES[st].min === n && P.grow) P.grow(f, STAGES[st].n);
+    if (P.onMark) P.onMark(f, added);
+    persist();
+    return added;
+  }
+  function renderMetaOnly() { const keep = P.phrase; P.phrase = () => {}; renderPhrase('none'); P.phrase = keep; }
+
+  // ---------- formularios ----------
+  let openDlg = null;
+  function dlg(title, body) {
+    close(true);
+    const d = document.createElement('div'); d.className = 'dlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', title);
+    d.innerHTML = `<header><span>${title}</span><button class="x" data-x aria-label="Cerrar">×</button></header>${body}`;
+    root.appendChild(d); openDlg = d;
+    d.querySelector('[data-x]').onclick = () => close();
+    const first = d.querySelector('textarea, input, select, .bt'); if (first) first.focus();
+    return d;
+  }
+  function close(now) {
+    const d = openDlg; if (!d) return; openDlg = null;
+    if (now || reduce) { d.remove(); return; }
+    d.classList.add('out'); setTimeout(() => d.remove(), 210);
+  }
+  function addDialog() {
+    const d = dlg('NUEVA FRASE · PLANTAR SEMILLA', `
+      <div class="fg">
+        <label class="w2">FRASE<textarea id="fTxt" maxlength="220" placeholder="Lo que quieres tener presente"></textarea><small>Máx. 220 caracteres. Se mostrará en grande.</small></label>
+        <label>DE DÓNDE LA SACASTE<input id="fSrc" maxlength="60" placeholder="Reel, libro, conversación…"></label>
+        <label>CUÁNDO LA APRENDISTE<input id="fDate" type="date" value="${tkey()}" max="${tkey()}"><small>La más antigua queda junto a la casa.</small></label>
+      </div>
+      <div class="err" id="fErr"></div>
+      <div class="btns"><button class="bt pri" id="fOk">PLANTAR</button><button class="bt" data-x2>CANCELAR</button></div>`);
+    d.querySelector('[data-x2]').onclick = () => close();
+    d.querySelector('#fOk').onclick = () => {
+      const txt = d.querySelector('#fTxt').value.trim().replace(/\s+/g, ' ');
+      const date = d.querySelector('#fDate').value || tkey();
+      if (!txt) { d.querySelector('#fErr').textContent = 'ESCRIBE LA FRASE.'; return; }
+      if (date > tkey()) { d.querySelector('#fErr').textContent = 'LA FECHA NO PUEDE SER FUTURA.'; return; }
+      const f = { id: 'f' + (++S.seq) + Date.now().toString(36), txt, src: d.querySelector('#fSrc').value.trim(), added: date, days: [] };
+      if (S.frases.length >= 500) { d.querySelector('#fErr').textContent = 'LLEGASTE AL MÁXIMO DE 500 FRASES.'; return; }
+      S.frases.push(f); S.frases.sort(byAdded);
+      close(); renderStats(); setCur(f.id, 'manual');
+      if (P.planted) P.planted(f);
+    };
+  }
+  function detailDialog(id) {
+    const f = byId(id); if (!f) return;
+    const n = count(f), st = stage(n), s = since(f);
+    const d = dlg('FRASE · ' + STAGES[st].n, `
+      <p class="big">${esc(f.txt)}</p>
+      <div class="kv">
+        <span>ORIGEN</span><span>${esc(f.src || 'SIN ORIGEN')}</span>
+        <span>APRENDIDA</span><span>${fdate(f.added)} · HACE ${diff(parse(f.added), today())} DÍAS</span>
+        <span>EN MENTE</span><span>${n} ${n === 1 ? 'DÍA' : 'DÍAS'}${s === null ? ' · AÚN SIN PALITOS' : s === 0 ? ' · ÚLTIMO: HOY' : ' · ÚLTIMO: HACE ' + s + ' D'}</span>
+        <span>ESTADO</span><span>${wilted(f) ? 'SIN BRILLO (' + s + ' DÍAS SIN MARCAR). VUELVE CON UN PALITO.' : 'CON BRILLO'}</span>
+      </div>
+      <div class="tl" id="dTally"></div>
+      <div class="btns"><button class="bt pri" id="dShow">MOSTRAR EN GRANDE</button><button class="bt" id="dMark">${hasToday(f) ? '✓ EN MENTE HOY' : 'LA TUVE EN MENTE HOY'}</button><span style="flex:1"></span><button class="bt del" id="dDel">BORRAR</button></div>`);
+    P.tally(d.querySelector('#dTally'), n, false);
+    d.querySelector('#dShow').onclick = () => { close(); setCur(f.id, 'manual'); };
+    d.querySelector('#dMark').onclick = () => { toggleMark(f); detailDialog(f.id); };
+    let arm = 0;
+    d.querySelector('#dDel').onclick = (e) => {
+      if (!arm) { arm = setTimeout(() => { arm = 0; e.target.textContent = 'BORRAR'; }, 3000); e.target.textContent = '¿SEGURO? TOCA DE NUEVO'; return; }
+      clearTimeout(arm); S.frases = S.frases.filter((x) => x !== f); close();
+      if (S.rot && S.rot.id === f.id) { S.rot = null; S.paused = null; if (S.frases.length) advance('manual'); else { renderAll(); persist(); } } else { renderAll('none'); persist(); }
+      say('FRASE BORRADA.');
+    };
+  }
+  function cfgDialog() {
+    const opts = [[15, '15 MINUTOS'], [30, '30 MINUTOS'], [60, '1 HORA'], [120, '2 HORAS'], [240, '4 HORAS']];
+    const d = dlg('AJUSTES', `
+      <div class="fg">
+        <label>CAMBIAR LA FRASE CADA<select id="cEv">${opts.map(([v, l]) => `<option value="${v}"${S.prefs.every === v ? ' selected' : ''}>${l}</option>`).join('')}</select><small>Por defecto, 1 hora.</small></label>
+        <label>EFECTO TELE DE TUBO<select id="cCrt"><option value="on">ACTIVADO</option><option value="off"${S.prefs.crt === 'off' ? ' selected' : ''}>DESACTIVADO</option></select><small>Líneas, grano y viñeta.</small></label>
+      </div>
+      <div class="btns" style="margin-top:8px"><button class="bt pri" id="cOk">GUARDAR AJUSTES</button></div>
+      <h4>RESPALDO</h4>
+      <p class="hint">Exportar deja el respaldo en el cuadro: cópialo (Ctrl+C) y guárdalo en un archivo de texto. Para restaurar, pégalo o elige el archivo.</p>
+      <div class="btns"><button class="bt" id="bExp">EXPORTAR</button><button class="bt" id="bImp">IMPORTAR LO PEGADO</button><button class="bt" id="bFile">ELEGIR ARCHIVO…</button><button class="bt del" id="bOk" hidden>REEMPLAZAR TODO</button>
+        <input type="file" id="bIn" accept=".json,.txt,application/json,text/plain" hidden></div>
+      <div class="fg" style="margin-top:6px"><label class="w2"><textarea id="bTa" spellcheck="false" placeholder="aquí aparece el respaldo, o pega uno"></textarea></label></div>
+      <p class="note" id="bNote"></p>`);
+    d.querySelector('#cOk').onclick = () => {
+      S.prefs.every = Number(d.querySelector('#cEv').value); S.prefs.crt = d.querySelector('#cCrt').value;
+      root.dataset.crt = S.prefs.crt; close(); updateCd(); persist(); say('AJUSTES GUARDADOS.');
+    };
+    const ta = d.querySelector('#bTa'), note = d.querySelector('#bNote'), ok = d.querySelector('#bOk'), fileIn = d.querySelector('#bIn');
+    let pending = null;
+    const tell = (t, err) => { note.textContent = t; note.classList.toggle('err', !!err); };
+    function preview(text) {
+      pending = null; ok.hidden = true;
+      let v;
+      try { v = JSON.parse(text); } catch { tell('NO ES UN RESPALDO VÁLIDO (JSON ILEGIBLE).', true); return; }
+      if (v && (v.fmt === 'frases' || v.fmt === 'mosaic-store') && v.data) v = v.data;
+      const c = clean(v);
+      if (!c) { tell('NO PARECE UN RESPALDO DE FRASES.', true); return; }
+      pending = c; ok.hidden = false;
+      tell(`RESPALDO CON ${c.frases.length} FRASES${c.dropped ? ` (${c.dropped} INVÁLIDAS SE DESCARTAN)` : ''}. REEMPLAZARÁ LAS ${S.frases.length} ACTUALES. TOCA "REEMPLAZAR TODO" PARA CONFIRMAR.`);
+    }
+    d.querySelector('#bExp').onclick = () => {
+      ta.value = JSON.stringify({ fmt: 'frases', v: 1, exportado: new Date().toISOString(), data: snapshot() });
+      ta.focus(); ta.select(); tell('SELECCIONADO: COPIA CON CTRL+C Y GUÁRDALO EN UN ARCHIVO DE TEXTO.');
+    };
+    d.querySelector('#bImp').onclick = () => { if (!ta.value.trim()) { tell('PEGA PRIMERO UN RESPALDO EN EL CUADRO.', true); return; } preview(ta.value); };
+    d.querySelector('#bFile').onclick = () => fileIn.click();
+    fileIn.onchange = () => {
+      const file = fileIn.files && fileIn.files[0]; if (!file) return;
+      if (file.size > 2e6) { tell('ARCHIVO DEMASIADO GRANDE (MÁX. 2 MB).', true); return; }
+      file.text().then((txt) => { ta.value = txt; preview(txt); }, () => tell('NO SE PUDO LEER EL ARCHIVO.', true));
+      fileIn.value = '';
+    };
+    ok.onclick = () => {
+      if (!pending) return;
+      applyData({ frases: pending.frases, prefs: pending.prefs, rot: pending.rot, paused: pending.paused, seq: pending.seq });
+      if (P.loaded) P.loaded(); ensureRot(); close(); renderAll('manual'); updateCd(); persist();
+      say(`RESPALDO RESTAURADO: ${S.frases.length} FRASES.`);
+    };
+  }
+
+  // ---------- arranque ----------
+  function boot() {
+    boots.forEach(clearTimeout); boots = [];
+    const blocks = [...root.querySelectorAll('[data-b]')].sort((a, b) => a.dataset.b - b.dataset.b);
+    const bt = Q('.boot', root);
+    const finish = () => { boots.forEach(clearTimeout); bt.classList.add('gone'); blocks.forEach((b) => b.classList.remove('pre')); if (P.booted) P.booted(); };
+    if (reduce || !P.boot) { finish(); return; }
+    blocks.forEach((b) => { b.classList.remove('b-in'); b.classList.add('pre'); });
+    bt.innerHTML = P.boot.map((l) => `<p>${l}</p>`).join('') + '<div class="bar"><i></i></div>';
+    bt.classList.remove('gone', 'run'); void bt.offsetWidth; bt.classList.add('run');
+    const at = (ms, fn) => boots.push(setTimeout(fn, ms));
+    [...bt.querySelectorAll('p')].forEach((p, i) => at(60 + i * 300, () => p.classList.add('in')));
+    const T = 60 + P.boot.length * 300 + 350;
+    at(T, () => bt.classList.add('gone'));
+    blocks.forEach((b, i) => at(T + 120 + i * 240, () => { b.classList.remove('pre'); b.classList.add('b-in'); }));
+    at(T + 120 + blocks.length * 240 + 300, () => { if (P.booted) P.booted(); });
+    bt.onclick = finish;
+  }
+
+  // ---------- conexión ----------
+  function wire() {
+    const on = (sel, fn) => { const el = Q(sel, root) || Q(sel); if (el) el.onclick = fn; };
+    on('#mark', () => toggleMark());
+    on('#next', () => advance('manual'));
+    on('#prev', () => back());
+    on('#pause', () => togglePause());
+    on('#add', () => addDialog());
+    on('#cfg', () => cfgDialog());
+    on('#ph', () => { const f = cur(); if (f) detailDialog(f.id); });
+    const g = Q('#garden', root);
+    g.addEventListener('click', (e) => { const p = e.target.closest('.pl'); if (p) detailDialog(p.dataset.id); });
+    g.addEventListener('keydown', (e) => { const p = e.target.closest('.pl'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); detailDialog(p.dataset.id); } });
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  }
+
+  function start(page) {
+    P = page; root = Q('.wa'); S = fresh(); root.dataset.crt = 'on';
+    wire(); renderAll('none'); boot();
+    const sync = Q('#sync', root), st = Q('#st', root);
+    store = createMosaicStore({
+      schema: 1,
+      onStatus: (s, det) => {
+        sync.classList.toggle('busy', s === 'guardando' || s === 'cargando');
+        sync.classList.toggle('bad', s === 'error' || s === 'sin-puente');
+        st.textContent = s === 'error' ? 'ERROR · ' + (ERR[det] || det || 'DESCONOCIDO') : STATUS[s] || s.toUpperCase();
+        if (s === 'error' && det === 'too_large') say('NO SE GUARDÓ: LOS DATOS SUPERAN 1 MB. EXPORTA UN RESPALDO Y BORRA FRASES QUE YA NO USES.', true);
+      },
+      onChange: (d) => { close(true); applyData(d); if (P.loaded) P.loaded(); ensureRot(); renderAll('none'); say('DATOS ACTUALIZADOS DESDE OTRA VENTANA.'); },
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
+    store.load().then((d) => {
+      const c = applyData(d); if (P.loaded) P.loaded();
+      const picked = ensureRot();
+      renderAll('init');
+      if (!store.canSave()) say(store.status === 'sin-puente' ? 'SIN PUENTE CON MOSAIC: LOS CAMBIOS NO SE GUARDARÁN.' : 'NO SE PUEDE GUARDAR: ' + (ERR[store.detail] || store.detail), 'hard');
+      else if (c.dropped) say(c.dropped + ' FRASES INVÁLIDAS SE IGNORARON.', true);
+      else if (!S.frases.length) say('AÚN NO HAY FRASES. TOCA "+ FRASE" PARA PLANTAR LA PRIMERA.', true);
+      if (picked) persist();
+    });
+    clearInterval(timer); timer = setInterval(tick, 1000);
+    // el día cambia a medianoche: redibuja el estado "hoy"
+    let day = tkey(); setInterval(() => { if (tkey() !== day) { day = tkey(); renderAll('none'); } }, 30000);
+  }
+
+  return { redraw: () => { renderGarden(); renderStats(); }, start, acc, accOne, STAGES, stage, wilted, since, count, hasToday, fit, esc, hash, rng, key, parse, today, tkey, addDays, diff, fdate, fshort, reduce, cur: () => cur(), stats: () => stats() };
+})();
+
+'use strict';
+(() => {
+  const { esc, fit, stage, wilted, count, rng, hash, hasToday } = FR;
+  const anim = !FR.reduce;
+  // mensajes: los avisos normales se borran solos; los errores y avisos importantes quedan
+  // 'hard': no se puede guardar; ningún otro mensaje lo tapa
+  const msg = (t, keep) => { if (msg.hard && keep !== 'hard') return; msg.hard = keep === 'hard'; const m = document.getElementById('msg'); m.textContent = t; m.classList.toggle('err', !!keep); clearTimeout(msg.t); if (!keep) msg.t = setTimeout(() => { m.textContent = ''; }, 4000); };
+  const roman = (n) => { const v = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; v.forEach(([a, r]) => { while (n >= a) { s += r; n -= a; } }); return s; };
+  const f1 = (n) => n.toFixed(1);
+
+  // ===== tablilla (igual que B) =====
+  function phrase(el, f, how, idx) {
+    const size = Math.round(40 * fit(f.txt.length)), an = !(how === 'none' || how === 'init' || FR.reduce);
+    const per = Math.min(32, 1500 / f.txt.length); let k = 0;
+    const words = f.txt.split(' ').map((w) => `<span class="w">${[...w].map((c) => `<span class="c${an ? ' chip' : ''}" style="${an ? `animation-delay:${Math.round(k++ * per)}ms` : ''}">${FR.accOne(c)}</span>`).join('')}</span>`);
+    el.innerHTML = `<div class="rn">· ${roman(idx)} ·</div><div class="tx" style="font-size:${size}px">${words.join('')}</div>`;
+    if (an) { el.classList.remove('thud'); void el.offsetWidth; el.classList.add('thud'); dust(el, k * per); }
+  }
+  function dust(el, dur) {
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < 14; i++) {
+      const d = document.createElement('i'); d.className = 'dust';
+      d.style.left = (40 + Math.random() * (r.width - 80)) + 'px'; d.style.top = (60 + Math.random() * (r.height - 90)) + 'px';
+      el.appendChild(d);
+      d.animate([{ opacity: 0, transform: 'translate(0,0)' }, { opacity: 0.9, offset: 0.15 }, { opacity: 0, transform: `translate(${(Math.random() - 0.5) * 30}px, ${10 + Math.random() * 26}px)` }],
+        { duration: 700, delay: Math.random() * dur, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' }).onfinish = () => d.remove();
+    }
+  }
+  function tally(el, n, added) {
+    if (!n) { el.innerHTML = '<div class="none">SIN MARCAS TODAVÍA. MARCA HOY PARA TALLAR LA PRIMERA.</div>'; return; }
+    const per = 18, gw = 34, gh = 32, groups = Math.ceil(n / 5), rows = Math.ceil(groups / per);
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const g = Math.floor(i / 5), j = i % 5, r = rng(i * 7919 + 13);
+      const x0 = (g % per) * gw + 6, y0 = Math.floor(g / per) * gh + 5, nw = added && i === n - 1 ? ' nw' : '';
+      let x1, y1, x2, y2;
+      if (j < 4) { x1 = x0 + j * 6 + (r() - 0.5) * 2; y1 = y0 + r() * 2; x2 = x0 + j * 6 + (r() - 0.5) * 3; y2 = y0 + 20 + r() * 2; }
+      else { x1 = x0 - 4; y1 = y0 + 18 + r() * 2; x2 = x0 + 24; y2 = y0 + 3 + r() * 2; }
+      const d = `M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}`;
+      s += `<path class="gv" d="${d}" stroke-width="3.2" transform="translate(.8 .8)"/><path class="ed${nw}" d="${d}" stroke-width="1.7"/>`;
+    }
+    const w = Math.min(groups, per) * gw + 8;
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${rows * gh + 4}" style="width:${w}px" aria-label="${n} marcas">${s}</svg>`;
+  }
+
+  // ===== isla =====
+  const HY = 56, CX = 380, CY = 172, RX = 310, RY = 78;       // horizonte e isla
+  const HX = 372, HYY = 140;                                   // casa (centro del frente, al pie)
+  const DA = [566, 230], DB = [706, 293];                      // muelle: orilla → punta
+  // río: nace en un manantial atrás a la derecha y cae por el acantilado al mar
+  const RIV = [[606, 142], [588, 160], [556, 178], [516, 195], [473, 213], [446, 230], [436, 249]];
+  const BR = { c: [473, 219], e1: [448.7, 208.8], e2: [499.2, 215.9] };  // puente donde el sendero cruza el río
+  function distRiver(x, y) {
+    let m = 1e9;
+    for (let i = 0; i < RIV.length - 1; i++) {
+      const [ax, ay] = RIV[i], [bx, by] = RIV[i + 1], dx = bx - ax, dy = by - ay;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+      m = Math.min(m, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+    }
+    return m;
+  }
+  const onRiver = (x, y) => distRiver(x, y) < 9 || ((x - 606) / 15) ** 2 + ((y - 138) / 7) ** 2 < 1;
+  function smooth(pts) {   // curva suave que pasa por todos los puntos (Catmull-Rom)
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ` C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${p2[0]} ${p2[1]}`;
+    }
+    return d;
+  }
+  // niveles de la casa: cada uno se gana con días en que recordaste al menos una frase
+  const LV = [{ d: 0, n: 'TERRENO' }, { d: 1, n: 'CIMIENTOS' }, { d: 3, n: 'PAREDES' }, { d: 7, n: 'TECHO' }, { d: 14, n: 'PUERTA Y VENTANAS' },
+    { d: 25, n: 'CHIMENEA' }, { d: 38, n: 'CERCO' }, { d: 52, n: 'COCINA EXTERIOR' }, { d: 68, n: 'POZO' }, { d: 85, n: 'GIMNASIO' },
+    { d: 105, n: 'HUERTO' }, { d: 130, n: 'TORRE CON FAROL' }];
+  const LK = 7, LW = 8, LG = 9, LH = 10, LT = 11;   // niveles de cocina, pozo, gimnasio, huerto y torre
+  const KIT = [200, 150], GYM = [506, 156], TOWER = [160, 146];
+  const badView = false;   // en el prototipo había una vista de prueba del jardín descuidado
+  const MAXL = LV.length - 1;
+  const levelOf = (days) => { let l = 0; LV.forEach((v, i) => { if (days >= v.d) l = i; }); return l; };
+  const override = null; let shownL = null, levelUp = false;   // override: en el prototipo permitía ver cada nivel
+
+  const blocked = (x, y) =>
+    (x > 288 && x < 480 && y > 92 && y < 178) ||               // casa y cerco
+    (x > 238 && x < 282 && y > 148 && y < 188) ||              // pozo
+    (x > 145 && x < 180 && y > 66 && y < 152) ||                // torre
+    (x > 188 && x < 256 && y > 116 && y < 162) ||               // cocina
+    (x > 480 && x < 546 && y > 118 && y < 168) ||               // gimnasio
+    (x > 528 && y > 206) ||                                    // muelle
+    distRiver(x, y) < 14 || ((x - 606) / 22) ** 2 + ((y - 138) / 11) ** 2 < 1 ||   // río y manantial
+    (x > 448 && x < 498 && y > 204 && y < 226);                // puente
+
+  // casillas para plantas: rejilla dentro de la isla, de la casa hacia afuera
+  function slots(M) {
+    let sx = 130, sy = 58;
+    for (let tries = 0; tries < 14; tries++) {
+      const out = [];
+      for (let row = 0, y = 108 + (sy % 13); y <= 246; y += sy, row++) {
+        for (let x = 60 + (row % 2) * sx / 2; x <= 700; x += sx) {
+          const r = rng(Math.round(x * 31 + y * 17)), jx = x + (r() - 0.5) * sx * 0.3, jy = y + (r() - 0.5) * sy * 0.3;
+          const u = (jx - CX) / RX, v = (jy - CY) / RY;
+          if (u * u + v * v > 0.8 || blocked(jx, jy)) continue;
+          out.push({ x: jx, y: jy, d: Math.hypot(jx - HX, (jy - HYY - 10) * 2.2) });
+        }
+      }
+      if (out.length >= M) {
+        // reparto parejo: la primera junto a la casa; cada siguiente en el hueco más grande (un poco hacia la casa)
+        out.sort((a, b) => a.d - b.d);
+        const pick = [], md = out.map(() => 1e9);
+        for (let m = 0; m < M; m++) {
+          let bi = 0, bv = -1e9;
+          out.forEach((c, i) => { const v = m ? md[i] - 0.12 * c.d : -c.d; if (v > bv && !c.used) { bv = v; bi = i; } });
+          const c = out[bi]; c.used = true; pick.push(c);
+          out.forEach((o, i) => { md[i] = Math.min(md[i], Math.hypot(o.x - c.x, (o.y - c.y) * 2)); });
+        }
+        return { list: pick, k: Math.min(1.7, sx / 52) };
+      }
+      sx *= 0.9; sy *= 0.9;
+    }
+    return { list: [], k: 0.4 };
+  }
+
+  // copa: círculos superpuestos; contornos debajo y rellenos encima = una sola silueta con borde
+  function canopy(blobs) {
+    let a = '', b = '', h = '';
+    blobs.forEach(([cx, cy, r]) => {
+      a += `<circle class="co" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}"/>`;
+      b += `<circle class="cf" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}"/>`;
+      h += `<circle class="chl" cx="${f1(cx - r * 0.3)}" cy="${f1(cy - r * 0.34)}" r="${f1(r * 0.46)}"/>`;
+    });
+    return a + b + h;
+  }
+  const leaf = (x, y, ang, len) => `<path class="lf2" d="M0 0 Q${f1(len * 0.5)} ${f1(-len * 0.4)} ${f1(len)} 0 Q${f1(len * 0.5)} ${f1(len * 0.4)} 0 0Z" transform="translate(${f1(x)} ${f1(y)}) rotate(${Math.round(ang)})"/>`;
+  const dotsIn = (blobs, n, rr, fn) => { let o = ''; for (let i = 0; i < n; i++) { const [cx, cy, r] = blobs[Math.floor(rr() * blobs.length)], a = rr() * 6.283, d = Math.sqrt(rr()) * r * 0.72; o += fn(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } return o; };
+
+  function plant(f, x, y, k, isCur) {
+    const c = count(f), st = stage(c), rr = rng(hash(f.id + f.txt));
+    const mn = FR.STAGES[st].min, nx = FR.STAGES[st + 1] ? FR.STAGES[st + 1].min : mn + 40, fr = Math.max(0, Math.min(1, (c - mn) / (nx - mn)));
+    // crece un poco con cada marca, no solo al cambiar de etapa
+    const sc = (0.7 + 0.3 * (y - 96) / 154) * Math.max(0.55, k) * (0.86 + 0.28 * fr);
+    let body = '', extra = '', top = 0;
+    if (st === 0) {
+      body = `<path class="soil" d="M${-7 * sc} 0 Q0 ${-4 * sc} ${7 * sc} 0 Z"/><path class="stem" d="M0 ${-2 * sc} q${0.4 * sc} ${-2 * sc} 0 ${-3.6 * sc}"/>` + leaf(0, -5 * sc, -35, 3 * sc);
+      top = -8 * sc;
+    } else if (st === 1) {
+      const h = 9 * sc;
+      body = `<path class="soil" d="M${-6 * sc} 0 Q0 ${-3 * sc} ${6 * sc} 0 Z"/><path class="stem" d="M0 0 Q${1.5 * sc} ${-h * 0.5} 0 ${-h}"/>` + leaf(0, -h, -150, 5.5 * sc) + leaf(0, -h, -30, 5.5 * sc);
+      top = -h - 4 * sc;
+    } else if (st === 2) {
+      const h = 15 * sc;
+      body = `<path class="stem" d="M0 0 Q${2 * sc} ${-h * 0.5} 0 ${-h}" style="stroke-width:1.1"/>`;
+      for (let i = 0; i < 6; i++) { const t = 0.28 + i * 0.13, side = i % 2 ? 1 : -1; body += leaf(side * 0.6 * sc, -h * t, side > 0 ? -25 - rr() * 15 : -155 + rr() * 15, (6.5 - i * 0.5) * sc); }
+      body += c >= 8 ? `<circle class="bl" cx="0" cy="${f1(-h - 1.5 * sc)}" r="${f1(1.8 * sc)}"/><circle class="blc" cx="0" cy="${f1(-h - 1.5 * sc)}" r="${f1(0.7 * sc)}"/>` : leaf(0, -h, -90, 4 * sc);
+      top = -h - 5 * sc;
+    } else if (st === 3) {
+      const B = [[-6, -5, 5.2], [0, -8.5, 6.4], [6.5, -5, 5], [-2.6, -13, 4.6], [3.4, -12.6, 4.2]].map(([a, b, r]) => [a * sc + (rr() - 0.5) * sc, b * sc, r * sc]);
+      body = canopy(B) + dotsIn(B, Math.min(9, c - 12), rr, (bx, by) => `<circle class="fr" cx="${f1(bx)}" cy="${f1(by)}" r="${f1(1.2 * sc)}"/>`);
+      top = -18 * sc;
+    } else {
+      const big = st === 5, th = (big ? 21 : 17) * sc, R = (big ? 8.6 : 7.2) * sc, cy = -th - 7 * sc;
+      body = `<path class="trk" d="M${f1(-2.6 * sc)} 0 Q${f1(-1 * sc)} ${f1(-th * 0.5)} ${f1(-1.3 * sc)} ${f1(-th)} L${f1(1.3 * sc)} ${f1(-th)} Q${f1(1 * sc)} ${f1(-th * 0.5)} ${f1(2.6 * sc)} 0 Z"/>`
+        + `<path class="br" d="M0 ${f1(-th * 0.62)} L${f1(-6 * sc)} ${f1(-th - 2 * sc)} M0 ${f1(-th * 0.7)} L${f1(6 * sc)} ${f1(-th - 3 * sc)}" stroke-width="1.2"/>`;
+      let B = [[0, cy, R * 1.25], [-R * 1.15, cy + 4 * sc, R], [R * 1.15, cy + 4 * sc, R], [-R * 0.6, cy - R * 0.85, R * 0.95], [R * 0.62, cy - R * 0.8, R * 0.95], [0, cy - R * 1.35, R * 0.78]];
+      if (big) B = B.concat([[-R * 1.9, cy + 6 * sc, R * 0.7], [R * 1.9, cy + 6 * sc, R * 0.72], [0, cy + R * 0.5, R]]);
+      B = B.map(([a, b, r]) => [a + (rr() - 0.5) * 1.6 * sc, b + (rr() - 0.5) * 1.6 * sc, r]);
+      body += canopy(B);
+      body += dotsIn(B, Math.min(12, Math.floor((c - 21) / 1.4) + 2), rr, (bx, by) => `<circle class="fr" cx="${f1(bx)}" cy="${f1(by)}" r="${f1(1.5 * sc)}"/><circle class="frh" cx="${f1(bx - 0.5 * sc)}" cy="${f1(by - 0.5 * sc)}" r="${f1(0.5 * sc)}"/>`);
+      if (big) {
+        body += dotsIn(B, Math.min(18, c - 30), rr, (bx, by) => `<circle class="bl" cx="${f1(bx)}" cy="${f1(by)}" r="${f1(1.3 * sc)}"/><circle class="blc" cx="${f1(bx)}" cy="${f1(by)}" r="${f1(0.5 * sc)}"/>`);
+        if (anim) {
+          for (let i = 0; i < 3; i++) { const [bx, by] = B[Math.floor(rr() * B.length)]; extra += `<circle class="petal" cx="${f1(bx)}" cy="${f1(by)}" r="1" style="animation-delay:-${(rr() * 7).toFixed(1)}s"/>`; }
+          extra += `<g class="bf${rr() < 0.5 ? ' c' : ''}"><path d="M0 0 l-2.4 -1.8 l.4 3.4 z M0 0 l2.4 -1.8 l-.4 3.4 z"/><animateMotion dur="${(7 + rr() * 4).toFixed(1)}s" repeatCount="indefinite" path="M0 ${f1(cy - 6)} c 14 -8 24 6 12 14 c -12 8 -30 -2 -12 -14 z"/></g>`;
+        }
+      }
+      top = cy - R * 2.1;
+    }
+    const lb = f.txt.length > 26 ? f.txt.slice(0, 25) + '…' : f.txt, lw = lb.length * 5.6 + 10;
+    let lx = -lw / 2; if (x + lx < 4) lx = 4 - x; if (x + lx + lw > 756) lx = 756 - x - lw;
+    return `<g class="pl${isCur ? ' cur' : ''}${wilted(f) ? ' wl' : ''}" data-id="${f.id}" transform="translate(${f1(x)},${f1(y)})">
+      <title>${esc(f.txt)}</title><rect class="hit" x="-20" y="${f1(top - 6)}" width="40" height="${f1(-top + 10)}"/><g class="sw" style="animation-duration:${(3.2 + (hash(f.id) % 23) / 10).toFixed(1)}s;animation-delay:-${(hash(f.txt) % 30) / 10}s">${body}</g>${extra}
+      ${isCur ? `<path class="arr" d="M-4 ${f1(top - 9)}h8l-4 5z"/>` : ''}
+      <g class="lb"><rect class="lbg" x="${f1(lx)}" y="${f1(top - 28)}" width="${f1(lw)}" height="14"/><text x="${f1(lx + 5)}" y="${f1(top - 18)}">${esc(lb)}</text></g></g>`;
+  }
+
+  // flora que acompaña: pasto, flores, tulipanes, arbustos con bayas, helechos, hongos
+  function flora(kind, x, y, sz, wl, r) {
+    let b = '';
+    const col = ['w', 'c', 'y'][Math.floor(r() * 3)];
+    if (kind === 'grass') b = '<path class="tuf2" d="M-3 0 q.5 -4 1.2 -5 M0 0 q0 -5 .3 -6.5 M3 0 q-.5 -4 -1.2 -5"/>';
+    else if (kind === 'flower') {
+      b = '<path class="stem" d="M0 0 q.6 -3 0 -6"/><path class="lf2" d="M0 -2.4 q2 -1.4 3 0 q-1.4 1 -3 0z"/>';
+      for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.57; b += `<circle class="pt-${col}" cx="${f1(Math.cos(a) * 1.3)}" cy="${f1(-6.6 + Math.sin(a) * 1.3)}" r=".95"/>`; }
+      b += '<circle class="pc" cx="0" cy="-6.6" r=".7"/>';
+    } else if (kind === 'tulip') b = `<path class="stem" d="M0 0 q-.5 -3.5 0 -6"/><path class="lf2" d="M0 -1.5 q-2.6 -2 -2.4 -4.4 q1.6 1.4 2.4 4.4z"/><path class="pt-${col === 'w' ? 'c' : col}" d="M-1.7 -6 q0 -3 1.7 -3.6 q1.7 .6 1.7 3.6 q-1.7 1.4 -3.4 0z"/>`;
+    else if (kind === 'bush') {
+      const B = [[-3, -3, 3.2], [1.5, -4.4, 3.7], [4.2, -2.6, 2.6]];
+      b = canopy(B) + (r() < 0.6 ? dotsIn(B, 2 + Math.floor(r() * 3), r, (bx, by) => `<circle class="fr" cx="${f1(bx)}" cy="${f1(by)}" r=".9"/>`) : '');
+    } else if (kind === 'fern') b = '<path class="stem" d="M0 0 q-2 -4 -5.5 -6 M0 0 q.5 -5 1 -8.5 M0 0 q2 -3 5.5 -5"/><path class="tuf2" d="M-2 -2.6 l-1 -1.2 M-3.6 -4.4 l-.6 -1.4 M.6 -4 l-1 -.8 M.8 -6.4 l-1 -.6 M2.4 -2.4 l.6 -1.3 M4 -3.8 l.8 -1"/>';
+    else b = '<rect class="msh" x="-.8" y="-2.8" width="1.6" height="2.8" rx=".5"/><path class="pt-c" d="M-2.8 -2.6 q2.8 -4 5.6 0 z"/><circle class="pt-w" cx="-.9" cy="-3.7" r=".45"/><circle class="pt-w" cx="1" cy="-3.4" r=".35"/>';
+    return `<g class="fo${wl ? ' wl' : ''}" transform="translate(${f1(x)},${f1(y)}) scale(${sz.toFixed(2)})">${b}</g>`;
+  }
+  // qué flora aparece según cuánto se cuidó: más marcas = más variedad
+  function floraKind(level, r) {
+    const pool = ['grass', 'grass'];
+    if (level >= 2) pool.push('flower', 'flower', 'flower');
+    if (level >= 3) pool.push('bush', 'flower');
+    if (level >= 4) pool.push('fern', 'tulip', 'mush');
+    if (level >= 5) pool.push('tulip', 'flower', 'bush');
+    return pool[Math.floor(r() * pool.length)];
+  }
+
+  // ===== habitantes: simulación continua con rutas y tareas =====
+  // Cada habitante tiene una cola de tareas (caminar / hacer algo / ajustes). Cuando se vacía, planea otra ronda según su rol.
+  const Z = 1.5, DOOR = [372, 143], WELL = [272, 182], SCAF = [[310.8, 143], [310.8, 110]], WOOD = [452, 176], WOODST = [438, 179];
+  const STAKES = [[316, 144, 1], [428, 144, -1], [458, 126, -1], [344, 126, 1]];
+  const FISH = [697, 290], KST = [226, 157], HST = [326, 186], BENCH = [500, 160], BAG = [515.8, 157];
+  const sim = { npcs: new Map(), plants: new Map(), wets: [], L: 0, first: true, svg: null, layer: null, gulls: [], state: { good: true, wl: [] }, catches: 0, gymBusy: false, gymPunch: false, say: { next: 5, el: null, n: null, left: 0, last: '' } };
+  const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);          // ease-in-out para desplazarse por la pantalla
+  const R = Math.random;
+  const inIsland = (x, y, m = 0.86) => ((x - CX) / RX) ** 2 + ((y - CY) / RY) ** 2 <= m;
+  const crossesHouse = (a, b) => { for (let i = 1; i < 12; i++) { const x = a[0] + (b[0] - a[0]) * i / 12, y = a[1] + (b[1] - a[1]) * i / 12; if (x > 318 && x < 462 && y > 90 && y < 139) return true; } return false; };
+  const segX = (a, b, c, d) => {
+    const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+  };
+  const crossesRiver = (a, b) => { for (let i = 0; i < RIV.length - 1; i++) if (segX(a, b, RIV[i], RIV[i + 1])) return true; return false; };
+  // camino: rodea la casa y cruza el río solo por el puente
+  function route(from, to) {
+    const base = crossesHouse(from, to) ? [(from[0] + to[0]) / 2 < HX ? [292, 160] : [478, 162], to] : [to];
+    const out = []; let a = from;
+    base.forEach((p) => {
+      if (crossesRiver(a, p)) { const near = Math.hypot(a[0] - BR.e1[0], a[1] - BR.e1[1]) < Math.hypot(a[0] - BR.e2[0], a[1] - BR.e2[1]) ? [BR.e1, BR.e2] : [BR.e2, BR.e1]; out.push({ p: near[0] }, { p: near[1], bridge: true }); }
+      out.push({ p }); a = p;
+    });
+    return out;
+  }
+  const walk = (cur, to, o = {}) => { const pts = o.direct ? [{ p: to }] : route(cur, to); cur[0] = to[0]; cur[1] = to[1]; return pts.map((w) => ({ t: 'walk', to: w.p, bridge: !!w.bridge, sp: o.sp || 20, climb: !!o.climb })); };
+  const act = (a, d, face, end) => ({ t: 'act', a, d, face, end });
+  const set = (fn) => ({ t: 'set', fn });
+  function randomSpot() {
+    for (let i = 0; i < 30; i++) { const x = CX + (R() - 0.5) * RX * 1.7, y = CY + (R() - 0.5) * RY * 1.7; if (inIsland(x, y, 0.7) && !blocked(x, y)) return [x, y]; }
+    return [DOOR[0], DOOR[1] + 20];
+  }
+  function standFor(p) {
+    const o = [[-15, 1, 1], [15, 1, -1], [-12, 6, 1], [12, 6, -1], [-14, -3, 1], [14, -3, -1]][Math.floor(R() * 6)];
+    let x = p.x + o[0], y = p.y + o[1];
+    if (!inIsland(x, y, 0.92) || onRiver(x, y)) { x = p.x - o[0]; o[2] = -o[2]; }
+    return { at: [x, y], face: o[2] };
+  }
+  function wet(x, y) {
+    sim.wets.push({ x, y, born: performance.now() });
+    sim.wets = sim.wets.filter((w) => performance.now() - w.born < 9000);
+    const g = sim.svg && sim.svg.querySelector('#wetL'); if (!g) return;
+    g.insertAdjacentHTML('beforeend', `<ellipse class="wet" cx="${f1(x)}" cy="${f1(y)}" rx="9" ry="3"/>`);
+    const e = g.lastElementChild; setTimeout(() => e.remove(), 9100);
+  }
+  function perk(id) {
+    const g = sim.svg && sim.svg.querySelector(`.pl[data-id="${id}"]`); if (!g) return;
+    g.classList.remove('perk'); void g.getBBox(); g.classList.add('perk');
+  }
+
+  // rondas por rol
+  function plan(n) {
+    const cur = [n.x, n.y], q = [];
+    if (n.leaving) {
+      if (n.role === 'ath' && sim.gymBusy) { sim.gymBusy = sim.gymPunch = false; gymCls(); n.hide = false; }
+      if (n.sit) q.push(set((m) => { m.sit = false; }), act('idle', 0.5));
+      q.push(...walk(cur, DOOR), set((m) => { m.hide = true; }), act('idle', 0.5), set((m) => { m.dead = true; }));
+      return q;
+    }
+    if (n.role === 'gardener') {
+      const ids = n.plants.filter((id) => sim.plants.has(id));
+      if (!ids.length) { n.leaving = true; return plan(n); }
+      if (n.stops >= 3 && sim.L >= LW && R() < 0.6) { q.push(...walk(cur, WELL), act('refill', 1.8, -1), set((m) => { m.stops = 0; })); return q; }
+      if (n.stops >= 3) q.push(act('look', 1.1), set((m) => { m.stops = 0; }));
+      const id = ids[n.pi++ % ids.length], p = sim.plants.get(id), st = standFor(p);
+      q.push(...walk(cur, st.at), act('water', 2.4 + R() * 1.8, st.face, (m) => { wet(p.x, p.y + 1.5); perk(id); m.stops++; }));
+      // a veces riega otro lado de la misma planta: recorre la zona
+      if (R() < 0.45) { const s2 = standFor(p); q.push(...walk(cur, s2.at), act('water', 1.8 + R() * 1.2, s2.face, () => { wet(p.x, p.y + 1.5); perk(id); })); }
+      return q;
+    }
+    if (n.role === 'builder') {
+      if (sim.L === 0) {
+        STAKES.forEach(([x, y, f]) => q.push(...walk(cur, [x, y]), act('hammer', 2 + R() * 1.4, f)));
+        q.push(act('look', 1.2, 1));
+        return q;
+      }
+      if (n.y < SCAF[0][1] - 4) q.push(...walk(cur, SCAF[0], { climb: true, sp: 11, direct: true }));
+      q.push(...walk(cur, WOODST), act('look', 1, 1), set((m) => { m.carry = true; }));
+      q.push(...walk(cur, SCAF[0]), ...walk(cur, SCAF[1], { climb: true, sp: 11, direct: true }), set((m) => { m.carry = false; }));
+      q.push(act('hammer', 4 + R() * 3, 1), act('idle', 0.8, -1), act('hammer', 2 + R() * 2, 1));
+      q.push(...walk(cur, SCAF[0], { climb: true, sp: 11, direct: true }));
+      return q;
+    }
+    if (n.role === 'fisher') {
+      if (!n.sit) { q.push(...walk(cur, FISH), set((m) => { m.sit = true; m.face = 1; })); return q; }
+      // jardín bien: pesca sin parar; jardín mal: se queda dormido
+      if (sim.state.good) q.push(act('fish', 4 + R() * 5, 1), act('catch', 1.1, 1, () => { sim.catches++; bucket(); }));
+      else q.push(act('sleep', 8, 1));
+      return q;
+    }
+    if (n.role === 'cook') {
+      q.push(...walk(cur, KST), act('cook', 4 + R() * 3, 1), act('idle', 1, -1));
+      if (sim.L >= LH && R() < 0.5) q.push(...walk(cur, HST), act('look', 1.8, 1), set((m) => { m.carry = true; }), ...walk(cur, KST), set((m) => { m.carry = false; }));
+      else if (R() < 0.3) q.push(...walk(cur, DOOR), set((m) => { m.hide = true; }), act('idle', 2.5), set((m) => { m.hide = false; }));
+      return q;
+    }
+    if (n.role === 'ath') {
+      q.push(...walk(cur, BENCH), set((m) => { m.hide = true; sim.gymBusy = true; gymCls(); }), act('idle', 7 + R() * 5), set((m) => { m.hide = false; sim.gymBusy = false; gymCls(); }), act('idle', 0.5, 1));
+      q.push(...walk(cur, BAG), set(() => { sim.gymPunch = true; gymCls(); }), act('punch', 3 + R() * 2, 1), set(() => { sim.gymPunch = false; gymCls(); }));
+      if (R() < 0.6) { const sp = randomSpot(); q.push(...walk(cur, sp, { sp: 34 }), act('look', 1.2), ...walk(cur, GYM, { sp: 34 })); }
+      return q;
+    }
+    // cuidadora: visita plantas apagadas, pasea, barre el sendero, entra a la casa
+    const wl = [...sim.plants.entries()].filter(([, p]) => p.wl);
+    const r = R();
+    if (wl.length && r < 0.4) {
+      const [id, p] = wl[Math.floor(R() * wl.length)], side = p.x > HX ? 1 : -1, at = [p.x - 13 * side, p.y + 2];
+      q.push(...walk(cur, at), act('look', 2.6, side, () => perk(id)));
+    } else if (r < 0.65) {
+      q.push(...walk(cur, randomSpot()), act('idle', 1.2, 1), act('idle', 1.2, -1));
+    } else if (r < 0.88) {
+      const t = 0.2 + R() * 0.6, sp = [HX + (DA[0] - 6 - HX) * t + 20 * Math.sin(t * 3), HYY + 22 + (DA[1] - HYY - 22) * t];
+      q.push(...walk(cur, sp), act('sweep', 2.6 + R() * 1.6, R() < 0.5 ? 1 : -1));
+    } else {
+      q.push(...walk(cur, DOOR), set((m) => { m.hide = true; }), act('idle', 3 + R() * 3), set((m) => { m.hide = false; }));
+    }
+    return q;
+  }
+
+  // dibujo de cada habitante (mira a la derecha; se espeja con scale)
+  function npcSvg(n) {
+    let hat = '', tool = '', extra = '';
+    if (n.role === 'gardener') {
+      hat = '<ellipse class="hat" cx="0" cy="-15" rx="5.2" ry="1.2"/><path class="hat" d="M-2.6 -15 Q0 -19.2 2.6 -15 Z"/>';
+      tool = '<g class="hold"><rect class="tool" x=".6" y="-4.6" width="3.6" height="3" rx=".6"/><path class="stick" d="M4.2 -3.6 L6.2 -5"/></g>';
+      extra = '<g class="pour" transform="translate(5.6 -7.2) rotate(28)"><rect class="tool" x="-1.8" y="-1.5" width="3.8" height="3" rx=".6"/><path class="stick" d="M2 -.4 L4.6 .9"/></g>'
+        + '<g class="drops"><circle cx="9.6" cy="-4.4" r=".55"/><circle cx="9.9" cy="-4.4" r=".5"/><circle cx="9.3" cy="-4.4" r=".5"/></g>';
+    } else if (n.role === 'builder') {
+      hat = '<path class="hat" d="M-3.8 -13.6 Q-3.7 -17.9 0 -17.9 Q3.7 -17.9 3.8 -13.6 Z"/><rect class="hat" x="-4.6" y="-14" width="9.4" height="1.1" rx=".5"/>';
+      tool = '<path class="stick" d="M2 -4.6 L2 -1.6"/><rect class="tool" x=".4" y="-1.9" width="3.4" height="1.7" rx=".3"/>';
+      extra = '<rect class="tool plank" x="-6" y="-11.4" width="13" height="1.6" rx=".4" transform="rotate(-8)"/>';
+    } else if (n.role === 'fisher') {
+      hat = '<path class="hat" d="M-3.6 -13 Q-3.6 -17.4 0 -17.4 Q3.6 -17.4 3.6 -13 Z"/><circle class="hat" cx="0" cy="-17.9" r="1"/>';
+      extra = '<g class="rodg"><path class="stick" d="M3 -6 L14 -15"/><path class="line" d="M14 -15 L15 3"/></g><circle class="tool bob" cx="15" cy="3" r=".9"/>'
+        + '<path class="fish" d="M15 2 q2 -1.2 3.4 0 q-1.4 1.2 -3.4 0 z M18.4 2 l1 -.8 v1.6 z"/>'
+        + '<g class="zz"><text x="2" y="-17">z</text><text x="4" y="-19" style="animation-delay:-.8s">z</text><text x="6" y="-21" style="animation-delay:-1.6s">Z</text></g>';
+    } else if (n.role === 'cook') {
+      hat = '<path class="chef" d="M-3 -14.8 h6 v-1.6 q2.2 -.6 1.2 -2.8 q-1 -1.6 -2.6 -.6 q-1.6 -1.8 -3.2 0 q-1.6 -.6 -2.2 .9 q-.4 2 1.6 2.4 z"/>';
+      tool = '<path class="stick" d="M2 -4.6 L2.6 -1"/><rect class="tool" x="1.6" y="-1.4" width="2.2" height="1.6" rx=".4"/>';
+      extra = '<rect class="tool plank" x="-5" y="-8" width="5" height="3.4" rx="1.2"/>';
+    } else if (n.role === 'ath') {
+      hat = '<path class="hair" d="M-3.7 -12.6 Q-3.6 -16.6 0 -16.6 Q3.6 -16.6 3.7 -12.6 Q2 -14.6 0 -14.6 Q-2 -14.6 -3.7 -12.6 Z"/><rect class="chef" x="-3.8" y="-14.6" width="7.6" height="1.1" rx=".5"/>';
+    } else {
+      hat = '<path class="hair" d="M-3.7 -12 Q-3.6 -16.4 .2 -16.3 Q3.1 -16.1 3.6 -13.4 Q1.4 -14.9 -.6 -14.2 Q-2.4 -13.6 -2.8 -11.4 Z"/><circle class="hair" cx="-3.6" cy="-15" r="1.5"/>';
+      tool = '<path class="stick" d="M2 -9.5 L2 .6"/><path class="tool" d="M.4 .6 L3.6 .6 L4.2 2.6 L-.2 2.6 Z"/>';
+    }
+    return `<g class="npc" data-n="${n.id}" style="opacity:${n.hide ? 0 : 1}">
+      <ellipse class="nsh" cx="0" cy=".3" rx="3.8" ry="1.05"/>
+      <g class="nb">
+        <rect class="lg l1" x="-2.1" y="-4.2" width="1.7" height="4.2" rx=".8"/><rect class="lg l2" x=".4" y="-4.2" width="1.7" height="4.2" rx=".8"/>
+        <path class="bd" d="M-2.9 -3.6 Q-3.3 -9.3 0 -9.5 Q3.3 -9.3 2.9 -3.6 Z"/>
+        ${extra}
+        <circle class="hd" cx="0" cy="-12.6" r="3.7"/>
+        <g class="ey"><circle cx="1.3" cy="-12.4" r=".5"/><circle cx="2.9" cy="-12.4" r=".5"/></g>
+        <circle class="ck" cx="2.5" cy="-11.1" r=".75"/>
+        ${hat}
+        <g class="arm"><rect class="am" x="1.2" y="-8.6" width="1.6" height="4.4" rx=".8"/>${tool}</g>
+      </g></g>`;
+  }
+  function draw(n) {
+    if (!n.el) return;
+    const cls = `npc ${n.act || ''}${n.carry ? ' carry' : ''}${n.sit ? ' sit' : ''}`;
+    if (n.cls !== cls) { n.el.setAttribute('class', cls); n.cls = cls; }
+    n.el.setAttribute('transform', `translate(${f1(n.x)} ${f1(n.y)}) scale(${Z * n.face} ${Z})`);
+    const op = n.hide ? '0' : '1'; if (n.op !== op) { n.el.style.opacity = op; n.op = op; }
+  }
+  function step(n, dt) {
+    let guard = 0;
+    while (guard++ < 20) {
+      if (!n.q.length) n.q = plan(n);
+      const k = n.q[0];
+      if (k.t === 'set') { k.fn(n); n.q.shift(); continue; }
+      if (k.t === 'walk') {
+        if (!k.from) { k.from = [n.x, n.y]; k.len = Math.hypot(k.to[0] - n.x, k.to[1] - n.y); k.p = 0; if (Math.abs(k.to[0] - n.x) > 0.5) n.face = k.to[0] > n.x ? 1 : -1; }
+        n.act = k.climb ? 'climb' : 'walk';
+        k.p = k.len < 0.5 ? 1 : Math.min(1, k.p + dt * k.sp / k.len);
+        const e = ease(k.p); n.x = k.from[0] + (k.to[0] - k.from[0]) * e; n.y = k.from[1] + (k.to[1] - k.from[1]) * e - (k.bridge ? 7 * Math.sin(Math.PI * e) : 0);   // sube por el arco del puente
+        if (k.p >= 1) n.q.shift();
+        return;
+      }
+      if (k.left === undefined) { k.left = k.d; if (k.face) n.face = k.face; n.act = k.a; if (k.a === 'idle') n.act = ''; }
+      k.left -= dt;
+      if (k.left <= 0) { if (k.end) k.end(n); n.q.shift(); continue; }
+      return;
+    }
+  }
+  // sin animaciones: cada uno queda quieto en su primera tarea
+  function settle(n) {
+    for (let i = 0; i < 20; i++) {
+      if (!n.q.length) n.q = plan(n);
+      const k = n.q.shift();
+      if (k.t === 'set') k.fn(n);
+      else if (k.t === 'walk') { if (Math.abs(k.to[0] - n.x) > 0.5) n.face = k.to[0] > n.x ? 1 : -1; n.x = k.to[0]; n.y = k.to[1]; }
+      else { if (k.face) n.face = k.face; n.act = k.a === 'idle' ? '' : k.a; break; }
+    }
+    n.act = n.act === 'walk' || n.act === 'climb' ? '' : n.act;
+  }
+
+  function spawn(id, role, at, extra) {
+    const n = Object.assign({ id, role, x: at[0], y: at[1], face: 1, q: [], stops: 0, pi: 0, act: '', hide: false, plants: [] }, extra);
+    sim.npcs.set(id, n);
+    if (sim.layer) { sim.layer.insertAdjacentHTML('beforeend', npcSvg(n)); n.el = sim.layer.lastElementChild; }
+    return n;
+  }
+  // decide quién vive en la isla según los datos del día
+  function reconcile(markedIds, L) {
+    const levelChanged = sim.L !== L; sim.L = L;
+    const G = Math.min(4, markedIds.length), first = sim.first;
+    for (let i = 0; i < 4; i++) {
+      const id = 'g' + i, n = sim.npcs.get(id), mine = markedIds.filter((_, j) => j % G === i);
+      if (i < G) {
+        if (n) { n.plants = mine; if (n.leaving) { n.leaving = false; n.q = []; } }
+        else if (first) { const p = sim.plants.get(mine[0]), st = standFor(p); spawn(id, 'gardener', st.at, { plants: mine, face: st.face }); }
+        else { const g = spawn(id, 'gardener', DOOR, { plants: mine, hide: true }); g.q = [set((m) => { m.hide = false; }), act('idle', 0.35)]; }
+      } else if (n && !n.leaving) { n.leaving = true; n.q = []; }
+    }
+    const b = sim.npcs.get('b');
+    if (L < MAXL) {
+      if (!b) spawn('b', 'builder', L === 0 ? [STAKES[0][0], STAKES[0][1]] : (first ? SCAF[1] : DOOR), { hide: !first, q: first ? [] : [set((m) => { m.hide = false; })] });
+      else if (levelChanged || b.leaving) { b.leaving = false; b.q = []; if (b.y < SCAF[0][1] - 4 && L === 0) { b.x = SCAF[0][0]; b.y = SCAF[0][1]; } }
+    } else if (b && !b.leaving) { b.leaving = true; b.q = b.y < SCAF[0][1] - 4 ? [...walk([b.x, b.y], SCAF[0], { climb: true, sp: 11, direct: true })] : []; }
+    const f = sim.npcs.get('f');
+    if (!f) spawn('f', 'fisher', first ? FISH : DOOR, first ? { sit: true } : { hide: true, q: [set((m) => { m.hide = false; })] });
+    else if (f.sit && sim.prevGood !== undefined && sim.prevGood !== sim.state.good) f.q = [];   // despierta o se duerme al cambiar el estado
+    sim.prevGood = sim.state.good;
+    const ensure = (id, role, on, at) => {
+      const n = sim.npcs.get(id);
+      if (on) { if (!n) spawn(id, role, first ? at : DOOR, first ? {} : { hide: true, q: [set((m) => { m.hide = false; })] }); else if (n.leaving) { n.leaving = false; n.q = []; } }
+      else if (n && !n.leaving) { n.leaving = true; n.q = []; }
+    };
+    ensure('k', 'cook', L >= LK, KST);
+    ensure('a', 'ath', L >= LG, BAG);
+    if (!sim.npcs.has('c')) spawn('c', 'keeper', first ? randomSpot() : DOOR);
+    sim.first = false;
+    if (!anim) sim.npcs.forEach((n) => { if (n.leaving) { n.el && n.el.remove(); sim.npcs.delete(n.id); } else { n.q = []; settle(n); draw(n); } });
+  }
+  function gymCls() { const g = sim.svg && sim.svg.querySelector('#gym'); if (g) g.setAttribute('class', 'gym' + (sim.gymBusy ? ' busy' : '') + (sim.gymPunch ? ' punch' : '')); }
+  function bucketSvg() {
+    let f = ''; for (let i = 0; i < Math.min(5, sim.catches); i++) f += `<path class="fr" d="M${-3 + i * 1.5} -3.4 l.8 -2.4 l.8 2.4 z"/>`;
+    return `${f}<path class="lantern" d="M-4 -3.6 H4 L3.2 0 H-3.2 Z"/>`;
+  }
+  function bucket() { const b = sim.svg && sim.svg.querySelector('#bkt'); if (b) b.innerHTML = bucketSvg(); }
+
+  // frases de los habitantes según el estado del jardín
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  const snip = (t) => '"' + (t.length > 20 ? t.slice(0, 19) + '…' : t) + '"';
+  function lineFor(n) {
+    const S = sim.state;
+    if (n.role === 'gardener') {
+      const p = sim.plants.get(n.plants[(n.pi + n.plants.length - 1) % n.plants.length] || n.plants[0]);
+      return S.good ? pick(['¡Mira cómo crece!', 'Regar a diario, como recordar', 'Esta zona está preciosa', p ? `${snip(p.txt)} da gusto` : '¡Qué verde está todo!'])
+        : pick(['La tierra está seca...', 'Esto necesita más cariño', 'Hace días que nadie riega']);
+    }
+    if (n.role === 'builder') return S.next ? pick([`¡Faltan ${Math.max(0, S.left)} días para ${S.next.n.toLowerCase()}!`, '¡Martillo y constancia!', 'Cada día recordado, una tabla']) : '¡Casa terminada!';
+    if (n.role === 'fisher') return S.good ? pick(['Pican bien hoy', '¡Otro pez para la cocina!', 'Con el jardín así, da gusto', S.streak > 1 ? `¡Racha de ${S.streak} días!` : 'Qué tarde tan tranquila'])
+      : pick(['Zzz...', 'zzz... ¿ya recordaste algo?', 'Despiértame cuando riegues...']);
+    if (n.role === 'cook') return S.good ? pick(['Ensalada del huerto, ¡fresca!', 'Huele a frutas del jardín', '¡A comer, equipo!']) : pick(['Hoy no hay mucha cosecha...', 'Sin riego no hay ensalada']);
+    if (n.role === 'ath') return pick(['¡Una repetición más!', 'Repetir es recordar', S.streak > 1 ? `Racha: ${S.streak} días` : '¡Constancia!', '¡Constancia, como las frases!']);
+    if (S.wl.length) { const w = pick(S.wl); return pick([`${snip(w)} se apaga...`, `¿Te acuerdas de ${snip(w)}?`, `Hay ${S.wl.length} frases sin brillo`]); }
+    return pick(['Todo el jardín brilla hoy', S.today ? `Hoy recordaste ${S.today} ${S.today === 1 ? 'frase' : 'frases'}` : 'Hoy nadie ha regado aún...', 'Qué lindo está todo']);
+  }
+  function bubblePos(b) {
+    const n = b.n, w = b.w, hy = n.sit ? 25 : 30, x = Math.max(w / 2 + 2, Math.min(758 - w / 2, n.x)), y = Math.max(14, n.y - hy);
+    b.el.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
+    b.el.querySelector('.tip').setAttribute('transform', `translate(${f1(Math.max(-w / 2 + 4, Math.min(w / 2 - 4, n.x - x)))} 0)`);
+  }
+  function sayTick(dt) {
+    const b = sim.say;
+    if (b.el) {
+      b.left -= dt;
+      if (!b.el.isConnected || b.n.dead || b.n.hide) b.left = Math.min(b.left, 0);
+      if (b.left <= 0) { const e = b.el; e.classList.add('out'); setTimeout(() => e.remove(), 200); b.el = null; b.next = 6 + R() * 7; return; }
+      if (anim) bubblePos(b);
+      return;
+    }
+    b.next -= dt; if (b.next > 0 || !sim.svg) return;
+    const cand = [...sim.npcs.values()].filter((n) => !n.hide && !n.leaving && n.el && n.id !== b.lastId);
+    if (!cand.length) { b.next = 3; return; }
+    const n = pick(cand), t = lineFor(n), w = t.length * 3.75 + 10, L = sim.svg.querySelector('#sayL');
+    L.insertAdjacentHTML('beforeend', `<g class="say"><g class="sb"><rect x="${f1(-w / 2)}" y="-12" width="${f1(w)}" height="10" rx="3"/><path class="tip" d="M-2 -2.4 L0 1 L2 -2.4 Z"/><text x="0" y="-5" text-anchor="middle">${esc(t)}</text></g></g>`);
+    Object.assign(b, { el: L.lastElementChild, n, w, left: 3.8, lastId: n.id });
+    bubblePos(b);
+  }
+  if (!anim) setInterval(() => sayTick(1), 1000);
+
+  // tras cada redibujo del jardín, vuelve a montar las capas vivas en el SVG nuevo
+  function attach(svg) {
+    sim.svg = svg;
+    const g = svg.querySelector('#wetL'), now = performance.now();
+    sim.wets.forEach((w) => g.insertAdjacentHTML('beforeend', `<ellipse class="wet" cx="${f1(w.x)}" cy="${f1(w.y)}" rx="9" ry="3" style="animation-delay:-${((now - w.born) / 1000).toFixed(2)}s"/>`));
+    svg.insertAdjacentHTML('beforeend', '<g id="gullL"></g><g id="npcL"></g><g id="sayL"></g>');
+    if (sim.say.el) { sim.say.el = null; sim.say.next = 2; }
+    sim.layer = svg.querySelector('#npcL');
+    sim.npcs.forEach((n) => { sim.layer.insertAdjacentHTML('beforeend', npcSvg(n)); n.el = sim.layer.lastElementChild; n.cls = null; n.op = n.hide ? "0" : "1"; draw(n); });
+    if (anim) {
+      if (!sim.gulls.length) sim.gulls = [{ x: 120, y0: 26, sp: 14, ph: 0 }, { x: 520, y0: 38, sp: 10, ph: 2 }];
+      const gl = svg.querySelector('#gullL');
+      sim.gulls.forEach((s) => { gl.insertAdjacentHTML('beforeend', '<g class="gull"><path d="M-4 0 Q-2 -2.2 0 0 Q2 -2.2 4 0"/></g>'); s.el = gl.lastElementChild; });
+    }
+  }
+  let lastT = 0;
+  function frame(t) {
+    const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t;
+    if (sim.svg && sim.svg.isConnected) {
+      sim.npcs.forEach((n) => { step(n, dt); if (n.dead) { n.el && n.el.remove(); sim.npcs.delete(n.id); } else draw(n); });
+      sayTick(dt);
+      sim.gulls.forEach((s) => { s.x += s.sp * dt; if (s.x > 790) s.x = -30; if (s.el) s.el.setAttribute('transform', `translate(${f1(s.x)} ${f1(s.y0 + Math.sin(t / 1300 + s.ph) * 3)})`); });
+    }
+    requestAnimationFrame(frame);
+  }
+  if (anim) requestAnimationFrame(frame);
+
+  // torre con farol (el haz barre hacia el mar, a la izquierda)
+  function tower() {
+    return `<g transform="translate(${TOWER[0]} ${TOWER[1]}) scale(1.25)"><path class="hs" d="M-8 0 L-5 -48 H5 L8 0 Z"/><path class="hl" d="M-7 -14 H7 M-6 -30 H6"/>
+      <rect class="hs" x="-6" y="-58" width="12" height="10"/><path class="hs" d="M-8 -58 L0 -66 L8 -58 Z"/>
+      <path class="beam" d="M0 -53 L-110 -72 L-110 -38 Z">${anim ? '<animate attributeName="opacity" values=".04;.2;.04" dur="3s" repeatCount="indefinite"/>' : ''}</path>
+      <circle class="lamp" cx="0" cy="-53" r="3">${anim ? '<animate attributeName="opacity" values="1;.35;1" dur="3s" repeatCount="indefinite"/>' : ''}</circle></g>`;
+  }
+  // cocina exterior: pérgola, mesón, olla con vapor y parrilla
+  function kitchen(good) {
+    const [x, y] = KIT, ox = 10, oy = -7;
+    let k = `<path class="hs2" d="M${x + ox} ${y + oy} V${y + oy - 24} M${x + 40 + ox} ${y + oy} V${y + oy - 24}"/>`;
+    k += `<path class="hs2" d="M${x} ${y - 24} H${x + 40} M${x + ox} ${y + oy - 24} H${x + 40 + ox}" style="stroke-width:1.4"/>`;
+    for (let i = 0; i <= 6; i++) { const xx = x + i * 40 / 6; k += `<line class="hs2" x1="${f1(xx)}" y1="${y - 24}" x2="${f1(xx + ox)}" y2="${y + oy - 24}" style="stroke-width:.8"/>`; }
+    k += `<path class="bdtop" d="M${x + 4} ${y - 9} H${x + 30} L${x + 35} ${y - 12.5} H${x + 9} Z"/><rect class="hs" x="${x + 4}" y="${y - 9}" width="26" height="8"/>`;
+    k += `<path class="hl" d="M${x + 13} ${y - 9} V${y - 1} M${x + 21} ${y - 9} V${y - 1}"/>`;
+    k += `<path class="hs" d="M${x + 11} ${y - 11} h7 l-.6 -4 h-5.8 z"/>`;   // olla
+    if (anim) for (let i = 0; i < 2; i++) k += `<path class="steam" d="M${x + 13.5 + i * 2} ${y - 16} q1 -2 0 -4" style="animation-delay:-${i * 1.3}s"/>`;
+    k += `<rect class="hs" x="${x + 32}" y="${y - 8}" width="7" height="7"/><path class="hs2" d="M${x + 31} ${y - 9} H${x + 40}" style="stroke-width:.8"/>`;   // parrilla
+    k += `<circle class="fire" cx="${x + 34}" cy="${y - 9.6}" r=".9"/><circle class="fire" cx="${x + 37}" cy="${y - 9.6}" r=".8" style="animation-delay:-.2s"/>`;
+    if (anim) for (let i = 0; i < 2; i++) k += `<path class="steam" d="M${x + 35 + i * 2} ${y - 11} q-1 -2 0 -4" style="animation-delay:-${0.6 + i * 1.1}s"/>`;
+    k += `<path class="hs2" d="M${x} ${y} V${y - 24} M${x + 40} ${y} V${y - 24}"/>`;
+    if (good) { k += `<path class="rope" d="M${x} ${y - 22} Q${x + 20} ${y - 15} ${x + 40} ${y - 22}"/>`; for (let i = 1; i < 7; i++) { const t = i / 7; k += `<circle class="bulb" cx="${f1(x + 40 * t)}" cy="${f1(y - 22 + 7 * 4 * t * (1 - t) * 0.5 + 1)}" r=".9" style="animation-delay:-${(i * 0.41) % 1.6}s"/>`; } }
+    return `<g>${k}</g>`;
+  }
+  // gimnasio al aire libre: tarima, banca con barra (press de banca) y saco de boxeo
+  function gym() {
+    let g = `<path class="bdtop" d="M484 163 L532 163 L542 153 L494 153 Z"/><path class="dkside" d="M484 163 L532 163 L532 165.5 L484 165.5 Z"/>`;
+    g += `<g id="gym" class="gym${sim.gymBusy ? ' busy' : ''}${sim.gymPunch ? ' punch' : ''}" transform="translate(${GYM[0]} ${GYM[1] - 7.5}) scale(1.5)">
+      <rect class="hs" x="-8" y="0" width="16" height="1.6" rx=".6"/><path class="hs2" d="M-6 1.6 V5 M6 1.6 V5 M-8.5 5 V-12 M-8.5 -11 h1.6" style="stroke-width:.7"/>
+      <g class="rest"><line class="bar" x1="-13" y1="-11" x2="-4" y2="-11"/><rect class="tool" x="-13.6" y="-13.4" width="1.6" height="4.8" rx=".4"/><rect class="tool" x="-5.6" y="-13.4" width="1.6" height="4.8" rx=".4"/></g>
+      <g class="presser">
+        <rect class="lg" x="4" y="-3.6" width="4.6" height="1.8" rx=".8"/><rect class="lg" x="7" y="-2.2" width="1.7" height="7.2" rx=".8"/>
+        <rect class="bd" x="-7" y="-4.6" width="11.5" height="4.2" rx="2"/><circle class="hd" cx="-10" cy="-2.6" r="3.2"/>
+        <circle class="ey" cx="-10.8" cy="-4.2" r=".45" style="animation:none"/><circle class="ey" cx="-9.2" cy="-4.2" r=".45" style="animation:none"/>
+        <g class="parms"><rect class="am" x="-5.8" y="-11" width="1.6" height="7.4" rx=".8"/><rect class="am" x="-2.4" y="-11" width="1.6" height="7.4" rx=".8"/></g>
+        <g class="pbar"><line class="bar" x1="-13" y1="-11.6" x2="5" y2="-11.6"/><rect class="tool" x="-13.6" y="-14" width="1.6" height="4.8" rx=".4"/><rect class="tool" x="3.4" y="-14" width="1.6" height="4.8" rx=".4"/></g>
+      </g>
+      <path class="hs2" d="M16 5 V-16 H10.4" style="stroke-width:.8"/>
+      <g class="bagg"><path class="rope" d="M11 -16 V-13"/><rect class="hs" x="8.8" y="-13" width="4.4" height="9" rx="1.8"/></g>
+      <rect class="tool" x="-2" y="5.4" width="4" height="1.1" rx=".5"/></g>`;
+    return g;
+  }
+  // huerto frente a la casa
+  function huerto() {
+    let h = '';
+    for (let r = 0; r < 3; r++) {
+      const y = 168 + r * 5;
+      h += `<path class="soilrow" d="M${300 + r * 2} ${y} H${352 + r * 2} l-2 3.2 H${298 + r * 2} Z"/>`;
+      for (let i = 0; i < 8; i++) h += `<circle class="crop" cx="${303 + r * 2 + i * 6.4}" cy="${y - 0.6}" r="${r === 1 ? 1.6 : 1.9}"/>`;
+    }
+    return h;
+  }
+
+  // casa según nivel
+  function house(L, lit, good, health) {
+    const x = HX, y = HYY, W = 40, H = 40, ox = 24, oy = -12; let s = '';
+    const P = (a) => a.map((p) => `${f1(p[0])} ${f1(p[1])}`).join(' L');
+    if (L >= LW) { // pozo
+      const wx = 281, wy = 168;
+      s += `<path class="hs" d="M${wx - 9} ${wy - 9} V${wy} A9 3.5 0 0 0 ${wx + 9} ${wy} V${wy - 9}"/><ellipse class="hs" cx="${wx}" cy="${wy - 9}" rx="9" ry="3.5"/>`;
+      s += `<path class="hs2" d="M${wx - 8} ${wy - 9} V${wy - 24} M${wx + 8} ${wy - 9} V${wy - 24} M${wx - 12} ${wy - 22} L${wx} ${wy - 29} L${wx + 12} ${wy - 22}"/><path class="hl" d="M${wx} ${wy - 24} V${wy - 14}"/><rect class="tl" x="${wx - 1.6}" y="${wy - 14}" width="3.2" height="3" style="fill:var(--ph)"/>`;
+    }
+    let h = '';
+    if (L === 0) {
+      const c = [[x - W, y], [x + W, y], [x + W + ox, y + oy], [x - W + ox, y + oy]];
+      h += `<path class="hs2 dash" d="M${P(c)} Z"/>` + c.map(([a, b]) => `<line class="hs2" x1="${a}" y1="${b}" x2="${a}" y2="${b - 7}"/>`).join('');
+      h += `<path class="hs2" d="M${x - 64} ${y + 14} V${y - 2}"/><rect class="hs" x="${x - 92}" y="${y - 12}" width="56" height="11"/><text class="sgn" x="${x - 88}" y="${y - 4.5}">AQUÍ VA LA CASA</text>`;
+    }
+    if (L >= 1) h += `<path class="hs" d="M${x + W + 2} ${y + 2} L${x + W + ox + 2} ${y + oy + 2} V${y + oy - 4} L${x + W + 2} ${y - 4} Z"/><rect class="hs" x="${x - W - 2}" y="${y - 4}" width="${2 * W + 4}" height="6"/><path class="hl" d="M${x - 30} ${y - 4} v6 M${x - 10} ${y - 4} v6 M${x + 10} ${y - 4} v6 M${x + 30} ${y - 4} v6"/>`;
+    if (L >= 2) {
+      h += `<path class="hs" d="M${x + W} ${y - 4} L${x + W + ox} ${y + oy - 4} V${y + oy - H} L${x + W} ${y - H} Z"/><rect class="hs" x="${x - W}" y="${y - H}" width="${2 * W}" height="${H - 4}"/>`;
+      for (let yy = y - 10; yy > y - H + 2; yy -= 6) h += `<line class="hl" x1="${x - W + 1}" y1="${yy}" x2="${x + W - 1}" y2="${yy}"/><line class="hl" x1="${x + W + 1}" y1="${yy - 0.5}" x2="${x + W + ox - 1}" y2="${yy + oy + 0.5}"/>`;
+    }
+    if (L >= 4) {
+      h += `<rect class="win${lit ? ' on' : ''}" x="${x - 31}" y="${y - 31}" width="13" height="10"/><rect class="win${lit ? ' on' : ''}" x="${x + 18}" y="${y - 31}" width="13" height="10"/>`;
+      h += `<path class="win${lit ? ' on' : ''}" d="M${x + W + 7} ${y - 30} L${x + W + 17} ${y - 35} V${y - 25} L${x + W + 7} ${y - 20} Z"/>`;
+      h += `<path class="hl" d="M${x - 24.5} ${y - 31} v10 M${x - 31} ${y - 26} h13 M${x + 24.5} ${y - 31} v10 M${x + 18} ${y - 26} h13" style="stroke:#170e05"/>`;
+      h += `<rect class="hs" x="${x - 7}" y="${y - 22}" width="14" height="18"/><circle cx="${x + 4}" cy="${y - 12}" r="1" fill="var(--ph)"/>`;
+      if (good) for (const wx of [x - 31, x + 18]) {   // jardineras con flores bajo las ventanas
+        h += `<rect class="hs" x="${wx - 1}" y="${y - 21}" width="15" height="2.6"/>`;
+        for (let i = 0; i < 5; i++) h += `<circle class="${['pt-c', 'pt-w', 'pt-y'][i % 3]}" cx="${wx + 1 + i * 3}" cy="${y - 21.6}" r="1.1"/>`;
+      }
+    }
+    if (L >= 3) {
+      const rf = [x, y - H - 26], rb = [x + ox, y - H - 26 + oy], ef = [x + W + 4, y - H + 2], eb = [x + W + 4 + ox, y - H + 2 + oy];
+      h += `<path class="hs" d="M${P([rf, rb, eb, ef])} Z"/>`;
+      for (const t of [0.33, 0.66]) h += `<line class="hl" x1="${f1(rf[0] + (ef[0] - rf[0]) * t)}" y1="${f1(rf[1] + (ef[1] - rf[1]) * t)}" x2="${f1(rb[0] + (eb[0] - rb[0]) * t)}" y2="${f1(rb[1] + (eb[1] - rb[1]) * t)}"/>`;
+      if (L >= 5) {
+        h += `<path class="hs" d="M${x + 34} ${y - H - 8} V${y - H - 30} H${x + 43} V${y - H - 13}"/>`;
+        if (lit && anim) for (let i = 0; i < 3; i++) h += `<circle class="smk" cx="${x + 38}" cy="${y - H - 32}" r="2"><animate attributeName="cy" values="${y - H - 32};${y - H - 52}" dur="2.4s" begin="${i * 0.8}s" repeatCount="indefinite"/><animate attributeName="cx" values="${x + 38};${x + 46}" dur="2.4s" begin="${i * 0.8}s" repeatCount="indefinite"/><animate attributeName="r" values="1.5;4.5" dur="2.4s" begin="${i * 0.8}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2.4s" begin="${i * 0.8}s" repeatCount="indefinite"/></circle>`;
+      }
+      h += `<path class="hs" d="M${x - W - 4} ${y - H + 2} L${x} ${y - H - 26} L${x + W + 4} ${y - H + 2} Z"/><circle class="win${lit ? ' on' : ''}" cx="${x}" cy="${y - H - 10}" r="3.5" style="display:${L >= 4 ? 'inline' : 'none'}"/>`;
+    }
+    // andamio mientras la casa no está terminada (el constructor es un habitante aparte)
+    if (L < MAXL && L >= 1) {
+      const sx = x - W - 14, top = y - H - 4;
+      h += `<path class="scf" d="M${sx} ${y + 3} V${top} M${sx + 9} ${y + 3} V${top} M${sx} ${y - 6} L${sx + 9} ${y - 22} M${sx + 9} ${y - 6} L${sx} ${y - 22} M${sx - 3} ${y - 24} H${sx + 13}"/>`;
+    }
+    if (L >= 6) { // cerco
+      let fe = `<path class="hs2" d="M${x - 66} ${y + 11} H${x - 11} M${x + 11} ${y + 11} H${x + 82} M${x - 66} ${y + 15} H${x - 11} M${x + 11} ${y + 15} H${x + 82}" style="stroke-width:.8"/>`;
+      for (let px = x - 64; px <= x + 82; px += 7) if (px < x - 11 || px > x + 11) fe += `<line class="hs2" x1="${px}" y1="${y + 18}" x2="${px}" y2="${y + 8}" style="stroke-width:1"/>`;
+      h += fe;
+      if (good) {   // guirnalda de luces sobre el cerco
+        h += `<path class="rope" d="M${x - 66} ${y + 8} Q${x - 40} ${y + 13} ${x - 12} ${y + 8} M${x + 12} ${y + 8} Q${x + 47} ${y + 13} ${x + 82} ${y + 8}"/>`;
+        for (let i = 0; i < 12; i++) { const L2 = i < 6, t = (i % 6 + 0.5) / 6, x0 = L2 ? x - 66 : x + 12, x1 = L2 ? x - 12 : x + 82, bx = x0 + (x1 - x0) * t, by = y + 8 + 5 * 4 * t * (1 - t) * 0.5; h += `<circle class="bulb" cx="${f1(bx)}" cy="${f1(by + 1)}" r=".9" style="animation-delay:-${(i * 0.37) % 1.6}s"/>`; }
+      }
+    }
+    if (L >= 3 && health >= 0.8) h += `<path class="hs2" d="M${x} ${y - H - 26} V${y - H - 40}"/><g transform="translate(${x} ${y - H - 40})"><path class="flag" d="M0 0 l9 2.5 l-9 2.5 z"/></g>`;
+    return `<g transform="translate(${HX} ${HYY}) scale(1.25) translate(${-HX} ${-HYY})">${s}<g class="house" id="house">${h}</g></g>`;
+  }
+
+  function garden(svg, { frases, cur }) {
+    const st = FR.stats(), byDays = st.piedras, real = levelOf(byDays), L = override === null ? real : override;
+    if (shownL !== null && override === null && L > shownL) levelUp = true;
+    shownL = override === null ? L : shownL;
+    const lit = st.hoy > 0;
+    // salud del jardín: días recordados en la última semana + frases con brillo (+ un empujón si hoy marcaste)
+    const bd = new Map(); frases.forEach((f) => f.days.forEach((d) => bd.set(d, (bd.get(d) || 0) + 1)));
+    let last7 = 0; for (let i = 0; i < 7; i++) if (bd.get(FR.key(FR.addDays(FR.today(), -i)))) last7++;
+    let streak = 0; for (let i = bd.get(FR.tkey()) ? 0 : 1; bd.get(FR.key(FR.addDays(FR.today(), -i))); i++) streak++;
+    const wlList = frases.filter((f) => wilted(f));
+    let health = Math.min(1, 0.6 * last7 / 7 + 0.4 * (frases.length ? 1 - wlList.length / frases.length : 1) + (lit ? 0.1 : 0));
+    if (badView) health = 0.15;
+    const good = health >= 0.5, hLabel = health >= 0.8 ? 'RADIANTE' : good ? 'BIEN' : health >= 0.3 ? 'DESCUIDADO' : 'ABANDONADO';
+    sim.state = { health, good, wl: wlList.map((f) => f.txt), streak, next: LV[L + 1], left: LV[L + 1] ? LV[L + 1].d - byDays : 0, today: st.hoy };
+    let s = `<defs><radialGradient id="isg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="rgba(255,179,71,.14)"/><stop offset="1" stop-color="rgba(255,179,71,.03)"/></radialGradient>
+      <clipPath id="sunc"><rect x="0" y="0" width="760" height="${HY}"/></clipPath><mask id="sunm"><rect x="100" y="0" width="100" height="${HY}" fill="#fff"/>`;
+    for (let i = 0; i < 6; i++) s += `<rect x="100" y="${HY - 5 - i * 7 + 2}" width="100" height="${Math.max(0.6, 3 - i * 0.45)}" fill="#000"/>`;
+    s += `</mask></defs><circle class="sun" cx="150" cy="${HY}" r="40" clip-path="url(#sunc)" mask="url(#sunm)"/>`;
+    // islas lejanas + horizonte
+    s += `<path class="far" d="M560 ${HY} Q578 ${HY - 12} 596 ${HY} Z M612 ${HY} Q622 ${HY - 6} 634 ${HY} Z M40 ${HY} Q52 ${HY - 5} 66 ${HY} Z"/><line class="hz" x1="0" y1="${HY}" x2="760" y2="${HY}"/>`;
+    // mar: rayas que se alargan hacia adelante
+    const r = rng(7); let sea = '';
+    for (let y = HY + 6; y < 300; y += 8) {
+      const t = (y - HY) / (300 - HY), len = 4 + 22 * t;
+      for (let k = 0; k < 7; k++) {
+        const x = r() * 760, u = (x - CX) / (RX + 24), v = (y - CY - 6) / (RY + 18);
+        if (u * u + v * v < 1) continue;
+        sea += `<line class="wv" x1="${f1(x)}" y1="${y}" x2="${f1(x + len)}" y2="${y}" stroke-width="${f1(0.6 + t)}"/>`;
+      }
+    }
+    s += `<g>${sea}${anim ? '<animateTransform attributeName="transform" type="translate" values="0 0;7 0;0 0" dur="7s" repeatCount="indefinite"/>' : ''}</g>`;
+    // isla: sombra, acantilado, espuma, superficie, playa
+    s += `<ellipse class="shd" cx="${CX}" cy="${CY + 18}" rx="${RX + 10}" ry="${RY + 6}"/>`;
+    s += `<path class="clf" d="M${CX - RX} ${CY} A${RX} ${RY} 0 0 0 ${CX + RX} ${CY} L${CX + RX - 4} ${CY + 14} A${RX - 4} ${RY} 0 0 1 ${CX - RX + 4} ${CY + 14} Z"/>`;
+    s += `<path class="str" d="M${CX - RX + 30} ${CY + 30} A${RX - 20} ${RY - 4} 0 0 0 ${CX + RX - 30} ${CY + 30}"/>`;
+    s += `<ellipse class="foam" cx="${CX}" cy="${CY + 12}" rx="${RX + 16}" ry="${RY + 9}">${anim ? '<animate attributeName="stroke-dashoffset" values="0;20" dur="4s" repeatCount="indefinite"/>' : ''}</ellipse>`;
+    s += `<ellipse class="top" cx="${CX}" cy="${CY}" rx="${RX}" ry="${RY}"/><ellipse class="bch" cx="${CX}" cy="${CY + 1}" rx="${RX - 9}" ry="${RY - 6}"/>`;
+    // pasto decorativo
+    const rt = rng(99);
+    for (let i = 0; i < 46; i++) {
+      const u = (rt() - 0.5) * 1.8, v = (rt() - 0.5) * 1.8; if (u * u + v * v > 0.78) continue;
+      const x = CX + u * RX, y = CY + v * RY; if (blocked(x, y)) continue;
+      s += `<path class="tuf" d="M${f1(x - 2)} ${f1(y)} l1 -3 l1 3 l1 -3 l1 3"/>`;
+    }
+    // sendero de la puerta al muelle y algunas rocas
+    s += `<path class="bch" d="M${HX} ${HYY + 22} C ${HX + 20} ${HYY + 70}, ${DA[0] - 120} ${DA[1] - 10}, ${DA[0] - 6} ${DA[1] - 2}" style="stroke-dasharray:5 6;stroke-width:3;stroke:var(--ph3)"/>`;
+    const rk = rng(5);
+    for (let i = 0; i < 9; i++) {
+      const a = rk() * Math.PI * 2, x = CX + Math.cos(a) * (RX - 14), y = CY + Math.sin(a) * (RY - 8);
+      if (blocked(x, y)) continue;
+      const w = 4 + rk() * 6;
+      s += `<path class="hs" d="M${f1(x - w)} ${f1(y)} Q${f1(x - w * 0.6)} ${f1(y - w * 0.8)} ${f1(x)} ${f1(y - w * 0.7)} Q${f1(x + w * 0.8)} ${f1(y - w * 0.6)} ${f1(x + w)} ${f1(y)} Z" style="stroke:var(--ph2);stroke-width:.8"/>`;
+    }
+    // muelle de verdad: bote amarrado, pilotes, canto, 14 tablas (una por día: la de la orilla es hace 13 días, la punta es hoy) y farol
+    const dx = DB[0] - DA[0], dy = DB[1] - DA[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux, tk = FR.tkey(), HW = 8;
+    const at = (t, side) => [DA[0] + dx * t + nx * HW * side, DA[1] + dy * t + ny * HW * side];
+    const pt = (q) => `${f1(q[0])} ${f1(q[1])}`;
+    let dock = '';
+    const bt = at(0.55, -1), ang = f1(Math.atan2(dy, dx) * 57.3);
+    dock += `<path class="rope" d="M${pt(at(0.5, -1))} Q${f1(bt[0] - nx * 4 + 2)} ${f1(bt[1] - ny * 4 + 6)} ${f1(bt[0] - nx * 12)} ${f1(bt[1] - ny * 12)}"/>`;
+    dock += `<g transform="translate(${f1(bt[0] - nx * 14)} ${f1(bt[1] - ny * 14)}) rotate(${ang})"><g class="bob2"><path class="bdk" d="M-13 -2 Q-12 4.5 0 4.5 Q12 4.5 13 -2 Z"/><path class="brl" d="M-10 -2 H10 M-3 -2 V1"/><path class="brl far" d="M2 -1 L9 5"/></g></g>`;
+    for (const t of [0.1, 0.37, 0.64, 0.92]) for (const side of [-1, 1]) { const q = at(t, side); dock += `<line class="pile" x1="${f1(q[0])}" y1="${f1(q[1])}" x2="${f1(q[0])}" y2="${f1(q[1] + 12)}"/><ellipse class="rip" cx="${f1(q[0])}" cy="${f1(q[1] + 12)}" rx="3.2" ry=".9"/>`; }
+    const a1 = at(0, 1), b1 = at(1, 1), b0 = at(1, -1);
+    dock += `<path class="dkside" d="M${pt(a1)} L${pt(b1)} L${f1(b1[0])} ${f1(b1[1] + 3.2)} L${f1(a1[0])} ${f1(a1[1] + 3.2)} Z"/><path class="dkside" d="M${pt(b0)} L${pt(b1)} L${f1(b1[0])} ${f1(b1[1] + 3.2)} L${f1(b0[0])} ${f1(b0[1] + 3.2)} Z"/>`;
+    for (let i = 0; i < 14; i++) {
+      const t0 = i / 14 + 0.005, t1 = (i + 1) / 14 - 0.005, k = FR.key(FR.addDays(FR.today(), i - 13)), c = bd.get(k) || 0;
+      const cls = k === tk ? (c ? ' on2' : ' td') : c >= 3 ? ' on2' : c ? ' on' : '';
+      dock += `<path class="pk2${cls}" d="M${pt(at(t0, -1))} L${pt(at(t1, -1))} L${pt(at(t1, 1))} L${pt(at(t0, 1))} Z"/>`;
+    }
+    for (const q of [at(0.02, -1), at(0.02, 1), at(0.985, 1)]) dock += `<rect class="hs" x="${f1(q[0] - 1.2)}" y="${f1(q[1] - 3)}" width="2.4" height="3.4" rx=".6"/>`;
+    const lp = at(0.985, -1);
+    dock += `<path class="hs2" d="M${pt(lp)} V${f1(lp[1] - 20)} h3"/><rect class="lantern${lit ? ' on' : ''}" x="${f1(lp[0] + 1.6)}" y="${f1(lp[1] - 20)}" width="3.4" height="4.4" rx=".8"/>`;
+    const bk = at(0.88, -0.55);
+    dock += `<g id="bkt" transform="translate(${pt(bk)})">${bucketSvg()}</g>`;
+    s += dock + `<text class="ax" x="${DA[0] + 2}" y="${DA[1] + 30}" text-anchor="end">MUELLE · HACE 13 DÍAS →</text><text class="ax" x="${DB[0] + 14}" y="${DB[1] - 4}">HOY</text>`;
+
+    // río: orilla, agua, corriente; manantial; cascada por el acantilado y abanico en el mar
+    const rp = smooth(RIV);
+    s += `<path class="rbank" d="${rp}" stroke-width="11"/><path class="rwat" d="${rp}" stroke-width="8"/>`;
+    s += `<ellipse class="pond" cx="606" cy="138" rx="13" ry="5.5"/><path class="rwat" d="M598 140 L604 146" stroke-width="6"/>`;
+    s += `<path class="rflow" d="${rp}"/><path class="rflow" d="${rp}" style="animation-delay:-.9s;stroke-dasharray:2 11" transform="translate(1.6 .6)"/>`;
+    for (let i = 0; i < 4; i++) s += `<line class="wfall" x1="${432 + i * 2.6}" y1="250" x2="${431.5 + i * 2.6}" y2="266" style="animation-delay:-${i * 0.2}s"/>`;
+    s += `<path class="foam" d="M420 270 Q436 262 452 270 M412 276 Q436 266 460 276" style="stroke-dasharray:2 4"/>`;
+    s += '<g id="wetL"></g>';
+    // objetos ordenados de atrás hacia adelante
+    const items = [{ y: HYY, svg: house(L, lit, good, health) }];
+    if (L >= LK) items.push({ y: KIT[1], svg: kitchen(good) });
+    if (L >= LG) items.push({ y: 160, svg: gym() });
+    if (L >= LH) items.push({ y: 176, svg: huerto() });
+    if (L >= LT) items.push({ y: TOWER[1], svg: tower() });
+    if (L >= 1 && L < MAXL) items.push({ y: WOOD[1], svg: `<g class="logs"><rect x="${WOOD[0] - 9}" y="${WOOD[1] - 4}" width="18" height="4" rx="1"/><rect x="${WOOD[0] - 7}" y="${WOOD[1] - 7.5}" width="14" height="3.5" rx="1"/><rect x="${WOOD[0] - 4}" y="${WOOD[1] - 10.5}" width="8" height="3" rx="1"/></g>` });
+    const { list, k } = slots(frases.length);
+    const marked = [];
+    sim.plants = new Map();
+    frases.forEach((f, i) => {
+      const p = list[i]; if (!p) return;
+      sim.plants.set(f.id, { x: p.x, y: p.y, wl: wilted(f), txt: f.txt });
+      items.push({ y: p.y, svg: plant(f, p.x, p.y, k, cur && cur.id === f.id) });
+      if (hasToday(f)) marked.push(f.id);
+    });
+    // flora alrededor de cada frase: más marcas = más plantas y más variedad
+    const total = frases.reduce((a, f) => a + count(f), 0), placed = [];
+    const put = (x, y, kind, wl, r) => {
+      if (!inIsland(x, y, 0.84) || blocked(x, y) || placed.some(([px, py]) => Math.abs(px - x) < 5 && Math.abs(py - y) < 2.5)) return false;
+      placed.push([x, y]); items.push({ y, svg: flora(kind, x, y, (0.75 + 0.35 * (y - 96) / 154) * (0.85 + r() * 0.5), wl, r) });
+      return true;
+    };
+    frases.forEach((f, i) => {
+      const p = list[i]; if (!p) return;
+      const c = count(f), st = stage(c), r = rng(hash(f.id) + 11), n = Math.min(28, Math.floor(c / 1.6)), wl = wilted(f);
+      for (let j = 0, got = 0; j < n * 3 && got < n; j++) { const a = r() * 6.283, d = Math.min(64, 12 + r() * (14 + c * 0.7)); if (put(p.x + Math.cos(a) * d, p.y + 2 + Math.sin(a) * d * 0.45, floraKind(st, r), wl, r)) got++; }
+    });
+    // jardín del edén: con mucho cuidado total la isla se llena de flores y arbustos alrededor de las frases más cuidadas
+    const G = Math.min(280, Math.round(total * 1.4)), wts = frases.map((f, i) => (list[i] ? count(f) * (wilted(f) ? 0.3 : 1) : 0)), sw = wts.reduce((a, b) => a + b, 0), rg = rng(4242);
+    const lvG = total >= 120 ? 5 : total >= 70 ? 4 : total >= 35 ? 3 : total >= 12 ? 2 : 1;
+    for (let j = 0, got = 0; j < G * 3 && got < G && sw > 0; j++) {
+      let t = rg() * sw, i = 0; while (t > wts[i]) { t -= wts[i]; i++; }
+      if (rg() < 0.3) { const x = CX + (rg() - 0.5) * RX * 1.8, y = CY + (rg() - 0.5) * RY * 1.8; if (put(x, y, floraKind(lvG, rg), false, rg)) got++; continue; }
+      const p = list[i], a = rg() * 6.283, d = 16 + rg() * 70;
+      if (put(p.x + Math.cos(a) * d, p.y + 2 + Math.sin(a) * d * 0.45, floraKind(lvG, rg), false, rg)) got++;
+    }
+    // puente de madera en arco: estribos de piedra en cada orilla, ojo del arco abierto (el río pasa por debajo) y barandas
+    {
+      const qb = (t, y0, yc, y1, x0, x1) => [x0 + (x1 - x0) * t, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y1];
+      let b = `<path class="bshadow" d="M-13 4 Q0 10 13 4"/>`;
+      b += `<path class="stone" d="M-31 2 L-18 2 L-17 -2 L-27 -5 L-30 -4 Z"/><path class="stone" d="M31 2 L18 2 L17 -2 L27 -5 L30 -4 Z"/>`;
+      let far = '', near = '';
+      for (let i = 0; i <= 6; i++) { const t = i / 6, f = qb(t, -8.5, -22, -8.5, -24, 24), n = qb(t, -5, -19, -5, -27, 27); far += `<line class="brl far" x1="${f1(f[0])}" y1="${f1(f[1])}" x2="${f1(f[0])}" y2="${f1(f[1] - 6)}"/>`; near += `<line class="brl" x1="${f1(n[0])}" y1="${f1(n[1])}" x2="${f1(n[0])}" y2="${f1(n[1] - 7)}"/>`; }
+      b += far + `<path class="brl far" d="M-24 -14.5 Q0 -28 24 -14.5"/>`;
+      b += `<path class="bdtop" d="M-27 -5 Q0 -19 27 -5 L24 -8.5 Q0 -22 -24 -8.5 Z"/>`;
+      for (let i = 1; i < 12; i++) { const t = i / 12, n = qb(t, -5, -19, -5, -27, 27), f = qb(t, -8.5, -22, -8.5, -24, 24); b += `<line class="bplank" x1="${f1(n[0])}" y1="${f1(n[1])}" x2="${f1(f[0])}" y2="${f1(f[1])}"/>`; }
+      b += `<path class="bdk" d="M-27 -5 Q0 -19 27 -5 L27 -1 L17 -1 Q0 -14 -17 -1 L-27 -1 Z"/>`;
+      b += near + `<path class="brl" d="M-27 -12 Q0 -26 27 -12"/>`;
+      items.push({ y: BR.c[1] + 3, svg: `<g transform="translate(${BR.c[0]} ${BR.c[1]}) rotate(8)">${b}</g>` });
+    }
+    items.sort((a, b) => a.y - b.y).forEach((it) => { s += it.svg; });
+    svg.innerHTML = s;
+    attach(svg);
+    reconcile(marked, L);
+
+    // texto de estado
+    const roles = [...sim.npcs.values()].filter((n) => !n.leaving);
+    document.getElementById('hab').textContent = 'HABITANTES ' + roles.length;
+    const nx2 = LV[L + 1];
+    document.getElementById('casa').innerHTML =
+      `<span>CASA · NIVEL <b>${L} DE ${MAXL}</b> · <b>${LV[L].n}</b></span>` +
+      `<span class="lv">${LV.slice(1).map((_, i) => `<i class="${i < L ? 'on' : i === L ? 'nx' : ''}"></i>`).join('')}</span>` +
+      `<span>${nx2 ? `PRÓXIMO: ${nx2.n}${override === null ? ` · FALTAN <b>${nx2.d - byDays}</b> DÍAS RECORDADOS` : ` · DESDE ${nx2.d} DÍAS RECORDADOS`}` : 'CASA TERMINADA'}</span>` +
+      `<span>JARDÍN <b>${hLabel} ${Math.round(health * 100)}%</b> · ${good ? 'EL PESCADOR PESCA' : 'EL PESCADOR SE DURMIÓ'}</span>` +
+      `<span>${marked.length ? `JARDINEROS: <b>${Math.min(4, marked.length)}</b> RIEGAN <b>${marked.length}</b> FRASES DE HOY` : 'NADIE RIEGA AÚN HOY'}${L < MAXL ? ' · CONSTRUCTOR TRABAJANDO' : ''}${L >= LK ? ' · COCINERA' : ''}${L >= LG ? ' · ATLETA' : ''} · CUIDADORA</span>` +
+      (override !== null || badView ? '<span style="color:var(--hot)">VISTA DE PRUEBA</span>' : '');
+  }
+
+  FR.start({
+    phrase, tally, garden, msg,
+    loaded: () => { shownL = null; levelUp = false; },
+    boot: ['ISLA MENTAL · ENCENDIDO', 'MIDIENDO LA MAREA ........................ 0,4 M', 'CONTANDO MARCAS TALLADAS ................. OK', 'REVISANDO LA CASA ........................ OK', 'DESPERTANDO A LOS HABITANTES ............. OK', 'LEVANTANDO LAS TABLILLAS'],
+    stats: (s) => `<span><b>${s.total}</b>FRASES</span><span><b>${s.hoy}</b>EN MENTE HOY</span><span><b>${s.palitos}</b>PALITOS</span><span><b>${s.piedras}</b>DÍAS RECORDADOS</span><span><b>${shownL === null ? 0 : shownL}</b>NIVEL DE LA CASA</span>`,
+    onMark: (f, added) => {
+      if (levelUp) { levelUp = false; const h = document.getElementById('house'); if (h) h.classList.add('up'); msg('LA CASA CRECE · NIVEL ' + shownL + ': ' + LV[shownL].n); return; }
+      msg(added ? `+1 MARCA · UN HABITANTE SALE A REGARLA` : 'MARCA DE HOY BORRADA');
+    },
+    grow: (f, name) => { msg('LA FRASE CRECIÓ · AHORA ES ' + name); const g = document.querySelector(`.garden .pl[data-id="${f.id}"]`); if (g) g.classList.add('gw'); },
+    planted: () => msg('SEMILLA PLANTADA EN LA ISLA'),
+  });
+})();
+</script>
+</body></html>
