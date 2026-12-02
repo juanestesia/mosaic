@@ -9,6 +9,8 @@ import {
   parseStorageRequest, isFromFrame, handleStorageRequest, unavailableResponse,
   changedEvent, storeJson,
 } from '@/lib/htmlStorageBridge'
+// fork: arrastre con botón derecho sobre el widget
+import { parsePanMessage, injectPanScript, PAN_EVENT } from '@/lib/htmlPanBridge'
 
 // Ersetzt das frühere Plugin/Add-on-System (Installations-Liste in den
 // Einstellungen, JSON-Format, pluginId/pluginName/…): hier trägt jede
@@ -59,7 +61,7 @@ export default function HtmlWidget({ widget }: { widget: Widget }) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
   useEffect(() => {
     if (!html) { setBlobUrl(null); return }
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    const url = URL.createObjectURL(new Blob([injectPanScript(html)], { type: 'text/html' })) // fork: + injectPanScript
     setBlobUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [html])
@@ -80,6 +82,9 @@ export default function HtmlWidget({ widget }: { widget: Widget }) {
     function onMessage(e: MessageEvent) {
       const frame = iframeRef.current?.contentWindow
       if (!frame || !isFromFrame(e.source, frame)) return
+      // fork: aviso de arrastre → lo recibe InfiniteCanvas
+      const pan = parsePanMessage(e.data)
+      if (pan) { window.dispatchEvent(new CustomEvent(PAN_EVENT, { detail: pan })); return }
       const req = parseStorageRequest(e.data)
       if (!req) return
       // Estado actual del store, no el `widget` de este render: evita pisar

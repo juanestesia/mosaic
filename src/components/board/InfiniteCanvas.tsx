@@ -6,6 +6,7 @@ import { useBoardStore, selectBoard } from '@/store/boardStore'
 import { useSettings } from '@/store/settingsStore'
 import { INFINITE_COL_W, INFINITE_GRID_COLS, INFINITE_GRID_ROWS, GRID_GAP, GRID_ROW_H } from '@/lib/constants'
 import { useT } from '@/hooks/useT'
+import { PAN_EVENT, type PanMessage } from '@/lib/htmlPanBridge' // fork
 
 // Live-Minimap unten links: feste Panelgröße, nicht per ResizeObserver
 // gemessen (anders als die statische Board-Vorschau auf der Startseite) —
@@ -300,31 +301,10 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasHandle, Props>(function Infinite
     updateMinimap()
   }, [boardId, updateMinimap])
 
-  // fork: Rechte Maustaste gedrückt halten verschiebt ebenfalls. Ein Rechtsklick
-  // ohne Bewegung bleibt ein normaler Rechtsklick (Kontextmenüs); nach einem
-  // echten Ziehen wird das folgende contextmenu-Event geschluckt.
-  const RIGHT_PAN_THRESHOLD = 4
-  const rightPan           = useRef(false)
-  const swallowContextMenu = useRef(false)
-
-  useEffect(() => {
-    const onCtx = (e: MouseEvent) => {
-      if (!swallowContextMenu.current) return
-      swallowContextMenu.current = false
-      e.preventDefault()
-      e.stopPropagation()
-    }
-    window.addEventListener('contextmenu', onCtx, true)
-    return () => window.removeEventListener('contextmenu', onCtx, true)
-  }, [])
-
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const right = e.button === 2 && e.pointerType === 'mouse' // fork
-    if (e.button === 1 || spaceDown.current || right) {
+    if (e.button === 1 || spaceDown.current) {
       e.preventDefault()
       isPanning.current = true
-      rightPan.current  = right // fork
-      swallowContextMenu.current = false // fork
       panStart.current  = { px: e.clientX, py: e.clientY, ox: offsetRef.current.x, oy: offsetRef.current.y }
       containerRef.current?.setPointerCapture(e.pointerId)
     }
@@ -332,24 +312,86 @@ const InfiniteCanvas = forwardRef<InfiniteCanvasHandle, Props>(function Infinite
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (!isPanning.current) return
-    // fork: beim Rechtsklick erst ab kleiner Bewegung verschieben
-    if (rightPan.current && !swallowContextMenu.current) {
-      if (Math.hypot(e.clientX - panStart.current.px, e.clientY - panStart.current.py) < RIGHT_PAN_THRESHOLD) return
-      swallowContextMenu.current = true
-    }
     applyView({
       x: panStart.current.ox + (e.clientX - panStart.current.px),
       y: panStart.current.oy + (e.clientY - panStart.current.py),
     }, zoomRef.current)
   }, [applyView])
 
-  const onPointerUp = useCallback(() => {
-    isPanning.current = false
-    rightPan.current  = false // fork
-    // fork: falls nach dem Ziehen kein contextmenu kommt (z. B. Linux/Mac
-    // feuern es schon beim Drücken), den Schalter nicht stehen lassen
-    if (swallowContextMenu.current) setTimeout(() => { swallowContextMenu.current = false }, 300)
-  }, [])
+  const onPointerUp = useCallback(() => { isPanning.current = false }, [])
+
+  // fork: Rechte Maustaste gedrückt halten + ziehen verschiebt die Ansicht —
+  // überall, auch über Widgets. Nativ in der Capture-Phase, damit das
+  // stopPropagation() der Widgets nicht greift. Erst ab RIGHT_PAN_THRESHOLD px
+  // Bewegung: ein Rechtsklick ohne Bewegung bleibt ein normaler Rechtsklick
+  // (Kontextmenüs von Text, Tabelle, Zeichenbrett); nach echtem Ziehen wird
+  // das folgende contextmenu geschluckt. Über HTML-Widgets (iframe) sieht das
+  // Board die Maus nicht — dort meldet ein eingefügtes Skript die Bewegung
+  // (htmlPanBridge.ts), hier als PAN_EVENT empfangen.
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const RIGHT_PAN_THRESHOLD = 4
+    let swallow = false
+    let st: { id: number; px: number; py: number; ox: number; oy: number; on: boolean } | null = null
+    const releaseSwallowSoon = () => setTimeout(() => { swallow = false }, 300)
+
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 2 || e.pointerType !== 'mouse') return
+      st = { id: e.pointerId, px: e.clientX, py: e.clientY, ox: offsetRef.current.x, oy: offsetRef.current.y, on: false }
+      swallow = false
+    }
+    const finish = () => {
+      if (st?.on) releaseSwallowSoon()
+      st = null
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!st || e.pointerId !== st.id) return
+      if (!(e.buttons & 2)) { finish(); return }
+      if (!st.on) {
+        if (Math.hypot(e.clientX - st.px, e.clientY - st.py) < RIGHT_PAN_THRESHOLD) return
+        st.on = true
+        swallow = true
+        try { el.setPointerCapture(e.pointerId) } catch { /* Zeiger schon weg */ }
+      }
+      e.stopPropagation()
+      applyView({ x: st.ox + (e.clientX - st.px), y: st.oy + (e.clientY - st.py) }, zoomRef.current)
+    }
+    const onUp = (e: PointerEvent) => { if (st && e.pointerId === st.id) finish() }
+    const onCtx = (e: MouseEvent) => {
+      if (!swallow) return
+      swallow = false
+      e.preventDefault()
+      e.stopPropagation()
+    }
+
+    // Meldungen aus HTML-Widgets: Bildschirmkoordinaten (screenX/Y), Deltas
+    // entsprechen 1:1 Client-Pixeln dieses Fensters.
+    let frame: { px: number; py: number; ox: number; oy: number } | null = null
+    const onFramePan = (e: Event) => {
+      const { phase, x, y } = (e as CustomEvent<PanMessage>).detail
+      if (useUIStore.getState().focusedId) { frame = null; return } // Fokus-Modus: Board liegt verdeckt dahinter
+      if (phase === 'start') { frame = { px: x, py: y, ox: offsetRef.current.x, oy: offsetRef.current.y }; return }
+      if (!frame) return
+      if (phase === 'end') { frame = null; return }
+      applyView({ x: frame.ox + (x - frame.px), y: frame.oy + (y - frame.py) }, zoomRef.current)
+    }
+
+    el.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('pointermove', onMove, true)
+    window.addEventListener('pointerup', onUp, true)
+    window.addEventListener('pointercancel', onUp, true)
+    window.addEventListener('contextmenu', onCtx, true)
+    window.addEventListener(PAN_EVENT, onFramePan)
+    return () => {
+      el.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('pointermove', onMove, true)
+      window.removeEventListener('pointerup', onUp, true)
+      window.removeEventListener('pointercancel', onUp, true)
+      window.removeEventListener('contextmenu', onCtx, true)
+      window.removeEventListener(PAN_EVENT, onFramePan)
+    }
+  }, [applyView])
 
   useEffect(() => {
     const kd = (e: KeyboardEvent) => {
