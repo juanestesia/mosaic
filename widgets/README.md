@@ -30,7 +30,7 @@ Este repositorio es una copia (fork) de Mosaic v1.12.26 de Aetherion7 con dos ca
 | --- | --- | --- |
 | Widgets HTML guardan datos | No. Lo que escribas se pierde al cerrar o recargar el widget. | Sí. Cada widget guarda sus datos dentro de Mosaic, junto con el tablero. |
 | Rueda del mouse | Desplaza el tablero | Hace zoom hacia el puntero |
-| Desplazar el tablero | Botón central o Espacio + arrastrar | Lo mismo, y además botón derecho mantenido + arrastrar, o Espacio + rueda |
+| Desplazar el tablero | Botón central o Espacio + arrastrar | Lo mismo, y además botón derecho mantenido + arrastrar (desde cualquier punto, incluso encima de los widgets), o Espacio + rueda |
 | Actualizaciones automáticas | Desde las versiones de Aetherion7 | Desde las versiones publicadas en este fork (por ahora no hay ninguna) |
 
 **Cómo funciona el guardado:** Mosaic muestra cada widget HTML en un espacio aislado que no puede guardar nada por sí mismo. El fork agrega un canal de mensajes para que cada widget pida "guárdame esto" y Mosaic lo guarde dentro de ese mismo widget. Cada widget solo ve sus propios datos, nunca los de otros widgets ni los del tablero. No hace falta ningún programa externo.
