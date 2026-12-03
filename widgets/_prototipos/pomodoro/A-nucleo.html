@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo A · Núcleo</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== A · Núcleo: anillo de carga alrededor de un núcleo de plasma, dentro de una carcasa con
+   dos chimeneas arriba y dos rejillas de fuego abajo. ===== */
+.wa { display: grid; grid-template-columns: 400px 1fr; gap: 18px; }
+.rx { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 104px; }
+.stacks { position: absolute; top: 70px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 70px; z-index: 1; }
+.pipe { position: relative; width: 26px; height: 44px; border-radius: 3px 3px 0 0; }
+.pipe::before { content: ''; position: absolute; left: -4px; right: -4px; top: 0; height: 7px; border-radius: 2px; background: linear-gradient(#3a4448, #161b1d); border: 1px solid #3a4448; }
+.pipe .mouth { position: absolute; left: 3px; right: 3px; top: -2px; height: 6px; }
+.housing { position: relative; width: 380px; padding: 16px 16px 14px; border-radius: 18px; z-index: 2; }
+.housing .bolt:nth-of-type(1) { top: 8px; left: 8px; } .housing .bolt:nth-of-type(2) { top: 8px; right: 8px; }
+.housing .bolt:nth-of-type(3) { bottom: 8px; left: 8px; } .housing .bolt:nth-of-type(4) { bottom: 8px; right: 8px; }
+.port { position: relative; width: 280px; height: 280px; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle, #06090a 0 60%, #0b1012 61% 100%); box-shadow: inset 0 0 30px #000, 0 0 0 2px #2c3437, 0 0 0 7px #111618, 0 0 0 8px #2c3437; }
+.port svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.spin { transform-box: fill-box; transform-origin: center; animation: spin var(--spin) linear infinite; }
+.spin.rev { animation-direction: reverse; animation-duration: calc(var(--spin) * 1.6); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pulse { transform-box: fill-box; transform-origin: center; animation: pulse var(--pulse) ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); opacity: .85; } }
+.glow { position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%;
+  background: radial-gradient(circle, var(--f1) 0%, var(--f2) 30%, var(--f3) 60%, transparent 72%); opacity: calc(.35 + var(--fo) * .55); filter: blur(6px); }
+.cx { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; text-shadow: 0 0 8px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.9); }
+.cx .num { font-size: 40px; color: #fff; line-height: 1; }
+.cx small { font-size: 8.5px; letter-spacing: .2em; color: var(--white); margin-top: 4px; }
+.vents { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.vents .vent { height: 58px; }
+.label { display: flex; justify-content: space-between; font-size: 7.5px; letter-spacing: .2em; color: var(--ph2); margin-top: 6px; }
+.rx .tele { width: 380px; margin-top: 10px; }
+</style></head>
+<body>
+<nav class="pv"><b>Pomodoro · Reactor</b>
+  <a href="A-nucleo.html" aria-current="page">A · Núcleo</a><a href="B-torre.html">B · Torre</a><a href="C-caldera.html">C · Caldera</a>
+  <span class="sp"></span>
+  <i>modo:</i><button data-jump="idle">Reposo</button><button data-jump="focus">Foco</button><button data-jump="flow">Flowtime</button><button data-jump="break">Descanso</button>
+  <i>velocidad:</i><button data-speed="1">×1</button><button data-speed="60">×60</button>
+  <button id="rb">Repetir arranque</button><button id="crt">Tubo on/off</button><small>datos sintéticos · no guarda</small></nav>
+<div class="stage">
+<div class="wa" id="wa">
+  <div class="grain"></div><div class="sweep"></div><div class="boot"></div>
+  <div class="rx" data-b="2">
+    <div class="stacks"><div class="pipe metal"><i class="mouth" data-smoke="1"></i></div><div class="pipe metal"><i class="mouth" data-smoke="1"></i></div></div>
+    <div class="housing metal">
+      <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
+      <div class="port">
+        <div class="glow pulse"></div>
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+          <g class="spin"><circle cx="150" cy="150" r="142" fill="none" stroke="var(--ph2)" stroke-width="5" stroke-dasharray="1.5 5.9"/></g>
+          <circle cx="150" cy="150" r="124" fill="none" stroke="var(--ph3)" stroke-width="9"/>
+          <circle id="arc" cx="150" cy="150" r="124" fill="none" stroke="var(--ph)" stroke-width="9" transform="rotate(-90 150 150)" style="filter: drop-shadow(0 0 6px var(--glow))"/>
+          <g class="spin rev"><circle cx="150" cy="150" r="106" fill="none" stroke="var(--ph2)" stroke-width="1.5" stroke-dasharray="28 10 4 10"/></g>
+          <g class="spin"><path d="M150 62 v12 M150 226 v12 M62 150 h12 M226 150 h12" stroke="var(--ph)" stroke-width="2"/></g>
+          <circle cx="150" cy="150" r="88" fill="none" stroke="#2c3437" stroke-width="2"/>
+        </svg>
+        <div class="cx"><span class="num" id="cP">0%</span><small id="cT">TEMP 296 K</small><small id="cC">CICLO ○○○○</small></div>
+      </div>
+      <div class="vents">
+        <div class="vent h" data-spark="1" data-smoke=".25"></div>
+        <div class="vent h" data-spark="1" data-smoke=".25"></div>
+      </div>
+      <div class="label"><span>CÁMARA DE COMBUSTIÓN A</span><span>CÁMARA DE COMBUSTIÓN B</span></div>
+    </div>
+    <div class="tele"><div>TEMP<b id="tT">296 K</b></div><div>TURBINA<b id="tR">120 RPM</b></div><div>CARGA<b id="tC">0%</b></div></div>
+  </div>
+  <div id="ctl"></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const C = 2 * Math.PI * 124, arc = $('arc');
+arc.setAttribute('stroke-dasharray', C);
+POMO.on('tick', (s) => {
+  arc.setAttribute('stroke-dashoffset', C * (1 - s.p));
+  $('cP').textContent = s.mode === 'idle' ? 'LISTO' : Math.round(s.p * 100) + '%';
+  $('cT').textContent = 'TEMP ' + s.temp + ' K';
+  $('cC').textContent = 'CICLO ' + POMO.dots(s.cycle);
+  $('tT').textContent = s.temp + ' K'; $('tR').textContent = s.rpm + ' RPM';
+  $('tC').textContent = s.mode === 'break' ? 'CALOR ' + Math.round(s.p * 100) + '%' : Math.round(s.p * 100) + '%';
+});
+POMO.mount($('wa'), { boot: ['KESTREL SYSTEMS · REACTOR DE FOCO MK-IV', '> ENLACE CON MOSAIC ..................... ...', '> PURGANDO CÁMARAS DE COMBUSTIÓN ........ OK', '> NÚCLEO EN REPOSO · ESPERANDO IGNICIÓN'] });
+</script>
+</body></html>

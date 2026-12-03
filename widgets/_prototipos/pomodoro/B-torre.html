@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo B · Torre</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== B · Torre: columna de plasma en un tubo de vidrio que se llena durante el foco y se vacía en
+   el descanso; tres chimeneas arriba y pilas de rejillas a los lados. ===== */
+.wa { display: grid; grid-template-columns: 400px 1fr; gap: 18px; }
+.rx { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 110px; }
+.stacks { position: absolute; top: 58px; left: 0; right: 0; display: flex; justify-content: center; gap: 56px; z-index: 1; }
+.pipe { position: relative; width: 20px; height: 54px; }
+.pipe:nth-child(2) { height: 70px; margin-top: -16px; }
+.pipe::before { content: ''; position: absolute; left: -4px; right: -4px; top: 0; height: 6px; background: linear-gradient(#3a4448, #161b1d); border: 1px solid #3a4448; }
+.pipe .mouth { position: absolute; left: 2px; right: 2px; top: -2px; height: 6px; }
+.tower { position: relative; z-index: 2; display: grid; grid-template-columns: 78px 130px 78px; gap: 14px; padding: 16px 18px; border-radius: 10px 10px 4px 4px; }
+.tower .bolt:nth-of-type(1) { top: 6px; left: 6px; } .tower .bolt:nth-of-type(2) { top: 6px; right: 6px; }
+.tower .bolt:nth-of-type(3) { bottom: 6px; left: 6px; } .tower .bolt:nth-of-type(4) { bottom: 6px; right: 6px; }
+.side { display: flex; flex-direction: column; gap: 10px; }
+.side .vent { height: 92px; }
+.side small { font-size: 7px; letter-spacing: .18em; color: var(--ph2); text-align: center; }
+.tube { position: relative; height: 316px; border-radius: 60px; overflow: hidden;
+  background: linear-gradient(90deg, rgba(255,255,255,.06), transparent 30%, transparent 70%, rgba(255,255,255,.08)), #040607;
+  box-shadow: inset 0 0 20px #000, 0 0 0 2px #2c3437, 0 0 0 6px #111618, 0 0 0 7px #2c3437; }
+.col { position: absolute; left: 10px; right: 10px; bottom: 10px; top: 10px; border-radius: 50px; overflow: hidden; transform-origin: bottom; transform: scaleY(.03); transition: transform 400ms linear; }
+.col::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--f1) 0%, var(--f2) 45%, var(--f3) 100%); opacity: calc(.45 + var(--fo) * .55); }
+/* burbujas que suben dentro de la columna */
+.col i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(100% + 60px); opacity: .55; mix-blend-mode: screen;
+  background: radial-gradient(3px 3px at 20% 30%, #fff, transparent), radial-gradient(2px 2px at 60% 70%, #fff, transparent), radial-gradient(4px 4px at 80% 20%, #fff, transparent), radial-gradient(2px 2px at 40% 90%, #fff, transparent);
+  background-size: 100% 60px; animation: rise calc(var(--fs) * 1.6) linear infinite; }
+.col i + i { background-size: 100% 45px; animation-duration: calc(var(--fs) * 2.4); opacity: .35; }
+.glass { position: absolute; inset: 0; pointer-events: none; border-radius: 60px;
+  background: linear-gradient(90deg, transparent 18%, rgba(255,255,255,.14) 24%, transparent 32%); }
+.scale { position: absolute; right: 6px; top: 18px; bottom: 18px; width: 14px; pointer-events: none;
+  background: repeating-linear-gradient(to top, var(--ph2) 0 1px, transparent 1px 10%) right/6px 100% no-repeat, repeating-linear-gradient(to top, var(--ph3) 0 1px, transparent 1px 2.5%) right/3px 100% no-repeat; }
+.pct { position: absolute; left: 0; right: 0; top: 46%; text-align: center; pointer-events: none; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+.pct .num { font-size: 30px; color: #fff; display: block; line-height: 1; }
+.pct small { font-size: 7.5px; letter-spacing: .2em; color: var(--white); }
+.base { position: relative; z-index: 2; width: 336px; height: 16px; background: linear-gradient(#1b2124, #090b0c); border: 1px solid #2c3437; border-top: 0; }
+.lamps { display: flex; justify-content: center; gap: 12px; margin: 10px 0 2px; font-size: 7.5px; letter-spacing: .16em; color: var(--ph3); }
+.lamps span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; background: #1b2124; border: 1px solid #2c3437; vertical-align: -1px; }
+.lamps span.on { color: var(--white); } .lamps span.on::before { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 8px var(--ph); }
+.rx .tele { width: 336px; margin-top: 8px; }
+</style></head>
+<body>
+<nav class="pv"><b>Pomodoro · Reactor</b>
+  <a href="A-nucleo.html">A · Núcleo</a><a href="B-torre.html" aria-current="page">B · Torre</a><a href="C-caldera.html">C · Caldera</a>
+  <span class="sp"></span>
+  <i>modo:</i><button data-jump="idle">Reposo</button><button data-jump="focus">Foco</button><button data-jump="flow">Flowtime</button><button data-jump="break">Descanso</button>
+  <i>velocidad:</i><button data-speed="1">×1</button><button data-speed="60">×60</button>
+  <button id="rb">Repetir arranque</button><button id="crt">Tubo on/off</button><small>datos sintéticos · no guarda</small></nav>
+<div class="stage">
+<div class="wa" id="wa">
+  <div class="grain"></div><div class="sweep"></div><div class="boot"></div>
+  <div class="rx" data-b="2">
+    <div class="stacks"><div class="pipe metal"><i class="mouth" data-smoke=".8"></i></div><div class="pipe metal"><i class="mouth" data-smoke="1.2"></i></div><div class="pipe metal"><i class="mouth" data-smoke=".8"></i></div></div>
+    <div class="tower metal">
+      <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
+      <div class="side"><div class="vent v" data-spark=".6"></div><div class="vent v" data-spark=".6"></div><div class="vent v" data-spark=".6" data-smoke=".2"></div><small>REFRIG. A</small></div>
+      <div class="tube"><div class="col" id="col"><i></i><i></i></div><div class="glass"></div><div class="scale"></div>
+        <div class="pct"><span class="num" id="cP">LISTO</span><small id="cT">296 K</small></div></div>
+      <div class="side"><div class="vent v" data-spark=".6"></div><div class="vent v" data-spark=".6"></div><div class="vent v" data-spark=".6" data-smoke=".2"></div><small>REFRIG. B</small></div>
+    </div>
+    <div class="base"></div>
+    <div class="lamps" id="lamps"><span data-m="idle">REPOSO</span><span data-m="focus">FOCO</span><span data-m="flow">FLOWTIME</span><span data-m="break">DESCANSO</span></div>
+    <div class="tele"><div>TEMP<b id="tT">296 K</b></div><div>TURBINA<b id="tR">120 RPM</b></div><div>CICLO<b id="tC">○○○○</b></div></div>
+  </div>
+  <div id="ctl"></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+POMO.on('tick', (s) => {
+  $('col').style.transform = `scaleY(${Math.max(.03, s.p)})`;
+  $('cP').textContent = s.mode === 'idle' ? 'LISTO' : Math.round(s.p * 100) + '%';
+  $('cT').textContent = s.temp + ' K';
+  $('tT').textContent = s.temp + ' K'; $('tR').textContent = s.rpm + ' RPM'; $('tC').textContent = POMO.dots(s.cycle);
+});
+POMO.on('mode', (m) => { document.querySelectorAll('#lamps span').forEach((l) => l.classList.toggle('on', l.dataset.m === m)); });
+document.querySelector('#lamps [data-m="idle"]').classList.add('on');
+POMO.mount($('wa'), { boot: ['KESTREL SYSTEMS · TORRE DE FOCO MK-IV', '> ENLACE CON MOSAIC ..................... ...', '> PRESURIZANDO COLUMNA DE PLASMA ........ OK', '> TORRE EN REPOSO · ESPERANDO IGNICIÓN'] });
+</script>
+</body></html>

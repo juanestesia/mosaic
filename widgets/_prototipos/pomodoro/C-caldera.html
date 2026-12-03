@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo C · Caldera</title>
+<link rel="stylesheet" href="_preview.css">
+<style>
+/* ===== C · Caldera: frente de horno de locomotora. Hogar con puertas de mariposa que se abren más
+   cuanto más trabaja el reactor, manómetro de aguja, rejilla ancha, chimeneas y, abajo, una dresina
+   que dos operarios mueven por la vía. ===== */
+.wa { display: grid; grid-template-columns: 400px 1fr; gap: 18px; }
+.rx { position: relative; padding-top: 96px; }
+.stack { position: absolute; z-index: 1; right: 26px; top: 40px; width: 30px; height: 80px; }
+.stack::before { content: ''; position: absolute; left: -5px; right: -5px; top: 0; height: 8px; background: linear-gradient(#3a4448, #161b1d); border: 1px solid #3a4448; }
+.stack .mouth { position: absolute; left: 3px; right: 3px; top: -2px; height: 6px; }
+.stack2 { right: 76px; top: 64px; width: 18px; height: 56px; }
+.boiler { position: relative; z-index: 2; width: 384px; padding: 16px; border-radius: 26px 26px 10px 10px; }
+.boiler > .bolt:nth-of-type(1) { top: 10px; left: 12px; } .boiler > .bolt:nth-of-type(2) { top: 10px; right: 12px; }
+.boiler > .bolt:nth-of-type(3) { bottom: 10px; left: 12px; } .boiler > .bolt:nth-of-type(4) { bottom: 10px; right: 12px; }
+.top { display: grid; grid-template-columns: 196px 1fr; gap: 14px; align-items: center; }
+
+/* ---- hogar: marco en arco, fuego detrás y dos puertas que se separan ---- */
+.wa { --gap: 2px; }
+.wa[data-mode="focus"] { --gap: 13px; } .wa[data-mode="flow"] { --gap: 26px; } .wa[data-mode="break"] { --gap: 5px; } .wa[data-paused] { --gap: 4px; }
+.firebox { position: relative; width: 196px; height: 206px; border-radius: 98px 98px 8px 8px;
+  background: linear-gradient(160deg, #222a2d, #0c1012 60%); border: 1px solid #3a4448;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 6px 14px rgba(0,0,0,.6); }
+.firebox .rv { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #6a777d, #15191b); }
+.opening { position: absolute; inset: 18px 18px 26px; border-radius: 80px 80px 3px 3px; overflow: hidden; background: #070302;
+  box-shadow: 0 0 0 2px #3a4448, 0 0 0 4px #0a0d0e, 0 0 16px color-mix(in srgb, var(--f2) calc(var(--fo) * 60%), transparent); }
+.opening .vent { position: absolute; inset: 0; border: 0; border-radius: 0; background: #070302; }
+.opening .vent::after { display: none; }
+.door { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 2; transition: transform 1.4s cubic-bezier(.77,0,.175,1);
+  background: linear-gradient(170deg, #2a3236, #12171a 55%, #0b0e10); border: 1px solid #3f4a4e;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; padding: 0 14px 22px; }
+.door.l { left: 0; border-radius: 80px 0 0 0; transform: translateX(calc(var(--gap) * -1)); box-shadow: inset -3px 0 6px color-mix(in srgb, var(--f2) calc(var(--fo) * 70%), transparent); }
+.door.r { right: 0; border-radius: 0 80px 0 0; transform: translateX(var(--gap)); box-shadow: inset 3px 0 6px color-mix(in srgb, var(--f2) calc(var(--fo) * 70%), transparent); }
+/* rendijas de tiro en cada puerta: dejan ver el resplandor */
+.door .slot { display: block; height: 5px; border-radius: 2px; background: linear-gradient(90deg, var(--f3), var(--f2), var(--f1), var(--f2), var(--f3));
+  opacity: var(--fo); box-shadow: 0 0 8px var(--f2); animation: flick calc(var(--fs) * 1.3) steps(3) infinite; }
+.door .slot:nth-child(2) { animation-delay: -.3s; } .door .slot:nth-child(3) { animation-delay: -.7s; }
+.door .knob { position: absolute; top: 46%; width: 7px; height: 22px; border-radius: 3px; background: linear-gradient(90deg, #5d6a70, #1b2124); border: 1px solid #0a0d0e; }
+.door.l .knob { right: 6px; } .door.r .knob { left: 6px; }
+.door .hinge { position: absolute; width: 10px; height: 14px; background: #20272a; border: 1px solid #3f4a4e; }
+.door.l .hinge { left: -1px; } .door.r .hinge { right: -1px; }
+.door .hinge.a { top: 40%; } .door .hinge.b { bottom: 14px; }
+/* luz que se escapa por la abertura central */
+.spill { position: absolute; z-index: 3; left: 50%; top: 0; bottom: 0; width: 90px; margin-left: -45px; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(40% 60% at 50% 70%, color-mix(in srgb, var(--f2) 70%, transparent), transparent 70%); opacity: calc(var(--fo) * .55); }
+.plate { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-size: 7px; letter-spacing: .2em; color: #8a979c; background: #151b1e; border: 1px solid #3a4448; padding: 1px 6px; white-space: nowrap; text-shadow: none; }
+
+.gauge { text-align: center; }
+.gauge svg { width: 140px; height: 92px; overflow: visible; }
+.needle { transform-origin: 70px 78px; transition: transform 400ms var(--ease-out); }
+.gauge .num { display: block; font-size: 26px; color: var(--white); line-height: 1; margin-top: 2px; }
+.gauge small { font-size: 7.5px; letter-spacing: .2em; color: var(--ph2); }
+.lamps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-top: 10px; font-size: 7.5px; letter-spacing: .14em; color: var(--ph3); text-align: left; }
+.lamps span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; background: #1b2124; border: 1px solid #2c3437; vertical-align: -1px; }
+.lamps span.on { color: var(--white); } .lamps span.on::before { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 8px var(--ph); }
+.grille { margin-top: 14px; height: 54px; }
+.label { display: flex; justify-content: space-between; font-size: 7.5px; letter-spacing: .2em; color: var(--ph2); margin-top: 6px; }
+.rx .tele { width: 384px; margin-top: 8px; }
+
+/* ---- dresina ---- */
+.track { position: relative; width: 384px; margin-top: 12px; }
+.track svg { display: block; width: 384px; height: 132px; overflow: hidden; }
+.track svg .ln { fill: none; stroke: var(--ph); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.track svg .fig { fill: none; stroke: var(--white); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--glow)); }
+.track svg .canteen { fill: color-mix(in srgb, var(--ph) 25%, #0b0f10); stroke: var(--white); stroke-width: 1; }
+.track svg .straw { fill: rgba(240, 205, 120, .28); stroke: #f0cd78; stroke-width: 1.1; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(240,205,120,.5)); }
+.track svg .band { fill: none; stroke: #c8553d; stroke-width: 1.3; }
+.track svg .zz { fill: var(--white); font-family: var(--num); filter: drop-shadow(0 0 3px var(--glow)); }
+.track svg .drop { fill: #bfe9ff; }
+.track svg .far { fill: none; stroke: var(--ph3); stroke-width: 1.2; }
+.track svg .mid { fill: none; stroke: var(--ph3); stroke-width: 1.1; }
+</style></head>
+<body>
+<nav class="pv"><b>Pomodoro · Reactor</b>
+  <a href="A-nucleo.html">A · Núcleo</a><a href="B-torre.html">B · Torre</a><a href="C-caldera.html" aria-current="page">C · Caldera</a>
+  <span class="sp"></span>
+  <i>modo:</i><button data-jump="idle">Reposo</button><button data-jump="focus">Foco</button><button data-jump="flow">Flowtime</button><button data-jump="break">Descanso</button>
+  <i>velocidad:</i><button data-speed="1">×1</button><button data-speed="60">×60</button>
+  <button id="rb">Repetir arranque</button><button id="crt">Tubo on/off</button><small>datos sintéticos · no guarda</small></nav>
+<div class="stage">
+<div class="wa" id="wa">
+  <div class="grain"></div><div class="sweep"></div><div class="boot"></div>
+  <div class="rx" data-b="2">
+    <div class="stack metal"><i class="mouth" data-smoke="1.4"></i></div>
+    <div class="stack stack2 metal"><i class="mouth" data-smoke=".6"></i></div>
+    <div class="boiler metal">
+      <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
+      <div class="top">
+        <div class="firebox" id="fbx">
+          <div class="opening">
+            <div class="vent" data-spark=".6"></div>
+            <div class="door l"><i class="hinge a"></i><i class="hinge b"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="knob"></i></div>
+            <div class="door r"><i class="hinge a"></i><i class="hinge b"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="knob"></i></div>
+            <i class="spill"></i>
+          </div>
+          <span class="plate">HOGAR N.º 2</span>
+        </div>
+        <div class="gauge">
+          <svg viewBox="0 0 140 92" aria-hidden="true">
+            <path d="M12 78 A58 58 0 0 1 128 78" fill="none" stroke="var(--ph3)" stroke-width="8"/>
+            <path id="garc" d="M12 78 A58 58 0 0 1 128 78" fill="none" stroke="var(--ph)" stroke-width="8" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="filter: drop-shadow(0 0 4px var(--glow))"/>
+            <path d="M104 33 A58 58 0 0 1 128 78" fill="none" stroke="#ff6a5a" stroke-width="2" opacity=".7"/>
+            <g id="ticks" stroke="var(--ph2)"></g>
+            <g class="needle" id="needle"><path d="M70 78 L67 74 L70 26 L73 74 Z" fill="var(--white)"/></g>
+            <circle cx="70" cy="78" r="6" fill="#1b2124" stroke="var(--ph2)"/>
+          </svg>
+          <span class="num" id="cP">LISTO</span><small id="cL">PRESIÓN DEL NÚCLEO</small>
+          <div class="lamps" id="lamps"><span data-m="idle">REPOSO</span><span data-m="focus">FOCO</span><span data-m="flow">FLOWTIME</span><span data-m="break">DESCANSO</span></div>
+        </div>
+      </div>
+      <div class="vent g grille" data-spark="1" data-smoke=".2"></div>
+      <div class="label"><span>PARRILLA PRINCIPAL</span><span id="cC">CICLO ○○○○</span></div>
+    </div>
+    <div class="tele"><div>TEMP<b id="tT">296 K</b></div><div>TURBINA<b id="tR">120 RPM</b></div><div>VAPOR<b id="tV">0,0 BAR</b></div></div>
+    <div class="track" data-b="3">
+      <svg viewBox="0 0 384 132" aria-hidden="true">
+        <g id="far" class="far"></g>
+        <g id="poles" class="mid"></g>
+        <line x1="0" y1="120" x2="384" y2="120" stroke="var(--ph3)"/>
+        <g id="sleepers" fill="var(--ph3)"></g>
+        <line x1="0" y1="113" x2="384" y2="113" stroke="var(--ph)" stroke-width="2" style="filter: drop-shadow(0 0 3px var(--glow))"/>
+        <g transform="translate(192 113) scale(1.3) translate(-192 -113)">
+        <!-- dresina -->
+        <path class="ln" d="M84 98 H300 M90 98 L100 104 H284 L294 98 M192 98 V66"/>
+        <g id="w1"><circle cx="112" cy="104" r="9" class="ln"/><path class="ln" d="M103 104 H121 M112 95 V113"/></g>
+        <g id="w2"><circle cx="272" cy="104" r="9" class="ln"/><path class="ln" d="M263 104 H281 M272 95 V113"/></g>
+        <g id="lever"><path class="ln" d="M122 64 H262 M122 58 V70 M262 58 V70" stroke-width="2.2"/></g>
+        <circle cx="192" cy="64" r="3.5" fill="var(--bg0)" stroke="var(--ph)" stroke-width="1.6"/>
+        <g id="ops"></g>
+        </g>
+      </svg>
+      <div class="label"><span>DRESINA DE SERVICIO · VÍA 7</span><span id="km">RECORRIDO 0,00 KM</span></div>
+    </div>
+  </div>
+  <div id="ctl"></div>
+</div>
+</div>
+<script src="_comun.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+// marcas del manómetro y remaches del marco del hogar
+$('ticks').innerHTML = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1 - i / 10), r1 = i % 5 ? 47 : 42; return `<line x1="${70 + Math.cos(a) * r1}" y1="${78 - Math.sin(a) * r1}" x2="${70 + Math.cos(a) * 52}" y2="${78 - Math.sin(a) * 52}" stroke-width="${i % 5 ? 1 : 2}"/>`; }).join('');
+for (let i = 0; i <= 8; i++) { const a = Math.PI * (1 + i / 8), d = document.createElement('i'); d.className = 'rv'; d.style.left = (98 + Math.cos(a) * 89 - 3) + 'px'; d.style.top = (98 + Math.sin(a) * 89 - 3) + 'px'; $('fbx').append(d); }
+[[7, 120], [7, 170], [183, 120], [183, 170]].forEach(([x, y]) => { const d = document.createElement('i'); d.className = 'rv'; d.style.left = x + 'px'; d.style.top = y + 'px'; $('fbx').append(d); });
+
+POMO.on('tick', (s) => {
+  $('needle').style.transform = `rotate(${-90 + 180 * s.p}deg)`;
+  $('garc').setAttribute('stroke-dashoffset', 100 - s.p * 100);
+  $('cP').textContent = s.mode === 'idle' ? 'LISTO' : Math.round(s.p * 100) + '%';
+  $('cL').textContent = s.mode === 'break' ? 'CALOR RESTANTE' : s.mode === 'flow' ? 'SOBREPRESIÓN' : 'PRESIÓN DEL NÚCLEO';
+  $('cC').textContent = 'CICLO ' + POMO.dots(s.cycle);
+  $('tT').textContent = s.temp + ' K'; $('tR').textContent = s.rpm + ' RPM';
+  $('tV').textContent = (s.temp / 120).toFixed(1).replace('.', ',') + ' BAR';
+});
+POMO.on('mode', (m) => { document.querySelectorAll('#lamps span').forEach((l) => l.classList.toggle('on', l.dataset.m === m)); });
+document.querySelector('#lamps [data-m="idle"]').classList.add('on');
+
+// ---------- dresina ----------
+// Paisaje: mesetas lejanas (se mueven al 10 %), postes de telégrafo (45 %) y durmientes (100 %).
+const mesa = 'M0 92 L30 92 L42 74 L88 74 L98 92 L160 92 L168 82 L206 82 L214 92 L292 92 L306 66 L350 66 L360 92 L384 92';
+$('far').innerHTML = `<path d="${mesa}"/><path d="${mesa}" transform="translate(384 0)"/>`;
+$('poles').innerHTML = Array.from({ length: 6 }, (_, i) => { const x = i * 96 + 30; return `<path d="M${x} 112 V52 M${x - 9} 58 H${x + 9} M${x - 6} 63 H${x + 6} M${x + 9} 58 Q${x + 57} 70 ${x + 105} 58"/>`; }).join('');
+$('sleepers').innerHTML = Array.from({ length: 22 }, (_, i) => `<rect x="${i * 20}" y="114" width="11" height="4"/>`).join('');
+
+// Operarios: esqueleto de palitos (pies, rodillas, cadera, hombro, cabeza, codos, manos) en coordenadas
+// locales (x hacia donde mira). Tres posturas que se mezclan al cambiar de modo:
+//   bombear (foco/flowtime) · sentados descansando (descanso) · siesta con sombrero (reposo).
+const NS = 'http://www.w3.org/2000/svg', mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+const OPS = $('ops');
+const MEN = [{ id: 'L', px: 98, dir: 1, role: 'drink' }, { id: 'R', px: 286, dir: -1, role: 'wipe' }].map((m) => ({
+  ...m,
+  body: mk('path', { class: 'fig' }, OPS), head: mk('circle', { class: 'fig', r: 5.5 }, OPS),
+  can: mk('g', {}, OPS), hat: mk('g', {}, OPS),
+}));
+MEN.forEach((m) => {
+  mk('rect', { x: -2.5, y: -4.5, width: 5, height: 9, rx: 1.8, class: 'canteen' }, m.can); mk('path', { d: 'M-1 -4.5 V-6.5 H1 V-4.5', class: 'canteen' }, m.can);
+  mk('path', { d: 'M-11 0 Q0 -3.5 11 0 Q0 2 -11 0 Z', class: 'straw' }, m.hat); mk('path', { d: 'M-5.5 -1 Q-5 -8 0 -8 Q5 -8 5.5 -1', class: 'straw' }, m.hat);
+  mk('path', { d: 'M-5.2 -3 Q0 -4.5 5.2 -3', class: 'band' }, m.hat);
+});
+const ZZ = Array.from({ length: 8 }, () => ({ el: mk('text', { class: 'zz' }, OPS), l: 9 }));
+const DROPS = Array.from({ length: 10 }, () => ({ el: mk('circle', { r: 1.2, class: 'drop' }, OPS), l: 9 }));
+
+const RIT = { idle: [0, 0], focus: [.42, 40], flow: [.85, 105], break: [0, 10] }; // Hz de bombeo y avance (px/s)
+const POSE = { idle: 'sleep', focus: 'pump', flow: 'pump', break: 'sit' };
+const W = { pump: 0, sit: 0, sleep: 1 };
+let ph = 0, hz = 0, amp = 0, v = 0, dist = 0, last = performance.now(), tt = 0, zAt = 0, zSide = 0;
+const km0 = 12.4;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k;
+const ease = (q) => q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2; // ease in-out cúbico
+// Carrera de la palanca: una sola curva continua. Arranca muy lento (cuesta vencerla), acelera y frena suave abajo.
+const stroke = (q) => ease(Math.pow(q, 1.7));
+// Esfuerzo: sube y baja suave dentro de la primera mitad de la carrera (0 al empezar y al terminar, sin saltos).
+const effort = (q) => q < .6 ? Math.sin(Math.PI * q / .6) : 0;
+const pol = (o, len, a) => [o[0] + len * Math.sin(a), o[1] - len * Math.cos(a)];
+// Articulación intermedia (rodilla, codo) con dos huesos iguales. Siempre se dobla hacia el mismo lado
+// respecto del hueso (de pie a cadera, de hombro a mano): rodillas adelante, codos abajo/atrás. Como las
+// posturas solo mueven los extremos de forma continua, la articulación nunca salta al otro lado.
+function ik(a, b, L) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, h = Math.sqrt(Math.max(0, L * L - d * d / 4));
+  return [(a[0] + b[0]) / 2 - dy / d * h, (a[1] + b[1]) / 2 + dx / d * h];
+}
+const DECK = 97.2; // cara superior de la plataforma
+function pump(H, st, push, t) {
+  const c = clamp((H[1] - 34) / 60, 0, 1), toes = (1 - c) * 2.2, e = push ? st : 0;
+  const lean = .08 + c * .7 + e * .28;
+  const hip = [1 + c * 3 + e * 2, 73.5 + c * 8 - toes];
+  const sh = pol(hip, 20, lean);
+  const tr = e * .5 * Math.sin(t * 34); // temblor suave mientras hace fuerza
+  sh[0] += tr; sh[1] += tr * .6;
+  return { fB: [-9, DECK - toes * .6], fF: [7, DECK], hip, sh, hd: pol(sh, 8, lean * .7 + .12 + e * .2), h1: H, h2: [H[0] - 2, H[1] + 1],
+    hat: 0, can: 0, canA: 0 };
+}
+function sit(role, t) {
+  const hip = [-2, DECK - .8], fB = [17, DECK], fF = [20, DECK], rest = [9, 87.5];
+  if (role === 'drink') { // levanta la cantimplora con la boca hacia la cara, echa la cabeza atrás y bebe
+    const c = t % 6.5, k = c < 1 ? 0 : c < 2 ? ease(c - 1) : c < 3.6 ? 1 : c < 4.6 ? 1 - ease(c - 3.6) : 0;
+    const lean = -.06 - k * .14, sh = pol(hip, 20, lean), hd = pol(sh, 8, lean - k * .4);
+    const mouth = [hd[0] + 10, hd[1] + .5];
+    return { fB, fF, hip, sh, hd, h1: [lerp(rest[0], mouth[0], k), lerp(rest[1], mouth[1], k)], h2: [10, 89],
+      hat: 0, can: 1, canA: -1.85 * ease(clamp((k - .15) / .85, 0, 1)) };
+  }
+  // se pasa el antebrazo por la frente y luego deja la mano en la rodilla
+  const c = t % 5.5, k = c < 1.2 ? 0 : c < 2 ? ease((c - 1.2) / .8) : c < 3.4 ? 1 : c < 4.2 ? 1 - ease((c - 3.4) / .8) : 0;
+  const lean = -.02 + k * .12, sh = pol(hip, 20, lean), hd = pol(sh, 8, lean + k * .22);
+  const sw = c > 2 && c < 3.4 ? Math.sin((c - 2) / 1.4 * Math.PI * 4) * 3.5 : 0;
+  const brow = [hd[0] + 4 + sw, hd[1] - 4];
+  return { fB, fF, hip, sh, hd, h1: [lerp(rest[0], brow[0], k), lerp(rest[1], brow[1], k)], h2: [10, 89],
+    hat: 0, can: 0, canA: 0, wipe: sw !== 0 };
+}
+function sleep(role, t) { // acostados sobre la plataforma, una rodilla arriba, manos tras la nuca, sombrero sobre la cara
+  const br = Math.sin(t * 1.4 + (role === 'drink' ? 0 : 2)) * .8;
+  return { fB: [40, DECK], fF: [32, DECK], hip: [16, DECK - 1], sh: [-4, DECK - 1.6 - br], hd: [-11.5, DECK - 5.8 - br * .4],
+    h1: [-15.5, DECK - 7.5], h2: [-14.5, DECK - 6.5], hat: 1, can: 0, canA: 0 };
+}
+function mix(list) { // mezcla ponderada de posturas
+  const o = {};
+  for (const [p, w] of list) for (const k in p) {
+    if (Array.isArray(p[k])) { o[k] = o[k] || [0, 0]; o[k][0] += p[k][0] * w; o[k][1] += p[k][1] * w; }
+    else if (typeof p[k] === 'number') o[k] = (o[k] || 0) + p[k] * w;
+  }
+  return o;
+}
+function spawnDrop(m, P) {
+  const d = DROPS.find((x) => x.l >= x.L || x.l === 9); if (!d) return;
+  Object.assign(d, { x: m.px + m.dir * P.hd[0], y: P.hd[1] - 2, vx: -m.dir * (12 + Math.random() * 18), vy: -(18 + Math.random() * 16), l: 0, L: .7 });
+}
+function car(t) {
+  const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = Math.max(last, t); tt += dt;
+  const mode = POMO.S.mode, paused = POMO.S.paused && mode === 'focus', [hzT, vT] = paused ? [0, 0] : RIT[mode];
+  const pose = POSE[mode];
+  for (const k in W) W[k] += ((k === pose ? 1 : 0) - W[k]) * Math.min(1, dt * 2.4);
+  const sum = W.pump + W.sit + W.sleep;
+  hz += (hzT - hz) * Math.min(1, dt * 1.5);
+  amp += ((hzT > 0 ? .46 : 0) - amp) * Math.min(1, dt * 1.6);
+  v += (vT - v) * Math.min(1, dt * (vT < v ? .35 : 1));
+  ph += dt * hz;
+  const cyc = ph % 1, A = cyc < .5, q = (cyc % .5) * 2, s = stroke(q);
+  const th = A ? lerp(-amp, amp, s) : lerp(amp, -amp, s);
+  const st = effort(q) * clamp((amp - .1) / .3, 0, 1), pusher = A ? 'L' : 'R';
+  dist += v * dt;
+  $('lever').setAttribute('transform', `rotate(${-th * 57.3} 192 64)`);
+  const hand = { L: [192 - 70 * Math.cos(th) - 98, 64 + 70 * Math.sin(th)], R: [286 - 192 - 70 * Math.cos(th), 64 - 70 * Math.sin(th)] };
+  for (const m of MEN) {
+    const push = pusher === m.id;
+    const P = mix([[pump(hand[m.id], st, push, tt), W.pump / sum], [sit(m.role, tt), W.sit / sum], [sleep(m.role, tt), W.sleep / sum]]);
+    const kB = ik(P.fB, P.hip, 13), kF = ik(P.fF, P.hip, 13);
+    const e1 = ik(P.sh, P.h1, 14), e2 = ik(P.sh, P.h2, 14);
+    const G = (p) => (m.px + m.dir * p[0]).toFixed(1) + ' ' + p[1].toFixed(1);
+    m.body.setAttribute('d', `M${G(P.fB)} L${G(kB)} L${G(P.hip)} L${G(kF)} L${G(P.fF)} M${G(P.hip)} L${G(P.sh)} M${G(P.sh)} L${G(e2)} L${G(P.h2)} M${G(P.sh)} L${G(e1)} L${G(P.h1)}`);
+    m.head.setAttribute('cx', m.px + m.dir * P.hd[0]); m.head.setAttribute('cy', P.hd[1]);
+    m.hat.setAttribute('transform', `translate(${m.px + m.dir * (P.hd[0] + 1)} ${P.hd[1] - 1.5}) scale(1.15)`); m.hat.style.opacity = P.hat;
+    m.can.setAttribute('transform', `translate(${m.px + m.dir * P.h1[0]} ${P.h1[1]}) rotate(${m.dir * (P.canA || 0) * 57.3})`); m.can.style.opacity = (P.can || 0) * (W.sit / sum);
+    // gotas de sudor: al forcejear arriba (más en flowtime) y al secarse la frente
+    const rate = (W.pump > .8 && push && st > .6 ? (mode === 'flow' ? 7 : 3) : 0) + (W.sit > .8 && P.wipe ? 2 : 0);
+    if (Math.random() < rate * dt) spawnDrop(m, P);
+    m.P = P;
+  }
+  // zzz de la siesta
+  if (W.sleep > .85 && tt - zAt > 1.1) {
+    zAt = tt; const m = MEN[zSide++ % 2], z = ZZ.find((x) => x.l >= 3.2);
+    if (z) Object.assign(z, { x: m.px + m.dir * m.P.hd[0], y: m.P.hd[1] - 10, dir: m.dir, l: 0, big: Math.random() < .5 });
+  }
+  for (const z of ZZ) {
+    if (z.l >= 3.2) { z.el.style.opacity = 0; continue; }
+    z.l += dt; const u = z.l / 3.2;
+    z.el.textContent = z.big ? 'Z' : 'z';
+    z.el.setAttribute('x', z.x + z.dir * u * 12 + Math.sin(z.l * 2.6) * 3); z.el.setAttribute('y', z.y - u * 30);
+    z.el.setAttribute('font-size', 6 + u * 7); z.el.style.opacity = Math.min(1, u * 5) * (1 - u) * Math.min(1, W.sleep * 1.2);
+  }
+  for (const d of DROPS) {
+    if (d.l >= d.L || d.l === 9) { d.el.style.opacity = 0; continue; }
+    d.l += dt; d.vy += 110 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    d.el.setAttribute('cx', d.x); d.el.setAttribute('cy', d.y); d.el.style.opacity = 1 - d.l / d.L;
+  }
+  const wr = dist / 9 * 57.3;
+  $('w1').setAttribute('transform', `rotate(${wr} 112 104)`); $('w2').setAttribute('transform', `rotate(${wr} 272 104)`);
+  $('sleepers').setAttribute('transform', `translate(${-(dist % 20)} 0)`);
+  $('poles').setAttribute('transform', `translate(${-(dist * .45 % 96)} 0)`);
+  $('far').setAttribute('transform', `translate(${-(dist * .1 % 384)} 0)`);
+  $('km').textContent = 'RECORRIDO ' + (km0 + dist / 3000).toFixed(2).replace('.', ',') + ' KM';
+  if (!POMO.reduce) requestAnimationFrame(car);
+}
+car(last);
+// con "reducir animaciones" se dibuja una sola vez por cambio de modo, ya en la postura final
+if (POMO.reduce) POMO.on('mode', (m) => { for (const k in W) W[k] = k === POSE[m] ? 1 : 0; car(performance.now()); });
+
+POMO.mount($('wa'), { boot: ['KESTREL SYSTEMS · CALDERA DE FOCO MK-IV', '> ENLACE CON MOSAIC ..................... ...', '> CEBANDO QUEMADORES ..................... OK', '> CALDERA EN REPOSO · LLAMA PILOTO'] });
+</script>
+</body></html>

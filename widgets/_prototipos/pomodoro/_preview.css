@@ -1,0 +1,193 @@
+/* Prototipos Pomodoro · Reactor. Marco de previsualización + capas comunes (tubo, arranque, panel de
+   control, rejillas con fuego). La fuente Aeruno se toma de la carpeta de Sleep Rhythm (licencia
+   personal: no se versiona). Cada prototipo solo define la forma del reactor. */
+@font-face { font-family: 'Aeruno'; src: url('../sleep-rhythm/AERUNO-Trial.otf') format('opentype'); font-display: block; }
+/* Colores registrados para que el cambio de modo funda los colores en lugar de saltar. */
+@property --ph { syntax: '<color>'; inherits: true; initial-value: #9dffc4; }
+@property --f1 { syntax: '<color>'; inherits: true; initial-value: #ff9a5a; }
+@property --f2 { syntax: '<color>'; inherits: true; initial-value: #b8360c; }
+@property --f3 { syntax: '<color>'; inherits: true; initial-value: #3a0d04; }
+@property --fo { syntax: '<number>'; inherits: true; initial-value: .3; }
+:root { color-scheme: dark; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(1200px 700px at 20% 10%, #2a3346 0%, transparent 60%),
+              radial-gradient(900px 600px at 90% 90%, #3a2a3a 0%, transparent 55%), #11141b;
+  font: 13px system-ui, 'Segoe UI', sans-serif; color: #cfd6e4;
+}
+.pv { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 16px;
+  background: rgba(0,0,0,.35); border-bottom: 1px solid rgba(255,255,255,.08); }
+.pv b { font-weight: 600; margin-right: 6px; }
+.pv a, .pv button { color: #cfd6e4; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+  border-radius: 6px; padding: 4px 9px; font: inherit; text-decoration: none; cursor: pointer; }
+.pv a[aria-current], .pv button[aria-pressed="true"] { background: rgba(255,255,255,.2); }
+.pv .sp { flex: 1; } .pv small { opacity: .6; } .pv i { opacity: .35; font-style: normal; }
+.stage { display: flex; justify-content: center; padding: 28px 16px 60px; }
+
+/* ===== capas comunes del widget ===== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.wa {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --num: 'Aeruno', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  --ph2: color-mix(in srgb, var(--ph) 58%, transparent);
+  --ph3: color-mix(in srgb, var(--ph) 18%, transparent);
+  --ph4: color-mix(in srgb, var(--ph) 7%, transparent);
+  --glow: color-mix(in srgb, var(--ph) 50%, transparent);
+  --white: color-mix(in srgb, var(--ph) 12%, #fff);
+  --hot: #ff6a5a; --bg0: #040607;
+  position: relative; overflow: hidden; isolation: isolate; max-width: 100%;
+  width: 780px; padding: 18px 20px 14px; border: 1px solid var(--ph3); border-radius: 14px;
+  background: radial-gradient(130% 90% at 30% 45%, color-mix(in srgb, var(--ph) 9%, #05090a) 0%, #05080a 70%, #020304 100%);
+  font: 11.5px/1.45 'Cascadia Mono', Consolas, ui-monospace, monospace; letter-spacing: .06em;
+  color: var(--ph); filter: saturate(.9) contrast(1.06) brightness(1.02);
+  text-shadow: 0 0 6px var(--glow), .7px 0 rgba(255,70,70,.22), -.7px 0 rgba(70,140,255,.22);
+  transition: --ph 1.4s var(--ease-out), --f1 1.4s, --f2 1.4s, --f3 1.4s, --fo 1.4s;
+}
+/* ---- paleta por modo ----
+   REPOSO: fósforo verde, brasas rojas casi apagadas.  FOCO: ámbar, fuego naranja.
+   FLOWTIME: violeta, plasma blanco-violeta (sobrecarga).  DESCANSO: cian, llama piloto azul. */
+.wa[data-mode="idle"]  { --ph: #9dffc4; --f1: #ff8a4a; --f2: #a8300c; --f3: #2a0a03; --fo: .32; --spin: 40s; --pulse: 5.5s; --fs: 3.2s; }
+.wa[data-mode="focus"] { --ph: #ffb35c; --f1: #fff1b8; --f2: #ff8a1e; --f3: #b3200a; --fo: 1;   --spin: 9s;  --pulse: 1.9s; --fs: 1.05s; }
+.wa[data-mode="flow"]  { --ph: #e2a8ff; --f1: #ffffff; --f2: #c77dff; --f3: #4d17c4; --fo: 1;   --spin: 3.2s; --pulse: .8s; --fs: .55s; }
+.wa[data-mode="break"] { --ph: #7fe0ff; --f1: #e2f8ff; --f2: #38bdf8; --f3: #0a3358; --fo: .55; --spin: 26s; --pulse: 4.2s; --fs: 2.4s; }
+.wa[data-paused] { --spin: 60s; --pulse: 6s; --fs: 2.8s; --fo: .45; }
+
+.wa::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.26) 0 1px, transparent 1px 3px); }
+.wa::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6;
+  background: radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+.grain { position: absolute; inset: -50%; z-index: 4; pointer-events: none; opacity: .07; mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite; }
+@keyframes grain { 0% { transform: translate(0,0); } 33% { transform: translate(-4%,3%); } 66% { transform: translate(3%,-5%); } 100% { transform: translate(0,0); } }
+.sweep { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--ph4), transparent) no-repeat;
+  background-size: 100% 90px; animation: sweep 7s linear infinite; }
+@keyframes sweep { from { background-position: 0 -90px; } to { background-position: 0 calc(100% + 90px); } }
+.wa[data-crt="off"]::before, .wa[data-crt="off"]::after, .wa[data-crt="off"] .grain, .wa[data-crt="off"] .sweep { display: none; }
+.wa[data-crt="off"] { filter: none; text-shadow: 0 0 4px var(--glow); }
+/* humo y chispas: lienzo bajo las capas del tubo, encima del reactor */
+canvas.smoke { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+/* destello al cambiar de modo (pocas veces por sesión, por eso puede animarse) */
+.wa.shift .rx { animation: shift 520ms linear; }
+@keyframes shift { 0% { filter: brightness(1); } 15% { filter: brightness(2.2); } 30% { filter: brightness(.6); } 55% { filter: brightness(1.5); } 100% { filter: brightness(1); } }
+
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: .03em; }
+.dim { color: var(--ph2); } .wht { color: var(--white); }
+:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+button, input { font: inherit; letter-spacing: inherit; }
+.title { font-family: var(--num); font-size: 20px; letter-spacing: .16em; }
+.striped { background: repeating-linear-gradient(to bottom, var(--ph) 0 2px, transparent 2px 4px); -webkit-background-clip: text; background-clip: text; color: transparent !important; text-shadow: none; filter: drop-shadow(0 0 6px var(--glow)); }
+.sync { display: flex; gap: 7px; align-items: center; font-size: 10px; color: var(--ph2); white-space: nowrap; }
+.sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 8px var(--ph); flex: none; }
+.ruler { height: 8px; margin: 8px 0 10px; border-top: 1px solid var(--ph3);
+  background: repeating-linear-gradient(to right, var(--ph3) 0 1px, transparent 1px 10px) top/100% 4px no-repeat,
+              repeating-linear-gradient(to right, var(--ph2) 0 1px, transparent 1px 50px) top/100% 8px no-repeat; }
+.panel { position: relative; border: 1px solid var(--ph3); padding: 8px 10px; margin-bottom: 8px; }
+.panel::before, .panel::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid var(--ph2); }
+.panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; } .panel::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+.sec { letter-spacing: .16em; margin: 0 0 4px; font-size: 10px; display: flex; justify-content: space-between; gap: 8px; color: var(--ph2); }
+.sec b { color: var(--ph); font-weight: 400; }
+.hint { font-size: 8.5px; color: var(--ph2); margin: 0 0 7px; line-height: 1.4; letter-spacing: .04em; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.btns button { background: transparent; color: var(--ph); border: 1px solid var(--ph3); padding: 4px 10px; cursor: pointer; text-shadow: inherit; transition: transform 140ms var(--ease-out), border-color 140ms; letter-spacing: .1em; }
+.btns button:hover { border-color: var(--ph); }
+.btns button:active { transform: scale(.96); }
+.btns button.pri { color: var(--bg0); background: var(--ph); border-color: var(--ph); text-shadow: none; box-shadow: 0 0 10px var(--glow); }
+.btns button[aria-pressed="true"] { border-color: var(--ph); background: var(--ph3); color: var(--white); }
+.btns button.grow { flex: 1; }
+.btns.sm { gap: 4px; } .btns.sm button { padding: 2px 0; width: 34px; }
+@keyframes blink { 50% { opacity: .3; } }
+.blink { animation: blink 1s steps(2) infinite; }
+
+/* ===== panel de control (común a A/B/C) ===== */
+.ctl { min-width: 0; }
+.readout .big { font-size: 54px; line-height: 1; color: var(--white); text-shadow: 0 0 18px var(--glow); margin: 4px 0 2px; }
+.readout .sub { font-size: 9px; color: var(--ph2); letter-spacing: .12em; }
+.readout .sub b { color: var(--white); font-weight: 400; }
+.obj { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--ph3); margin-bottom: 8px; padding-bottom: 4px; }
+.obj label { font-size: 9px; letter-spacing: .14em; white-space: nowrap; }
+.obj input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--white); outline: 0; font-size: 11px; text-shadow: inherit; caret-color: var(--ph); }
+.obj input::placeholder { color: var(--ph3); }
+.objshow { font-size: 10px; color: var(--white); margin: 0 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.objshow span { color: var(--ph2); }
+.row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 9px; letter-spacing: .12em; }
+.row > span:first-child { width: 78px; flex: none; color: var(--ph2); }
+.lvl { display: flex; align-items: baseline; gap: 10px; }
+.lvl .num { font-size: 26px; color: var(--white); text-shadow: 0 0 12px var(--glow); }
+.lvbar { display: flex; gap: 2px; flex: 1; height: 9px; }
+.lvbar i { flex: 1; border: 1px solid var(--ph3); }
+.lvbar i.on { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 5px var(--glow); }
+.kp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+.kp div { border-left: 1px solid var(--ph3); padding-left: 6px; }
+.kp label { display: block; font-size: 7.5px; letter-spacing: .18em; color: var(--ph2); }
+.kp .num { font-size: 15px; color: var(--white); }
+.leds { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 8px; color: var(--ph2); }
+.leds i { display: block; height: 7px; margin: 2px 4px 0; border: 1px solid var(--ph3); }
+.leds .on i { background: var(--ph); border-color: var(--ph); box-shadow: 0 0 6px var(--glow); }
+.leds .td { color: var(--white); } .leds .td i { outline: 1px solid var(--white); outline-offset: 1px; }
+.leds .fut { opacity: .35; }
+input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 14px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(to right, var(--ph) var(--v, 50%), var(--ph3) var(--v, 50%)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 12px; margin-top: -4.5px; background: var(--ph); box-shadow: 0 0 6px var(--glow); }
+.row .val { width: 30px; text-align: right; color: var(--white); }
+.lock { font-size: 7.5px; color: var(--ph2); border: 1px solid var(--ph3); padding: 0 4px; }
+
+/* cierre del ciclo */
+.dlg { position: absolute; z-index: 9; right: 20px; bottom: 150px; width: 330px;
+  background: rgba(3,5,6,.96); border: 1px solid var(--ph2); padding: 10px 12px 12px; font-size: 10px; box-shadow: 0 0 40px rgba(0,0,0,.8), 0 0 18px var(--glow);
+  animation: popin 260ms var(--ease-out) both; }
+.dlg header { letter-spacing: .16em; color: var(--white); margin-bottom: 6px; border-bottom: 1px solid var(--ph3); padding-bottom: 5px; }
+.dlg p { margin: 0 0 8px; color: var(--ph2); }
+.dlg p b { color: var(--white); font-weight: 400; }
+.dlg.out { animation: popout 200ms cubic-bezier(.5,0,.9,.4) forwards; pointer-events: none; }
+@keyframes popin { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes popout { 35% { opacity: 1; filter: brightness(1.8); } 100% { opacity: 0; transform: translateY(5px) scale(.97); } }
+
+/* ===== rejilla con fuego =====
+   .vent = marco; dos capas de lenguas de fuego suben con translateY (solo transform) a ritmos distintos;
+   ::before = brasa de base; ::after = lamas de metal encima. Variables: --f1/--f2/--f3 colores, --fs ritmo, --fo intensidad. */
+.vent { position: relative; overflow: hidden; background: #050302; border: 1px solid var(--ph3); border-radius: 2px; }
+.vent::before { content: ''; position: absolute; inset: 0; z-index: 0; opacity: calc(var(--fo) * .45);
+  background: radial-gradient(90% 70% at 50% 110%, var(--f1) 0%, var(--f2) 35%, var(--f3) 65%, transparent 90%); }
+.vent .fl { position: absolute; left: -10%; right: -10%; bottom: 0; height: calc(100% + 80px); z-index: 1; opacity: var(--fo); mix-blend-mode: screen;
+  background:
+    radial-gradient(14px 34px at 12% 72%, var(--f1), transparent 70%),
+    radial-gradient(20px 44px at 40% 38%, var(--f2), transparent 72%),
+    radial-gradient(12px 28px at 68% 88%, var(--f1), transparent 70%),
+    radial-gradient(22px 48px at 88% 22%, var(--f2), transparent 72%),
+    radial-gradient(10px 22px at 55% 60%, var(--f1), transparent 70%);
+  background-size: 64px 80px;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.75) 40%, transparent 90%); mask-image: linear-gradient(to top, #000 0%, rgba(0,0,0,.75) 40%, transparent 90%);
+  animation: rise var(--fs) linear infinite, flick calc(var(--fs) * .73) steps(3) infinite; }
+.vent .fl + .fl { background-size: 46px 80px; left: -24%; animation-duration: calc(var(--fs) * 1.37), calc(var(--fs) * .51); filter: hue-rotate(-12deg); }
+@keyframes rise { from { transform: translateY(0); } to { transform: translateY(-80px); } }
+@keyframes flick { 0% { opacity: var(--fo); } 40% { opacity: calc(var(--fo) * .78); } 70% { opacity: calc(var(--fo) * .95); } }
+/* lamas: horizontales (.h) o verticales (.v) */
+.vent canvas.fire { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.vent::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.vent.h::after { background: repeating-linear-gradient(to bottom, #0b0d0e 0 3px, #2a2f31 3px 4px, transparent 4px 12px); }
+.vent.v::after { background: repeating-linear-gradient(to right, #0b0d0e 0 3px, #2a2f31 3px 4px, transparent 4px 12px); }
+.vent.g::after { background: repeating-linear-gradient(to bottom, #0b0d0e 0 2px, transparent 2px 10px), repeating-linear-gradient(to right, #0b0d0e 0 2px, transparent 2px 10px); }
+
+/* metal del reactor */
+.metal { background: linear-gradient(160deg, #1b2124 0%, #0d1113 55%, #080a0b 100%); border: 1px solid #2c3437; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 -8px 20px rgba(0,0,0,.6); }
+.bolt { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #59656a, #15191b); }
+.tele { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 8px; letter-spacing: .16em; color: var(--ph2); }
+.tele b { display: block; font-family: var(--num); font-weight: 400; font-size: 14px; color: var(--white); letter-spacing: .03em; }
+
+/* arranque */
+.boot { position: absolute; inset: 0; z-index: 8; background: var(--bg0); padding: 22px; font-size: 11.5px; transition: opacity 420ms var(--ease-out); cursor: pointer; }
+.boot.gone { opacity: 0; pointer-events: none; }
+.boot p { margin: 0 0 4px; opacity: 0; } .boot p.in { opacity: 1; }
+.boot .bar { width: 180px; height: 8px; border: 1px solid var(--ph2); margin-top: 10px; padding: 1px; }
+.boot .bar i { display: block; height: 100%; background: var(--ph); box-shadow: 0 0 8px var(--ph); transform-origin: left; transform: scaleX(0); }
+.boot.run .bar i { transform: scaleX(1); transition: transform 1500ms cubic-bezier(.6,.05,.4,1); }
+.pre { opacity: 0; }
+.b-in { animation: b-flick 460ms linear both; }
+@keyframes b-flick { 0% { opacity: 0; } 20% { opacity: .9; } 32% { opacity: .1; } 55% { opacity: 1; } 70% { opacity: .35; } 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .sweep, .b-in, .dlg, .blink, .dlg.out, .vent .fl, .wa.shift .rx, .spin, .pulse { animation: none !important; }
+  .boot, .wa { transition: none; }
+}

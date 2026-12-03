@@ -15,6 +15,7 @@ Los widgets están pensados para este fork de Mosaic, que les permite **guardar 
 | Bitcoin | [`bitcoin/Bitcoin_Mosaic.html`](bitcoin/Bitcoin_Mosaic.html) | Precio de Bitcoin en vivo (Coinbase), velas de 1 día a 1 año, panorama del mercado en USD y CLP, índice de miedo/codicia y noticias. Es informativo: no da consejos de inversión. |
 | Suscripciones | [`suscripciones/Suscripciones_Mosaic.html`](suscripciones/Suscripciones_Mosaic.html) | Control de suscripciones en pesos chilenos: totales por mes y año, próximos cobros con avisos, calendario, períodos de prueba y "dinero dormido" en servicios que no usas. |
 | Frases | [`frases/Frases_Mosaic.html`](frases/Frases_Mosaic.html) | Frases que quieres tener presentes. La frase del momento aparece grande y cambia cada cierto tiempo. Cada día que marcas "la tuve en mente hoy", tu isla crece: plantas, una casa que se amplía y habitantes que reaccionan al estado del jardín. |
+| Pomodoro | [`pomodoro/Pomodoro_Mosaic.html`](pomodoro/Pomodoro_Mosaic.html) | Temporizador de foco con forma de caldera de locomotora. Eliges minutos de foco y de descanso; al terminar el foco empieza el descanso, y si quieres seguir trabajando pulsas FLOWTIME (+5, +10 o +15 min). Sube de nivel con los minutos acumulados y muestra los días con foco de la semana. |
 
 Todos tienen estética de terminal retro (tubo de TV, neones) y un indicador de guardado en una esquina. La mayoría permite exportar e importar un respaldo de sus datos en JSON.
 
@@ -77,6 +78,7 @@ Para actualizar un widget a una versión nueva, repite el paso 2 en el mismo wid
 - **Bitcoin:** las noticias usan [Marketaux](https://www.marketaux.com/), que pide una clave gratuita. Créala en su sitio y pégala en los ajustes del widget. La clave se guarda solo dentro de tu Mosaic. El precio y los gráficos funcionan sin clave. El widget necesita internet; los demás funcionan sin conexión.
 - **Suscripciones:** por ahora solo trabaja en pesos chilenos (CLP).
 - **Frases:** empieza vacío. Agrega tus propias frases desde el botón de agregar.
+- **Pomodoro:** los sonidos se habilitan con el primer clic en el widget (regla del navegador). Si cierras Mosaic con un ciclo en marcha, al volver el widget sigue donde iba o cuenta lo que ya terminó.
 
 ---
 
